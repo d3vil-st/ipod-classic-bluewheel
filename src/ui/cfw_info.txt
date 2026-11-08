@@ -1,0 +1,3 @@
+Build: {revision}
+Hash:  {hash}
+Boot:  @@CFWX_SLOT30B_PENDING_INIT...

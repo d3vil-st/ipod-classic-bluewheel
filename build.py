@@ -1,0 +1,1184 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Build a patched firmware bundle (MSE) for the freeboot iPod Classic, or a
+patched osos image for the iPod Video (firmware 1.3).
+
+    python3 build.py bt --fw 2.0.4 --inputs ~/ipod/2.0.4
+    python3 build.py bt --fw 1.1.2 --inputs ~/ipod/1.1.2 --inputs ~/ipod/2.0.4 --with lba48
+    python3 build.py core --fw 1.3 --debug
+
+--inputs directories are searched (by size and SHA-256) for the stock MSE
+and the plaintext osos.bin pinned in firmware/<fw>/firmware.json; see
+prepare.py. The result is build/<fw>/<profile>/firmware-<profile>.mse, which
+`python3 flash.py <profile>` writes to the device over its own USB mass
+storage. --debug adds the developer pages (Settings > CFW Info, Bluetooth >
+Debug) and writes <profile>+debug instead.
+
+    python3 build.py bt+flac --fw 2.0.4 --without-firmware
+    python3 build.py --describe-stock
+
+--without-firmware writes only the recipe installers apply (--emit-recipe
+--recipe-only), from firmware/<fw>/stock.json instead of the firmware;
+--describe-stock writes stock.json from the firmware (toolkit/stock.py).
+
+1.3 (iPod Video 5G/5.5G) needs only the stock osos
+image from the iPod's firmware partition (pinned the same way) and writes
+build/1.3/<profile>/osos.bin, which flash.py --fw 1.3 puts into the
+firmware partition. core, clicker, sysinfo and bt (with full = clicker + bt)
+so far; --debug adds Settings > CFW Info and Bluetooth > Debug / Log, --demo the
+pretend module. --emit-recipe / --without-firmware write the
+recipe installers replay on Apple's own 1.3 osos and rsrc (the IPSW holds
+both; toolkit/recipe.py emit_pp), for the 1.3 feature sets (PP_FEATURES).
+"""
+
+import argparse
+import hashlib
+import os
+import json
+import re
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+from toolkit import bundle, compile, glyphs, image, lba48, menus, pp502x, pp_menus, pp_statusbar, stock
+from toolkit import goldens as goldens_file
+from toolkit import recipe as recipe_emit
+from toolkit import version as bw_version
+
+ROOT = Path(__file__).resolve().parent
+SRC = ROOT / "src"
+CLASSIC = ("2.0.4", "1.1.2")
+FIRMWARES = (*CLASSIC, "1.3")
+FRAMEWORK = ["core/irq.c", "core/bank.c", "core/resources.c", "core/settings.S",
+             "core/settings.c"]
+# The iPod Video's framework (src/pp/): another UI, so other sources; a
+# profile lists them as `pp_sources`, and its menus (src/ui/*.ui, the
+# Classic's) as `pp_ui`, made into pages by toolkit/pp_menus.py. --debug adds
+# pp/info.c (CFW Info, a text page); pages bring pp/screens.c.
+PP_FRAMEWORK = ["pp/lookup.S", "pp/lookup.c", "pp/settings.c"]
+# CFW_EXTRA on 1.3 when a build has pages (pp_ui, or --debug's CFW Info):
+# the page engine, which publishes itself to the payload's hooks.
+PP_EXTRA = ["pp/extra_entry.S", "pp/extra.c", "pp/screens.c"]
+
+# One profile per build. Sources link in basename order; hook files carry
+# only build-time records. high_sources (high=True only) link whole into the
+# high section above Apple's BSS instead of the dead zone, .bss included.
+PROFILES = {
+    # Framework plus the CFW Info page.
+    "core": dict(sources=FRAMEWORK + ["core/ui.c"], firmwares=FIRMWARES,
+                 pp_sources=PP_FRAMEWORK),
+    # Bluetooth (FSC-BT1036 on the dock UART, audio over I2S). The dead-zone
+    # payload holds the framework, the menus and the CFW_EXTRA loader; the
+    # Bluetooth code itself is CFW_EXTRA.BIN on the rsrc volume, loaded at
+    # boot into RAM the heap push frees. Carries the resampler lock, gated
+    # on an active Bluetooth link, and deep sleep 10 minutes after light sleep
+    # instead of 30 while Bluetooth is on (CFW_FEATURE_BT_DEEP_SLEEP, 2.0.4).
+    # On 1.3: the Classic's worker
+    # (src/bt over src/pp/osos.h) and its Bluetooth menu (bluetooth.ui as
+    # pages) in CFW_EXTRA with the page engine and the dock UART driver
+    # (pp/uart.c); the payload keeps the hooks, the loader, the SER0
+    # interrupt hook (ser0.c), the database-loaded signal and the sleep hook.
+    "bt": dict(
+        firmwares=FIRMWARES,
+        pp_sources=PP_FRAMEWORK + ["pp/ser0.c", "pp/database.c", "pp/sleep.c"],
+        pp_defines=["CFW_FEATURE_BT"],
+        pp_ui=["bluetooth.ui"],
+        pp_extra=PP_EXTRA + ["core/irq.c", "pp/osos13.c", "pp/uart.c", "bt/bt.c",
+                             "bt/bt_menu.c", "bt/bt_devices.c", "bt/bt_power.c",
+                             "bt/bt_debug.c"],
+        sources=FRAMEWORK + ["bt/deep_sleep.c", "bt/disk_mode.c", "core/statusbar.c",
+                             "features/resampler_lock.c"],
+        ui=["bluetooth.ui"],
+        hooks=["bt/bt_hooks.c"],
+        high=True,
+        defines=["CFW_HEAP_PUSH_ONLY", "CFW_LOAD_EXTRA", "CFW_FEATURE_RESAMPLER_LOCK",
+                 "CFW_FEATURE_RESAMPLER_LOCK_BT_GATED", "CFW_FEATURE_BT_STATUSBAR",
+                 "CFW_FEATURE_BT_DEEP_SLEEP"],
+        extra=["bt/extra_entry.S", "bt/extra_main.c", "bt/bt.c", "bt/bt_menu.c",
+               "bt/bt_devices.c", "bt/bt_power.c", "bt/bt_debug.c",
+               "bt/bt_uart.c", "core/ui.c", "core/irq.c"],
+    ),
+    # "{Year} - {Album}" in album lists and "{Album} ({Year})" on Now Playing.
+    "albumyear": dict(
+        sources=FRAMEWORK + ["core/ui.c", "features/album_year.c",
+                             "features/now_playing_year.c"],
+        hooks=["features/album_year_hooks.c"],
+    ),
+    # Settings > Clicker cycles Off / Speaker / Headphones / Both (1.3: src/pp/clicker.c).
+    "clicker": dict(sources=FRAMEWORK + ["core/ui.c", "features/clicker.c"],
+                    defines=["CFW_FEATURE_CLICKER"], firmwares=FIRMWARES,
+                    pp_sources=PP_FRAMEWORK + ["pp/clicker.c"],
+                    pp_defines=["CFW_FEATURE_CLICKER"]),
+    # Every track plays out at 44.1 kHz through OSOS's own resampler.
+    "resampler": dict(sources=FRAMEWORK + ["core/ui.c", "features/resampler_lock.c"],
+                      defines=["CFW_FEATURE_RESAMPLER_LOCK"]),
+    # The Now Playing idle clock follows Settings > Date & Time > 24 Hour Clock.
+    "clock24": dict(sources=FRAMEWORK + ["core/ui.c", "features/clock24.c"],
+                    firmwares=["2.0.4"]),
+    # SysInfoExtended (the device-info plist a PC reads over USB) names the
+    # build: a Bluewheel key, its version and its features as a bitmask
+    # (PROFILE_BITS; src/features/sysinfo.c, the same source on 1.3). Opt-in:
+    # not in full.
+    "sysinfo": dict(sources=FRAMEWORK + ["features/sysinfo.c"], defines=["CFW_FEATURE_SYSINFO"],
+                    firmwares=FIRMWARES, pp_sources=PP_FRAMEWORK + ["features/sysinfo.c"],
+                    pp_defines=["CFW_FEATURE_SYSINFO"]),
+    # Stock 1.1.2 plus the LBA48 disk patch, no payload.
+    "lba": dict(sources=None, firmwares=["1.1.2"], addons=["lba48"]),
+    # FLAC playback (Rockbox's libffmpegFLAC, src/flac/): ".flac" tracks get
+    # their own audio source, on both firmwares.
+    "flac": dict(
+        sources=FRAMEWORK + ["core/ui.c"],
+        high_sources=["flac/flac.c", "flac/flac_decoder.c", "flac/flac_source.c"],
+        hooks=["flac/flac_hooks.c"],
+        high=True,
+        defines=["CFW_HEAP_PUSH_ONLY"],
+    ),
+    # Everything the firmware supports in one bundle: core framework, Bluetooth
+    # (CFW_EXTRA) with its status-bar icon, the resampler lock (BT-gated),
+    # Album Year, Clicker, FLAC playback, on 2.0.4 the 24-hour idle clock and
+    # on 1.1.2 the LBA48 patch. Needs the high section for its menu resources
+    # and the FLAC player. On 1.3 so far: clicker and bt (compose(["bt",
+    # "clicker"], "1.3")).
+    "full": dict(
+        firmwares=FIRMWARES,
+        pp_sources=PP_FRAMEWORK + ["pp/clicker.c", "pp/ser0.c", "pp/database.c", "pp/sleep.c"],
+        pp_defines=["CFW_FEATURE_CLICKER", "CFW_FEATURE_BT"],
+        pp_ui=["bluetooth.ui"],
+        pp_extra=PP_EXTRA + ["core/irq.c", "pp/osos13.c", "pp/uart.c", "bt/bt.c",
+                             "bt/bt_menu.c", "bt/bt_devices.c", "bt/bt_power.c",
+                             "bt/bt_debug.c"],
+        sources=FRAMEWORK + ["bt/deep_sleep.c", "bt/disk_mode.c", "core/statusbar.c", "core/ui.c",
+                             "features/album_year.c", "features/clicker.c",
+                             "features/now_playing_year.c", "features/resampler_lock.c"],
+        high_sources=["flac/flac.c", "flac/flac_decoder.c", "flac/flac_source.c"],
+        ui=["bluetooth.ui"],
+        hooks=["bt/bt_hooks.c", "features/album_year_hooks.c", "flac/flac_hooks.c"],
+        defines=["CFW_HEAP_PUSH_ONLY", "CFW_LOAD_EXTRA", "CFW_FEATURE_RESAMPLER_LOCK",
+                 "CFW_FEATURE_RESAMPLER_LOCK_BT_GATED", "CFW_FEATURE_CLICKER",
+                 "CFW_FEATURE_BT_STATUSBAR", "CFW_FEATURE_BT_DEEP_SLEEP"],
+        extra=["bt/extra_entry.S", "bt/extra_main.c", "bt/bt.c", "bt/bt_menu.c",
+               "bt/bt_devices.c", "bt/bt_power.c", "bt/bt_debug.c",
+               "bt/bt_uart.c", "core/ui.c", "core/irq.c"],
+        firmware_addons={"1.1.2": ["lba48"]},
+        firmware_sources={"2.0.4": ["features/clock24.c"]},
+        ble=["2.0.4"],  # the BLE companion, as in `ble`
+        high=True,
+    ),
+}
+# bt plus the BLE companion (companion_ble.py),
+# also in full:
+# Bluetooth > Settings > Enable BLE turns on the module's GATT server (profile
+# 322) for a phone: Now Playing, playback and volume control, status. Off by
+# default; anyone in range can connect while it is on. 2.0.4 only (the player
+# bindings): `ble` lists the firmwares that get it.
+PROFILES["ble"] = dict(PROFILES["bt"], firmwares=["2.0.4"], ble=["2.0.4"])
+ADDONS = {"lba48": "1.1.2"}
+
+# What each profile gives the user, one line each, for installers that let
+# them choose (wheelhouse shows it; --emit-recipe writes it to recipe.json).
+DESCRIPTIONS = {
+    "core": "The custom-firmware framework alone, with no features: a base to check the "
+            "iPod boots custom firmware.",
+    "bt": "Bluetooth audio through an FSC-BT1036 module fitted to the dock connector, with a "
+          "status-bar icon; on the iPod Classic also the 44.1 kHz resampler lock while connected "
+          "and quicker deep sleep.",
+    "ble": "Bluetooth (as bt) plus the BLE companion: a phone can show Now Playing and control "
+           "playback and volume.",
+    "albumyear": "Album lists read \"{Year} - {Album}\" and Now Playing \"{Album} ({Year})\".",
+    "clicker": "Settings > Clicker: the click wheel's click on the speaker, the headphones, "
+               "both, or off.",
+    "resampler": "Every track plays out at 44.1 kHz through the iPod's own resampler.",
+    "clock24": "The Now Playing idle clock follows Settings > Date & Time > 24 Hour Clock.",
+    "flac": "FLAC playback: .flac tracks play like the formats the iPod already knows.",
+    "full": "Everything for this firmware: Bluetooth (with the BLE companion on 2.0.4), Album "
+            "Year, Clicker, the resampler lock, FLAC, the 24-hour idle clock (2.0.4) and "
+            "disks above 128 GiB (1.1.2).",
+    "lba": "Stock firmware plus support for disks above 128 GiB (1.1.2).",
+    "sysinfo": "The iPod tells a connected computer which build it runs: its device-info "
+               "plist (SysInfoExtended) gets a Bluewheel key with the build's version and "
+               "features, so an installer can tell whether an update is available.",
+}
+# What --debug / --bt-log / --demo add to a profile's description.
+VARIANT_NOTES = {
+    "debug": "Developer build: adds Settings > CFW Info and the Bluetooth Debug and Log pages.",
+    "btlog": "Also saves the Bluetooth log to the iPod's disk every few seconds.",
+    "demo": "Demo: a pretend Bluetooth module stands in for the real one, so the whole "
+            "Bluetooth workflow works with no module fitted (nothing is sent over the dock "
+            "connector).",
+}
+
+
+def describe(base, args):
+    """A profile's description (base) plus a note per variant flag."""
+    notes = [base]
+    notes += [VARIANT_NOTES[flag] for flag, on in
+              (("debug", args.debug), ("btlog", args.bt_log),
+               ("demo", args.demo)) if on]
+    return " ".join(notes)
+
+
+missing = sorted(set(PROFILES) - set(DESCRIPTIONS))
+if missing:
+    raise SystemExit(f"build.py: no DESCRIPTIONS entry for {missing}")
+
+# Features an installer combines freely on the Classic firmwares. Each one
+# is the profile of the same name (lba48: the --with addon); a set of them
+# merges into one profile (compose): the union of their sources, menus,
+# hooks and defines. `full` is the union of them all, so every set fits.
+# A set is named by its features in alphabetical order joined by "+"
+# ("albumyear+bt+clicker"); the empty set is core.
+FEATURES = ("bt", "ble", "flac", "albumyear", "clicker", "clock24", "resampler", "lba48",
+            "sysinfo")
+FEATURE_TITLES = {
+    "bt": "Bluetooth audio",
+    "ble": "Bluetooth audio + phone companion",
+    "flac": "FLAC playback",
+    "albumyear": "Album Year",
+    "clicker": "Clicker",
+    "clock24": "24-hour idle clock",
+    "resampler": "Resampler lock",
+    "lba48": "Disks above 128 GiB",
+    "sysinfo": "Build name for the computer",
+}
+FEATURE_DESCRIPTIONS = dict(
+    {f: DESCRIPTIONS[f] for f in FEATURES if f in DESCRIPTIONS},
+    lba48="Disks above 128 GiB (an iFlash or SSD upgrade): 1.1.2's disk driver gets 2.0.4's "
+          "48-bit addressing.",
+)
+# At most one feature of a group.
+FEATURE_GROUPS = {"bluetooth": ("bt", "ble")}
+# Left out when any of these is chosen: Bluetooth carries the resampler
+# lock itself, gated on an active link.
+FEATURE_EXCLUDES = {"resampler": ("bt", "ble")}
+# Opt-in: never part of full (the presets), only chosen on their own.
+FEATURE_OPT_IN = ("sysinfo",)
+# Build variants an installer offers, and the features they need.
+FEATURE_VARIANTS = {"demo": ("bt", "ble")}
+# What else a build's name can carry after its features (--high, --debug,
+# --bt-log; demo is a variant above), in the name's order.
+NAME_FLAGS = ("high", "debug", "btlog")
+
+# sysinfo's Bluewheel key carries the build's name as a bitmask, one bit per
+# part of the name: its features, then the variant and flags. Installers
+# decode it with features.json, which lists each one's bit. The table is
+# append-only: a bit is never reused or renumbered, even when its feature
+# goes away (an iPod may still run a build that reports it); a new feature
+# takes the next free bit. The bit number, not the list order, is the
+# contract.
+PROFILE_BITS = {
+    "bt": 0, "ble": 1, "flac": 2, "albumyear": 3, "clicker": 4, "clock24": 5,
+    "resampler": 6, "lba48": 7, "sysinfo": 8,
+    "high": 9, "debug": 10, "btlog": 11, "demo": 12,
+}
+# Bits 0..30, so the mask stays a positive 32-bit int.
+missing = sorted({*FEATURES, *FEATURE_VARIANTS, *NAME_FLAGS} - set(PROFILE_BITS))
+if (missing or len(set(PROFILE_BITS.values())) != len(PROFILE_BITS)
+        or not all(0 <= bit <= 30 for bit in PROFILE_BITS.values())):
+    raise SystemExit(f"build.py: PROFILE_BITS needs one distinct bit of 0..30 each "
+                     f"(missing {missing})")
+FLAG_NOTES = dict({f: VARIANT_NOTES[f] for f in NAME_FLAGS if f in VARIANT_NOTES},
+                  high="The high section and the heap push (--high), with no feature of its "
+                       "own that needs them.")
+
+
+def profile_mask(name):
+    """A build name ("clicker+sysinfo", "bt+sysinfo+debug+demo") as
+    the bitmask of sysinfo's Bluewheel key; None when a part has no bit."""
+    parts = name.split("+")
+    if not all(part in PROFILE_BITS for part in parts):
+        return None
+    return sum(1 << PROFILE_BITS[part] for part in set(parts))
+
+
+def profile_name(mask):
+    """profile_mask's inverse, as installers decode it: the features in
+    alphabetical order, then the flags and variants in bit order ("core" for
+    no feature); None when a bit is not in PROFILE_BITS (a newer build)."""
+    names = {bit: name for name, bit in PROFILE_BITS.items()}
+    bits = [bit for bit in range(mask.bit_length()) if mask >> bit & 1]
+    if not all(bit in names for bit in bits):
+        return None
+    features = sorted(names[b] for b in bits if names[b] in FEATURES)
+    rest = [names[b] for b in bits if names[b] not in FEATURES]
+    return "+".join([*features, *rest] if features else ["core", *rest])
+
+
+# The features the iPod Video port has as on the Classic, per firmware: installers offer these there. 1.3's `bt` is the
+# Classic's Bluetooth (worker and menu); `ble` stays 2.0.4's. `full` there is
+# everything listed here but the opt-in sysinfo: bt + clicker.
+PP_FEATURES = {"1.3": ("bt", "clicker", "sysinfo")}
+# Every firmware installers combine features on.
+FEATURE_FIRMWARES = (*CLASSIC, *PP_FEATURES)
+
+
+def feature_firmwares(feature):
+    if feature == "lba48":
+        return (ADDONS["lba48"],)
+    return (tuple(fw for fw in PROFILES[feature].get("firmwares", CLASSIC) if fw in CLASSIC)
+            + tuple(fw for fw, features in PP_FEATURES.items() if feature in features))
+
+
+def valid_features(features, fw):
+    """Why a set of features can't be built for fw, or None."""
+    for f in features:
+        if f not in FEATURES:
+            return f"unknown feature {f}"
+        if fw not in feature_firmwares(f):
+            return f"{f} is not available on {fw}"
+    for group, members in FEATURE_GROUPS.items():
+        if len(set(members) & set(features)) > 1:
+            return f"at most one of {', '.join(members)}"
+    for f, others in FEATURE_EXCLUDES.items():
+        if f in features and set(others) & set(features):
+            return f"{f} comes with {' / '.join(others)} already"
+    return None
+
+
+def feature_set_name(features):
+    return "+".join(sorted(features)) or "core"
+
+
+def feature_sets(fw):
+    """Every valid set of features on fw, smallest first."""
+    from itertools import combinations
+    available = [f for f in FEATURES if fw in feature_firmwares(f)]
+    for size in range(len(available) + 1):
+        for combo in combinations(available, size):
+            if valid_features(combo, fw) is None:
+                yield tuple(sorted(combo))
+
+
+def compose(features, fw):
+    """The profile for a set of features on fw: the union of the features'
+    own profiles, in full's order where order matters (hooks)."""
+    features = set(features)
+    parts = [PROFILES[f] for f in sorted(features - {"lba48"})]
+    if fw not in CLASSIC:
+        return compose_pp(parts, fw)
+    if not parts:
+        profile = {k: v for k, v in PROFILES["core"].items() if not k.startswith("pp_")}
+    else:
+        full = PROFILES["full"]
+
+        def union(key, order=()):
+            items = []
+            for part in parts:
+                for item in part.get(key) or []:
+                    if item not in items:
+                        items.append(item)
+            rank = {item: i for i, item in enumerate(order)}
+            return sorted(items, key=lambda item: rank.get(item, len(rank)))
+
+        profile = {
+            "sources": union("sources", full["sources"] + full["firmware_sources"].get(fw, [])),
+            "ui": union("ui", full["ui"]),
+            "hooks": union("hooks", full["hooks"]),
+            "defines": union("defines", full["defines"]),
+            "high_sources": union("high_sources", full["high_sources"]),
+            "high": any(part.get("high") for part in parts),
+            "ble": [fw] if "ble" in features else [],
+        }
+        extra = [part["extra"] for part in parts if "extra" in part]
+        if extra:
+            profile["extra"] = extra[0]
+    profile["firmwares"] = [fw]
+    if "lba48" in features:
+        profile["addons"] = ["lba48"]
+    return profile
+
+
+def compose_pp(parts, fw):
+    """compose for the iPod Video: the union of the parts' pp_ keys (the
+    framework first; CFW_EXTRA's sources in the parts' order, so the entry
+    stub stays first), core's for none."""
+    parts = parts or [PROFILES["core"]]
+
+    def union(key):
+        items = []
+        for part in parts:
+            for item in part.get(key) or []:
+                if item not in items:
+                    items.append(item)
+        return items
+
+    profile = {key: union(key) for key in ("pp_sources", "pp_defines", "pp_ui")}
+    profile["pp_sources"] = PP_FRAMEWORK + [s for s in profile["pp_sources"]
+                                            if s not in PP_FRAMEWORK]
+    if union("pp_extra"):
+        profile["pp_extra"] = union("pp_extra")
+    profile.update(sources=PROFILES["core"]["sources"], firmwares=[fw])
+    return profile
+
+
+def features_manifest():
+    """What installers need to offer the features (build.py --features-json)."""
+    full = {fw: max((s for s in feature_sets(fw) if not set(s) & set(FEATURE_OPT_IN)),
+                    key=lambda s: (len(s), "ble" in s)) for fw in FEATURE_FIRMWARES}
+    return {
+        "schema": "bluewheel-features-v1",
+        "features": [{"name": f, "title": FEATURE_TITLES[f], "description": FEATURE_DESCRIPTIONS[f],
+                      "firmwares": list(feature_firmwares(f)), "bit": PROFILE_BITS[f]}
+                     for f in FEATURES],
+        "groups": {g: list(m) for g, m in FEATURE_GROUPS.items()},
+        "excludes": {f: list(o) for f, o in FEATURE_EXCLUDES.items()},
+        "variants": {v: {"description": VARIANT_NOTES[v], "needs_any": list(n),
+                         "bit": PROFILE_BITS[v]}
+                     for v, n in FEATURE_VARIANTS.items()},
+        # Name parts that are neither (developer builds), for decoding
+        # the bitmask in sysinfo's Bluewheel key; installers don't offer them.
+        "flags": {f: {"description": FLAG_NOTES[f], "bit": PROFILE_BITS[f]} for f in NAME_FLAGS},
+        "presets": {"full": {fw: list(s) for fw, s in full.items()}},
+    }
+
+
+def resolve_profile(name, fw):
+    """A profile named on the command line: one of PROFILES, or a set of
+    features joined by "+". Returns (canonical name, profile, description)."""
+    if name in PROFILES:
+        return name, PROFILES[name], DESCRIPTIONS[name]
+    features = tuple(sorted(name.split("+")))
+    why = valid_features(features, fw)
+    if why:
+        raise ValueError(f"{name}: {why} (profiles: {', '.join(PROFILES)}; features: "
+                         f"{', '.join(FEATURES)})")
+    canonical = feature_set_name(features)
+    if canonical in PROFILES:
+        return canonical, PROFILES[canonical], DESCRIPTIONS[canonical]
+    return canonical, compose(features, fw), " ".join(FEATURE_DESCRIPTIONS[f] for f in FEATURES
+                                                      if f in features)
+# The Bluetooth status-bar icon (src/core/statusbar.c, toolkit/statusbar.py).
+STATUSBAR_ICONS = {name: SRC / "ui" / f"statusbar-bluetooth-{name}.png"
+                   for icon in ("on", "connected", "missing") for name in (icon, "dark-" + icon)}
+
+# RAM above Apple's BSS that the heap push leaves to us, for profiles with
+# high=True: the payload's high section (menu resources, payload.lds.S), then
+# CFW_EXTRA's window, then the resource scratch; Apple's heap starts after.
+# With an empty high section this is the fixed map the bt profile always had.
+HIGH_BASE = 0x08B40000
+EXTRA_WINDOW = 0xB0000
+SCRATCH_BYTES = 0x10000
+
+
+def memory_map(high_bytes):
+    extra = HIGH_BASE + high_bytes + (-high_bytes % 0x1000)
+    return {
+        "CFW_HIGH_BASE": HIGH_BASE,
+        "CFW_EXTRA_LOAD_ADDR": extra,
+        "CFW_EXTRA_LIMIT": extra + EXTRA_WINDOW,
+        "CFW_RESOURCE_SCRATCH": extra + EXTRA_WINDOW,
+        "CFW_HEAP_PUSH_TO": extra + EXTRA_WINDOW + SCRATCH_BYTES,
+    }
+
+
+def map_defines(layout):
+    return [f"-D{name}={value:#x}u" if name != "CFW_EXTRA_LOAD_ADDR" and
+            name != "CFW_EXTRA_LIMIT" and name != "CFW_HIGH_BASE" else f"-D{name}={value:#x}"
+            for name, value in layout.items()]
+
+
+def find_input(directories, pin, what):
+    for directory in directories:
+        for path in sorted(Path(directory).expanduser().iterdir()):
+            if path.is_file() and path.stat().st_size == pin["bytes"]:
+                data = path.read_bytes()
+                if hashlib.sha256(data).hexdigest() == pin["sha256"]:
+                    return data
+    raise SystemExit(f"{what} ({pin['bytes']} B, sha256 {pin['sha256'][:16]}…) not found "
+                     f"in --inputs; see prepare.py")
+
+
+def git_revision():
+    def git(*args):
+        return subprocess.run(["git", "-C", str(ROOT), *args], text=True,
+                              capture_output=True).stdout.strip()
+    revision = git("rev-parse", "--short=8", "HEAD") or "unversioned"
+    return revision + ("-dirty" if git("status", "--porcelain") else "")
+
+
+def git_version():
+    """recipe.json's bluewheel_version, in sysinfo's Bluewheel key
+    (toolkit/version.py): the release tag at a release commit, "v0.2.0";
+    otherwise a development build, "v0.2.1+dev-1a2b3c4" ("-dirty" with
+    uncommitted changes to the build inputs)."""
+    return bw_version.git_version(ROOT)
+
+
+def menu_inputs(fw, descriptor, profile, debug, revision):
+    """What the menu generator gets for a build, but the stock bank and the
+    output directory (menus.generate)."""
+    # CFW Info and Bluetooth > Debug are developer pages: --debug only.
+    ui_files = [SRC / "ui" / name for name in [*(["cfw_info.ui"] if debug else []),
+                                               *profile.get("ui", [])]]
+    return dict(
+        ui_files=ui_files,
+        names=descriptor["resources"],
+        substitutions={"revision": revision, "hash": menus.BUILD_HASH},
+        segmented="CFW_HEAP_PUSH_ONLY" in profile.get("defines", []),
+        load_offset=descriptor["load_offset"],
+        statusbar_icons=(STATUSBAR_ICONS if "CFW_FEATURE_BT_STATUSBAR" in profile.get("defines", [])
+                         else None),
+        debug=debug,
+        ble=fw in profile.get("ble", []),
+    )
+
+
+def heap_push(profile):
+    """The profile with the high section and the heap push (--high), which
+    every build with menus needs to keep the stock resources it clones out
+    of its payload: they are rebuilt from the user's firmware at boot
+    (src/core/resources.c)."""
+    if "CFW_HEAP_PUSH_ONLY" in profile.get("defines", []):
+        return profile
+    return dict(profile, high=True,
+                defines=sorted({*profile.get("defines", []), "CFW_HEAP_PUSH_ONLY"}))
+
+
+def menu_configs(fw, descriptor):
+    """menu_inputs for every recipe build of fw (every profile and feature
+    set, with and without --debug), once each."""
+    names = [n for n in PROFILES if fw in PROFILES[n].get("firmwares", CLASSIC)]
+    names += [feature_set_name(features) for features in feature_sets(fw)]
+    seen = {}
+    for name in names:
+        profile = resolve_profile(name, fw)[1]
+        if profile["sources"] is None:
+            continue
+        for debug in (False, True):
+            inputs = menu_inputs(fw, descriptor, heap_push(profile) if debug else profile, debug,
+                                 "stock")
+            key = (tuple(inputs["ui_files"]), inputs["segmented"],
+                   inputs["statusbar_icons"] is not None, debug, inputs["ble"])
+            seen.setdefault(key, inputs)
+    return list(seen.values())
+
+
+def describe_stock(fw, inputs):
+    """Write firmware/<fw>/stock.json from the stock firmware, then check
+    that a build replaying it generates the same menus (toolkit/stock.py)."""
+    import tempfile
+
+    descriptor = json.loads((ROOT / "firmware" / fw / "firmware.json").read_text())
+    osos = find_input(inputs, descriptor["osos"], f"plaintext {fw} osos.bin")
+    real = menus.Bank(osos, descriptor["resource_bank"]["offset"],
+                      descriptor["resource_bank"]["header"])
+    recording = stock.RecordingBank(real)
+    configs = menu_configs(fw, descriptor)
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        for i, config in enumerate(configs):
+            (tmp / f"record-{i}").mkdir()
+            menus.generate(bank=recording, out=tmp / f"record-{i}", **config)
+        lba = None
+        if ADDONS["lba48"] == fw:
+            donor = json.loads((ROOT / "firmware/2.0.4/firmware.json").read_text())["osos"]
+            lba = lba48.describe(find_input(inputs, donor, "plaintext 2.0.4 osos.bin (lba48 donor)"),
+                                 donor)
+        data = stock.write(ROOT, fw, descriptor, recording, lba)
+        described = stock.Stock(ROOT, fw, descriptor).bank()
+        for i, config in enumerate(configs):
+            ours, theirs = tmp / f"stock-{i}", tmp / f"described-{i}"
+            ours.mkdir(), theirs.mkdir()
+            menus.generate(bank=real, out=ours, **config)
+            menus.generate(bank=described, out=theirs, **config)
+            for file in sorted(ours.iterdir()):
+                if file.read_bytes() != (theirs / file.name).read_bytes():
+                    raise SystemExit(f"{fw}: replaying stock.json generates another {file.name} "
+                                     f"for {[p.name for p in config['ui_files']]}")
+    known = sum(len(h) // 2 for r in data["resources"].values() for h in r["known"].values())
+    print(f"{fw}: {stock.path(ROOT, fw).relative_to(ROOT)}: {len(data['resources'])} resources "
+          f"({known} bytes read of them), {len(data['strings'])} string hashes"
+          + (", lba48" if lba else "") + f"; replays the menus of {len(configs)} builds")
+
+
+def sysinfo_defines(args):
+    """The value of src/features/sysinfo.c's Bluewheel key, a build-time
+    constant: the version, the build's name (args.build_name) as its bitmask
+    (PROFILE_BITS) and a development build's commit, "v0.2.0+272" /
+    "v0.1.2+272+dev-1b4e264" (toolkit/version.py sysinfo_value). 1.1.2's and
+    1.3's writers do not XML-escape, so the version stays plain."""
+    version = args.revision or git_version()
+    mask = profile_mask(args.build_name)
+    if mask is None:
+        raise SystemExit(f"sysinfo: {args.build_name!r} has a part with no bit in PROFILE_BITS")
+    if not re.fullmatch(r"[A-Za-z0-9._+-]{1,64}", version):
+        raise SystemExit(f"sysinfo: version {version!r} needs [A-Za-z0-9._+-], at most 64")
+    return [f'-DCFW_SYSINFO_VALUE="{bw_version.sysinfo_value(version, mask)}"']
+
+
+def build_payload(args, fw, descriptor, profile, bank, work):
+    """Menus -> C, compile and link the dead-zone payload. `bank`: Apple's
+    resource bank, from osos.bin or stock.json (toolkit/stock.py)."""
+    generated = menus.generate(
+        bank=bank, out=work,
+        **menu_inputs(fw, descriptor, profile, args.debug, args.revision or git_revision()))
+    defines = [f"-D{descriptor['define']}=1"] + [f"-D{d}=1" for d in profile.get("defines", [])]
+    defines += ["-DCFW_DEBUG_UI=1"] if args.debug else []
+    if "CFW_FEATURE_SYSINFO" in profile.get("defines", []):
+        defines += sysinfo_defines(args)
+    high = [SRC / s for s in profile.get("high_sources", [])]
+    sources = profile["sources"] + profile.get("firmware_sources", {}).get(fw, [])
+    sources = sorted([*(SRC / s for s in sources), *high], key=lambda p: p.name)
+    hooks = [SRC / "core/hooks.c"] + [SRC / h for h in profile.get("hooks", [])]
+    includes = [ROOT / "firmware" / fw, SRC / "core", SRC / "bt", SRC / "features",
+                SRC / "flac", SRC / "flac/ffmpeg", work]
+
+    def link(layout):
+        return compile.build(args.prefix, sources + generated + hooks, SRC / "core/payload.lds.S",
+                             defines + map_defines(layout), includes, work, "payload", high)
+
+    def reserved(blob):
+        """High section plus its NOLOAD tail."""
+        return blob.symbols["__high_bss_end"] - blob.symbols["__high_start"]
+
+    layout = {}
+    if profile.get("high"):
+        # The high section's size decides where CFW_EXTRA, the scratch and the
+        # heap start; those are only literals in the payload, so a relink with
+        # the final map keeps every size.
+        layout = memory_map(0)
+        blob = link(layout)
+        final = memory_map(reserved(blob))
+        if final != layout:
+            layout, size = final, reserved(blob)
+            blob = link(layout)
+            if reserved(blob) != size:
+                raise SystemExit("high section changed size on relink")
+    else:
+        blob = link(layout)
+    return blob, compile.hooks(args.prefix, blob.objects, work), generated, layout
+
+
+def build_extra(args, fw, descriptor, profile, generated, layout, work, payload=None,
+                includes=()):
+    """CFW_EXTRA.BIN: 16-byte header ('CFWX', v1, header size, load
+    address, entry offset), then the flat body src/core/settings.S loads.
+    On 1.3 (iPod Video) the profile's pp_extra, with src/pp first on the
+    include path, as ARM code, with the generated pages (`generated`) and
+    linked against the payload's symbols (`payload`, its ELF); src/pp/loader.c
+    loads it."""
+    pp = descriptor.get("family") == "pp502x"
+    sources = [SRC / s for s in (profile.get("pp_extra", PP_EXTRA) if pp else profile["extra"])]
+    if args.demo:  # the pretend module answers in place of the dock UART
+        driver = SRC / ("pp/uart.c" if pp else "bt/bt_uart.c")
+        sources[sources.index(driver)] = SRC / "bt/bt_demo.c"
+    if pp and args.debug:
+        sources.append(SRC / "pp/info_page.c")  # CFW Info's page, by the engine
+    sources += [g for g in generated if g.name.endswith("_bindings.c" if not pp else ".c")]
+    includes = ([ROOT / "firmware" / fw] + ([SRC / "pp"] if pp else [])
+                + [SRC / "bt", SRC / "core", work.parent / "payload", *includes])
+    pp_defines = ([f"-D{d}=1" for d in profile.get("pp_defines", [])] + ["-DCFW_SCREENS=1"]
+                  + (["-DCFW_UI_PAGES=1"] if any(g.name.endswith("_ui13.c") for g in generated)
+                     else []) if pp else [])
+    blob = compile.build(args.prefix, sources, SRC / "bt/extra.lds.S",
+                         [f"-D{descriptor['define']}=1"] + map_defines(layout) + pp_defines
+                         + (["-DCFW_DEBUG_UI=1"] if args.debug else [])
+                         + (["-DCFW_BT_LOG_FILE=1"] if args.bt_log else [])
+                         + (["-DCFW_BT_COMPANION=1"] if fw in profile.get("ble", []) else []), includes,
+                         work,
+                         "extra", cpu=descriptor.get("cpu", compile.CLASSIC_CPU), thumb=not pp,
+                         link_symbols=payload)
+    load = blob.symbols["__extra_start"]
+    entry = blob.symbols["cfw_extra_entry"] - load
+    if entry != 0:
+        raise SystemExit("cfw_extra_entry must be the first instruction of CFW_EXTRA")
+    return struct.pack("<IHHII", 0x58574643, 1, 16, load, entry) + blob.code
+
+
+def build_pp(args, fw, descriptor, profile, osos, inputs, base_description):
+    """The iPod Video: link the payload after Apple's image end
+    (firmware/1.3/layout.h), install the hooks and splice the rows the
+    sources declare into a copy of the Settings menu right after it, then
+    lengthen the osos image to cover both. A profile with pp_extra also gets
+    CFW_EXTRA.BIN, written into the rsrc volume as on the Classic.
+    build/<fw>/<name>/osos.bin (and rsrc.bin) are what flash.py --fw 1.3
+    writes into the firmware partition. --emit-recipe also writes the recipe
+    installers replay on Apple's own osos and rsrc (toolkit/recipe.py
+    emit_pp); `osos` is None without the firmware (--without-firmware)."""
+    name = args.profile + ("+debug" if args.debug else "") + ("+demo" if args.demo else "")
+    out, work = args.out / fw / name, ROOT / ".work" / fw / name / "payload"
+    out.mkdir(parents=True, exist_ok=True)
+    # The page engine (src/pp/screens.c) and our pages (pp_ui's, --debug's CFW
+    # Info) are CFW_EXTRA's; the payload keeps the hooks, the loader and the
+    # Settings rows.
+    pages = profile.get("pp_ui", [])
+    if len(pages) > 1:
+        raise SystemExit("1.3 builds take one .ui file so far")
+    names = list(profile["pp_sources"])
+    defines = [f"-D{descriptor['define']}=1"] + [f"-D{d}=1" for d in profile.get("pp_defines", [])]
+    if "CFW_FEATURE_SYSINFO" in profile.get("pp_defines", []):
+        # The same key as the Classic's (src/features/sysinfo.c).
+        args.build_name = name
+        defines += sysinfo_defines(args)
+    if args.debug:  # CFW Info: its row here, its page where the engine is
+        names.append("pp/info.c")
+        defines += ["-DCFW_DEBUG_UI=1", f'-DCFW_REVISION="{args.revision or git_revision()}"',
+                    f'-DCFW_BUILD_HASH="{menus.BUILD_HASH}"']
+    engine = bool(pages) or args.debug
+    if engine:
+        names += ["pp/ui_hooks.c", "pp/loader.c"]
+        defines.append("-DCFW_SCREENS_EXTRA=1")
+    sources = sorted((SRC / s for s in names), key=lambda p: p.name)
+    generated = work / "ui"
+    page_sources = []
+    for ui in pages:
+        row, tables = pp_menus.generate(SRC / "ui" / ui, generated, {}, debug=args.debug,
+                                        ble=args.profile == "ble")
+        sources.append(row)
+        page_sources.append(tables)
+        defines.append("-DCFW_UI_PAGES=1")
+    if "CFW_FEATURE_BT" in profile.get("pp_defines", []) and engine:
+        # The status bar's icons, for the engine (screens.c answers the slot's lookups)
+        page_sources.append(pp_statusbar.generate(SRC / "ui", generated))
+    includes = [ROOT / "firmware" / fw, SRC / "pp", SRC / "core", SRC / "bt", generated]
+    blob = compile.build(args.prefix, sources + [SRC / "pp/hooks.c"], SRC / "core/payload.lds.S",
+                         defines, includes, work, "payload", cpu=descriptor["cpu"], thumb=False)
+    records = compile.hooks(args.prefix, blob.objects, work)
+    items = [r for r in records if r.kind == compile.SETTINGS_ITEM]
+    hooks = [r for r in records if r.kind != compile.SETTINGS_ITEM]
+
+    # Without the firmware (--without-firmware) the placement's checks run on
+    # a stand-in, and the menu splice is only recorded for the installer,
+    # which runs it on the user's osos (toolkit/recipe.py emit_pp).
+    stock_osos = osos if osos is not None else pp_stand_in(descriptor, hooks)
+    patched = image.Image(stock_osos, descriptor["load_offset"], descriptor["runtime_base"])
+    limit = descriptor["image_limit"]
+    patched.data += bytes(limit - len(patched.data))
+    end = -(-blob.symbols["__payload_end"] // 16) * 16  # the menu copy follows the payload
+    upto = end
+    used, reserved = image.place_payload(patched, blob.code, blob.symbols, upto=end)
+    image.apply_hooks(patched, hooks, blob.symbols)
+    if items and osos is not None:
+        end = pp502x.splice_settings_items(patched, descriptor["resource_block"],
+                                           descriptor["settings_menu"], items, end, limit)
+    print(f"payload: {used:,} / {reserved:,} bytes after the image end, {len(hooks)} hooks, "
+          f"{len(items)} Settings rows")
+    written = []
+    for stale in ("CFW_EXTRA.BIN", "rsrc.bin"):
+        (out / stale).unlink(missing_ok=True)
+    digest = stamped = None
+    if osos is not None:
+        length = -(-patched.offset(end) // pp502x.IMAGE_STEP) * pp502x.IMAGE_STEP
+        del patched.data[length:]
+        digest, stamped = bundle.stamp_hash(patched.data)  # CFW Info's Hash line
+        if stamped:
+            print(f"CFW Info hash: {digest}")
+        print(f"osos: {len(patched.data):#x} bytes (stock {len(osos):#x}), "
+              f"checksum {pp502x.checksum(patched.data):#010x}")
+        if not args.recipe_only:
+            (out / "osos.bin").write_bytes(patched.data)
+            written.append(out / "osos.bin")
+    extra = rsrc = None
+    if profile.get("pp_extra") or engine:
+        extra = build_extra(args, fw, descriptor, profile, page_sources, {}, work.parent / "extra",
+                            payload=work / "payload.elf", includes=[generated])
+        (out / "CFW_EXTRA.BIN").write_bytes(extra)
+        written.append(out / "CFW_EXTRA.BIN")
+        if osos is not None:
+            rsrc = bytearray(find_input(inputs, descriptor["rsrc"], f"stock {fw} rsrc image"))
+            bundle.add_rsrc_file(rsrc, "CFW_EXTRA.BIN", extra, span=(0, len(rsrc)))
+            if not args.recipe_only:
+                (out / "rsrc.bin").write_bytes(rsrc)
+                written.append(out / "rsrc.bin")
+            print(f"CFW_EXTRA.BIN: {len(extra):,} bytes, in rsrc "
+                  f"(checksum {pp502x.checksum(rsrc):#010x})")
+        else:
+            print(f"CFW_EXTRA.BIN: {len(extra):,} bytes")
+    for path in written:
+        print(f"sha256 {hashlib.sha256(path.read_bytes()).hexdigest()}  {path}")
+    if args.emit_recipe:
+        goldens = None
+        if osos is not None:
+            goldens = dict(
+                patched_osos_sha256=hashlib.sha256(patched.data).hexdigest(),
+                patched_rsrc_sha256=(hashlib.sha256(rsrc).hexdigest() if rsrc is not None
+                                     else descriptor["rsrc"]["sha256"]),
+                bundle_stamp=digest if stamped else "")
+        recipe_path, _ = recipe_emit.emit_pp(
+            out, fw=fw, profile_name=name, descriptor=descriptor, blob=blob, hooks=hooks,
+            items=items, upto=upto, extra=extra, generator=f"bluewheel {git_revision()}",
+            version=args.revision or git_version(), description=describe(base_description, args))
+        record_recipe_goldens(args, recipe_path, goldens)
+    return 0
+
+
+def pp_stand_in(descriptor, hooks):
+    """A zero osos image of the stock size holding only the bytes each hook
+    expects at its site (src/pp, sites.h): what --without-firmware places the
+    payload and the hooks on, for their checks (sizes, overlaps, branch
+    reach). The result is never written out."""
+    data = bytearray(descriptor["osos"]["bytes"])
+    for hook in hooks:
+        offset = hook.address - descriptor["runtime_base"] + descriptor["load_offset"]
+        data[offset : offset + len(hook.before)] = hook.before
+    return bytes(data)
+
+
+def record_recipe_goldens(args, recipe_path, goldens):
+    """The recipe's goldens: those the build computed with the firmware, or,
+    without it, the ones firmware/goldens.json recorded for exactly this
+    build (toolkit/goldens.py), or none."""
+    if goldens is not None:
+        recipe_emit.fill_goldens(recipe_path, **goldens)
+    else:
+        why = goldens_file.fill(recipe_path, args.revision or git_version())
+        print("goldens: from firmware/goldens.json" if why is None else f"goldens: left empty: {why}")
+    print(f"recipe:  {recipe_path}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("profile", nargs="?",
+                        help=f"one of {', '.join(PROFILES)}, or features joined by + "
+                             f"({', '.join(FEATURES)})")
+    parser.add_argument("--fw", choices=FIRMWARES)
+    parser.add_argument("--version", action="store_true",
+                        help="print the build version (in sysinfo's Bluewheel key): the "
+                             "release tag at a release commit (v0.2.0), else a development "
+                             "build (v0.2.1+dev-1a2b3c4); then exit")
+    parser.add_argument("--features-json", action="store_true",
+                        help="print the features installers combine (and their rules), then exit")
+    parser.add_argument("--list-sets", action="store_true",
+                        help="print every valid feature set as <fw>/<name>, with the +demo "
+                             "variants, then exit")
+    parser.add_argument("--recipe-only", action="store_true",
+                        help="with --emit-recipe: don't write osos.bin and the firmware bundles "
+                             "(installers build those from the recipe; saves ~180 MB a build)")
+    parser.add_argument("--inputs", action="append", default=[], type=Path,
+                        help="directory holding the stock MSE and plaintext osos.bin "
+                             "(repeatable; default: every directory under inputs/)")
+    parser.add_argument("--with", dest="addons", action="append", default=[], choices=ADDONS,
+                        help="lba48: disks above 128 GiB on 1.1.2 (needs the 2.0.4 osos.bin "
+                             "in --inputs)")
+    parser.add_argument("--cross-prefix", dest="prefix", default="arm-none-eabi-")
+    parser.add_argument("--high", action="store_true",
+                        help="force the high section and heap push on a profile that has "
+                             "neither (a device check of the mechanism; output <profile>+high)")
+    parser.add_argument("--debug", action="store_true",
+                        help="add the developer pages: Settings > CFW Info, "
+                             "Bluetooth > Debug and Log (output <profile>+debug); on the "
+                             "Classic it has the heap push of --high, so the stock resources "
+                             "the pages clone stay out of the payload")
+    parser.add_argument("--bt-log", action="store_true",
+                        help="2.0.4: also save the Bluetooth Log to iPod_Control\\Device\\"
+                             "CFWBTnn.TXT every few seconds (writes the data partition; implies "
+                             "--debug; output <profile>+debug+btlog)")
+    parser.add_argument("--demo", action="store_true",
+                        help="a pretend Bluetooth module (src/bt/bt_demo.c) in place of the "
+                             "dock UART: the whole Bluetooth workflow with none wired "
+                             "(output <profile>+demo)")
+    parser.add_argument("--revision", help="text for CFW Info's Build line and the version "
+                                           "(sysinfo's Bluewheel key, recipe.json; default: "
+                                           "git)")
+    parser.add_argument("--out", type=Path, default=ROOT / "build")
+    parser.add_argument("--emit-recipe", dest="emit_recipe", action="store_true",
+                        help="also emit recipe.json + payload blobs into the build dir, "
+                             "the input wheelhouse's OSOS applier reads (no Apple bytes)")
+    parser.add_argument("--without-firmware", dest="without_firmware", action="store_true",
+                        help="build the recipe (implies --emit-recipe --recipe-only) without the "
+                             "stock firmware, from firmware/<fw>/stock.json; its goldens stay "
+                             "empty, as only a build with the firmware can compute them")
+    parser.add_argument("--record-goldens", dest="record_goldens", action="store_true",
+                        help="build every --list-sets set with the stock firmware and record "
+                             "their goldens in firmware/goldens.json, so builds without the "
+                             "firmware (CI) can pin their recipes; release builds only "
+                             "(release.py runs it)")
+    parser.add_argument("--verify-goldens", dest="verify_goldens", action="store_true",
+                        help="build every --list-sets set (with the stock firmware, or "
+                             "--without-firmware as CI does on a release tag) and fail unless "
+                             "each output is the one firmware/goldens.json recorded, at this "
+                             "version")
+    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 2,
+                        help="--record-goldens / --verify-goldens: builds at a time")
+    parser.add_argument("--describe-stock", dest="describe_stock", action="store_true",
+                        help="write firmware/<fw>/stock.json (every Classic firmware without "
+                             "--fw) from the stock firmware in --inputs, then exit")
+    args = parser.parse_args()
+    args.debug = args.debug or args.bt_log  # the Log page
+    if args.version:
+        print(args.revision or git_version())
+        return 0
+    if args.features_json:
+        print(json.dumps(features_manifest(), indent=2))
+        return 0
+    if args.list_sets:
+        for fw in FEATURE_FIRMWARES:
+            for features in feature_sets(fw):
+                name = feature_set_name(features)
+                print(f"{fw}/{name}")
+                if any(set(needs) & set(features) for needs in FEATURE_VARIANTS.values()):
+                    print(f"{fw}/{name}+demo")
+        return 0
+    inputs = args.inputs or sorted(p for p in (ROOT / "inputs").glob("*") if p.is_dir())
+    if args.record_goldens:
+        return record_goldens(args)
+    if args.verify_goldens:
+        return verify_goldens(args)
+    if args.describe_stock:
+        if args.fw and args.fw not in CLASSIC:
+            parser.error("--describe-stock is for the Classic firmwares")
+        for fw in [args.fw] if args.fw else CLASSIC:
+            describe_stock(fw, inputs)
+        return 0
+    if not args.profile or not args.fw:
+        parser.error("a profile and --fw are needed")
+    if args.without_firmware:
+        args.emit_recipe = args.recipe_only = True
+    if args.recipe_only and not args.emit_recipe:
+        parser.error("--recipe-only goes with --emit-recipe")
+
+    fw = args.fw
+    try:
+        args.profile, profile, base_description = resolve_profile(args.profile, fw)
+    except ValueError as e:
+        parser.error(str(e))
+    if fw not in profile.get("firmwares", CLASSIC):
+        parser.error(f"{args.profile} is not available on {fw}")
+    if fw not in CLASSIC and (args.addons or args.high or args.bt_log):
+        parser.error("--with, --high and --bt-log are for the Classic firmwares")
+    drivers = {"bt/bt_uart.c", "pp/uart.c"} & {*(profile.get("extra") or []),
+                                                *(profile.get("pp_extra") or [])}
+    if args.demo and not drivers:
+        parser.error(f"--demo: {args.profile} has no Bluetooth worker")
+    baked_in = (profile.get("addons", []) +
+                profile.get("firmware_addons", {}).get(fw, []))
+    addons = sorted(set(baked_in + args.addons))
+    for addon in addons:
+        if ADDONS[addon] != fw:
+            parser.error(f"--with {addon} is for {ADDONS[addon]} only")
+    if profile.get("high_sources") and not profile.get("high"):
+        parser.error(f"{args.profile} has high_sources but no high section")
+    if args.high:
+        if profile["sources"] is None or profile.get("high"):
+            parser.error(f"--high needs a payload profile without a high section")
+        profile = heap_push(profile)
+    if args.debug and fw in CLASSIC and profile["sources"] is not None:
+        # CFW Info's page clones stock resources, so every debug build has
+        # menus: heap push keeps their bytes out of the payload.
+        profile = heap_push(profile)
+    args.prefix = compile.find_toolchain(args.prefix)
+    descriptor = json.loads((ROOT / "firmware" / fw / "firmware.json").read_text())
+    if descriptor.get("family") == "pp502x":
+        osos = (None if args.without_firmware else
+                find_input(inputs, descriptor["osos"], f"stock {fw} osos image"))
+        return build_pp(args, fw, descriptor, profile, osos, inputs, base_description)
+    if args.without_firmware:
+        if profile["sources"] is None:
+            print("emit-recipe: skipped (profile has no payload)")
+            return 0
+        known = stock.Stock(ROOT, fw, descriptor)
+        osos = stock_mse = None
+        bank = known.bank()
+    else:
+        osos = find_input(inputs, descriptor["osos"], f"plaintext {fw} osos.bin")
+        stock_mse = find_input(inputs, descriptor["mse"], f"stock MSE {descriptor['mse']['name']}")
+        bank = menus.Bank(osos, descriptor["resource_bank"]["offset"],
+                          descriptor["resource_bank"]["header"])
+
+    name = "+".join([args.profile, *(a for a in addons if a not in baked_in),
+                     *(["high"] if args.high else []), *(["debug"] if args.debug else []),
+                     *(["btlog"] if args.bt_log else []), *(["demo"] if args.demo else [])])
+    args.build_name = name  # sysinfo's plist value
+    out = args.out / fw / name
+    work = ROOT / ".work" / fw / name
+    (work / "payload").mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
+
+    extra = None
+    if profile["sources"] is not None:
+        blob, hooks, generated, layout = build_payload(args, fw, descriptor, profile, bank,
+                                                       work / "payload")
+        # Without the firmware, the placement's checks run on a stand-in.
+        patched = image.Image(osos if osos is not None else stock.stand_in(descriptor, hooks),
+                              descriptor["load_offset"])
+        used, reserved = image.place_payload(patched, blob.code, blob.symbols)
+        image.apply_hooks(patched, hooks, blob.symbols)
+        print(f"payload: {used:,} / {reserved:,} bytes of the dead zone, {len(hooks)} hooks")
+        if blob.high:
+            body = image.place_high(patched, blob.high, blob.symbols,
+                                    descriptor["relocator_tail"], descriptor["bss_end"])
+            tail = blob.symbols["__high_bss_end"] - blob.symbols["__high_end"]
+            print(f"high: {len(blob.high):,} bytes" + (f" + {tail:,} NOLOAD" if tail else "") +
+                  f" at {layout['CFW_HIGH_BASE']:#x}; "
+                  f"CFW_EXTRA at {layout['CFW_EXTRA_LOAD_ADDR']:#x}, heap from "
+                  f"{layout['CFW_HEAP_PUSH_TO']:#x}; OSOS body {body / 0x100000:.0f} MiB")
+        if "extra" in profile:
+            extra = build_extra(args, fw, descriptor, profile, generated, layout,
+                                work / "extra")
+            (out / "CFW_EXTRA.BIN").write_bytes(extra)
+            print(f"CFW_EXTRA.BIN: {len(extra):,} bytes")
+    else:
+        patched = image.Image(osos, descriptor["load_offset"])
+    lba48_op = None
+    if "lba48" in addons and args.without_firmware:
+        lba48_op = known.lba48()
+        print("lba48: from stock.json (the installer copies the 2.0.4 bodies)")
+    elif "lba48" in addons:
+        donor = json.loads((ROOT / "firmware/2.0.4/firmware.json").read_text())["osos"]
+        donor_bytes = find_input(inputs, donor, "plaintext 2.0.4 osos.bin (lba48 donor)")
+        lba48.apply(patched, donor_bytes)
+        lba48_op = lba48.describe(donor_bytes, donor)
+        print("lba48: 2.0.4 PATA read/write bodies and IDENTIFY thunk applied")
+    if not args.recipe_only:
+        (out / "osos.bin").write_bytes(patched.data)
+    if args.without_firmware:
+        emit_recipe(args, fw, name, out, descriptor, profile, blob, hooks, extra, lba48_op,
+                    base_description, goldens=None)
+        return 0
+
+    mse = bundle.assemble(stock_mse, bytes(patched.data))
+    if extra is not None:
+        bundle.add_rsrc_file(mse, "CFW_EXTRA.BIN", extra)
+    if "bluetooth.ui" in profile.get("ui", []) and fw == "2.0.4":
+        # The signal meter (Devices rows, right panel); only 2.0.4 bakes it
+        # (the font preflight hook, cfw_next_screen).
+        for ppem in (16, 11):
+            bundle.patch_rsrc_file(mse, f"Resources/Fonts/CJK{ppem}.ttf",
+                                   lambda font, ppem=ppem: glyphs.patch_cjk(font, ppem))
+    digest, stamped = bundle.stamp_hash(mse)
+    target = out / f"firmware-{name}.mse"
+    if not args.recipe_only:
+        target.write_bytes(mse)
+        current = out / f"firmware-{name}-{digest}.mse"
+        current.write_bytes(mse)
+        # Keep only this build's hash-named copy (each is ~90 MB).
+        for old in out.glob(f"firmware-{name}-*.mse"):
+            if old != current and re.fullmatch(rf"firmware-{re.escape(name)}-[0-9a-f]{{16}}\.mse", old.name):
+                old.unlink()
+    for component, start, length in bundle.components(mse):
+        print(f"  {component}: offset {start:#09x} length {length:#09x}")
+    print(f"CFW Info hash: {digest}" + ("" if stamped else " (no CFW Info page in this build)"))
+    if not args.recipe_only:
+        for path in [target] + ([out / "CFW_EXTRA.BIN"] if extra else []):
+            print(f"sha256 {hashlib.sha256(path.read_bytes()).hexdigest()}  {path}")
+
+    if args.emit_recipe:
+        if profile["sources"] is None:
+            print("emit-recipe: skipped (profile has no payload)")
+        else:
+            emit_recipe(args, fw, name, out, descriptor, profile, blob, hooks, extra, lba48_op,
+                        base_description,
+                        goldens=dict(patched_osos_sha256=hashlib.sha256(patched.data).hexdigest(),
+                                     firmware_mse_sha256=hashlib.sha256(mse).hexdigest(),
+                                     bundle_stamp=digest if stamped else ""))
+
+
+def emit_recipe(args, fw, name, out, descriptor, profile, blob, hooks, extra, lba48_op,
+                base_description, goldens):
+    """recipe.json + blobs for wheelhouse. `goldens`: the patched osos.bin's
+    and the bundle's sha256, or None without the firmware (left empty)."""
+    # Describe the MSE-level transform the Classic path runs (bundle.assemble
+    # + optional add_rsrc_file + optional patch_rsrc_file over bluetooth.ui's
+    # CJK sizes + stamp_hash). wheelhouse replays this list in Go.
+    mse_ops = {
+        "drop": ["aupd"],
+        "osos_format": 4,
+        "stamp_hash": True,
+    }
+    if extra is not None:
+        mse_ops["rsrc_add"] = {"name": "CFW_EXTRA.BIN", "blob": "CFW_EXTRA.BIN"}
+    if "bluetooth.ui" in profile.get("ui", []) and fw == "2.0.4":
+        mse_ops["cjk_glyphs"] = {
+            "font": "Resources/Fonts/CJK{ppem}.ttf",
+            "ppems": [16, 11],
+        }
+    recipe_path, _ = recipe_emit.emit(
+        out,
+        fw=fw,
+        profile_name=name,
+        descriptor=descriptor,
+        blob=blob,
+        hooks=hooks,
+        extra=extra,
+        mse_ops=mse_ops,
+        generator=f"bluewheel {git_revision()}",
+        version=args.revision or git_version(),
+        lba48=lba48_op,
+        description=describe(base_description, args),
+    )
+    record_recipe_goldens(args, recipe_path, goldens)
+
+
+def build_every_set(args, work, mode):
+    """Every --list-sets set into work/<fw>/<name>, `mode` the build.py flags
+    for each (--emit-recipe --recipe-only, or --without-firmware)."""
+    import concurrent.futures
+    targets = [line.split("/", 1) for line in subprocess.run(
+        [sys.executable, str(ROOT / "build.py"), "--list-sets"], text=True,
+        capture_output=True, check=True).stdout.split()]
+    passthrough = [] if "--without-firmware" in mode else [
+        a for i in args.inputs for a in ("--inputs", str(i))]
+    passthrough += ["--revision", args.revision] if args.revision else []
+
+    def build(target):
+        fw, name = target
+        parts = name.split("+")
+        flags = ["--demo"] if "demo" in parts else []
+        base = "+".join(p for p in parts if p != "demo")
+        run = subprocess.run([sys.executable, str(ROOT / "build.py"), base, "--fw", fw, *flags,
+                              *mode, "--out", str(work), *passthrough],
+                             text=True, capture_output=True)
+        if run.returncode:
+            raise SystemExit(f"{fw}/{name}:\n{run.stdout}{run.stderr}")
+        return f"{fw}/{name}"
+
+    with concurrent.futures.ThreadPoolExecutor(max(1, args.jobs)) as pool:
+        for done, built in enumerate(pool.map(build, targets), 1):
+            print(f"[{done}/{len(targets)}] {built}", flush=True)
+
+
+def record_goldens(args):
+    """--record-goldens: every set, built with the firmware, into a scratch
+    tree; then firmware/goldens.json from it. Only for a release: release.py
+    runs it with --revision <the release>, before tagging."""
+    import shutil
+    import tempfile
+    version = args.revision or git_version()
+    if not bw_version.is_release(version):
+        raise SystemExit(f"--record-goldens: {version} is not a release; goldens are recorded "
+                         "only at a release: python3 release.py vMAJOR.MINOR.PATCH")
+    work = Path(tempfile.mkdtemp(prefix="bluewheel-goldens-"))
+    try:
+        build_every_set(args, work, ["--emit-recipe", "--recipe-only"])
+        count = goldens_file.collect(work, version)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    print(f"{goldens_file.PATH.relative_to(ROOT)}: {count} recipes at {version}")
+    return 0
+
+
+def verify_goldens(args):
+    """--verify-goldens: every set rebuilt into a scratch tree, each checked
+    against firmware/goldens.json (toolkit/goldens.py verify). With
+    --without-firmware (CI on a release tag), the recipes' fingerprints and
+    the goldens they took; with the firmware, the goldens too."""
+    import shutil
+    import tempfile
+    version = args.revision or git_version()
+    recorded = goldens_file.recorded_version()
+    if recorded != version:
+        raise SystemExit(f"--verify-goldens: {goldens_file.PATH.relative_to(ROOT)} is for "
+                         f"{recorded}, this build is {version}")
+    with_firmware = not args.without_firmware
+    work = Path(tempfile.mkdtemp(prefix="bluewheel-verify-"))
+    try:
+        build_every_set(args, work, ["--emit-recipe", "--recipe-only"] if with_firmware
+                        else ["--without-firmware"])
+        problems, count = goldens_file.verify(work, version, with_firmware)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    how = "with the firmware" if with_firmware else "without the firmware"
+    if problems:
+        print(f"--verify-goldens: {len(problems)} of the recorded builds differ ({how}):",
+              file=sys.stderr)
+        for problem in problems:
+            print(f"  {problem}", file=sys.stderr)
+        return 1
+    print(f"{goldens_file.PATH.relative_to(ROOT)}: all {count} recipes reproduce at {version} "
+          f"({how})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

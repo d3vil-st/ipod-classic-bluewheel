@@ -1,0 +1,215 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Bluetooth menu, anchored under Settings right after the About row,
+     laid out like the iPhone Bluetooth screen:
+       Bluetooth  On      inline toggle cloned from Clicker; bt.c's
+                          CFW_BT_Power_Toggle handler rewrites the blue
+                          CFW_BT_Power_Value Str. No sub-screen.
+       Devices and Settings start hidden; bt.c's render() shows them only
+       while Bluetooth is On (not Off, Missing or in a transition).
+       Devices    >       the paired devices (AT+PLIST) and the connected
+                          one, six rows, then Search. Opening Devices drops
+                          earlier search results (CFW_BT_Devices_Open).
+                          Search >  entering it starts a scan
+                            (CFW_BT_Search_Open, before the page shows):
+                            a status row (Searching... / Search Again /
+                            Retry when nothing was found; select to scan again) and
+                            up to six devices this scan found. While the page
+                            is open it scans again 10 s after each scan (the
+                            results add up) until Menu (CFW_BT_SearchBack). A found
+                            device stays listed, also once connected,
+                            until the next scan. Selecting one connects
+                            (once a scan still running ends); its row reads
+                            Connecting..., then Connected or Couldn't
+                            Connect. One connect at a time: other taps
+                            wait while one is paging, and Search Again
+                            waits for it too.
+                          Selecting a device connects it, or disconnects
+                          the connected one; its row reads Connecting...,
+                          Connected or Couldn't Connect. Holding Select on
+                          a device opens the Device page, titled with its
+                          name (CFW_BT_Device_Title): Cancel, then Forget
+                          This Device (both go back to the list, where a
+                          forgotten row then disappears). The hold is a
+                          layout event (no row has one), so each row's rest
+                          event, CFW_BT_R1.., tells bt.c which row the
+                          cursor is on; bt.c opens the page itself
+                          (controller.CFW_BT_Device), so a hold on Search
+                          opens nothing. Rows are only removed when the cursor
+                          can't be left below them (row
+                          hiding): Search stays the last Devices row, so a
+                          forgotten device's row can go at once.
+                          Devices, Device, Search and Settings are
+                          style="list": full-width, Extras > Notes' list
+                          layout, but still Backlight's screen class (vtable
+                          patched by CFW_EXTRA), the one that forwards CFW_*
+                          actions; Notes' own class drops them.
+       Settings   >       inline toggles (blue value, like Power), all the
+                          module's own settings, read back on power-on
+                          (nothing is stored on the iPod) and only
+                          changeable while Bluetooth is on:
+                          Name  iPod Classic / the iPod's name: AT+NAME, the
+                            Classic name headphones list. The value is the
+                            module's name; the other choice is the iPod's
+                            iTunes name (master playlist title, ASCII only).
+                            A factory name becomes "iPod Classic"; in the
+                            iPod-name mode a renamed iPod is followed.
+                          Connect to Last Device  On/Off: AT+AUTOCONN; with it
+                            on, Bluetooth On, the start-up / wake check and an
+                            Audio Source change reconnect to a paired device.
+                          Audio Source  Line Out/Digital: module line-in
+                            (I2SCFG=0, fed from the iPod line out) or I2S
+                            slave (I2SCFG=7); the module reboots on change.
+                          Enable BLE  On/Off, ble profile only: the module's
+                            GATT server for the companion app (AT+PROFILE 322
+                            and BLE advertising, else 320); On only when the
+                            module reports 322, so a factory module (339)
+                            comes up Off. The module reboots on change.
+                          then Forget All Devices (AT+PLIST=0): goes back to
+                          Bluetooth first, then the lists empty.
+       Debug      >       debug builds only (build.py debug flag): Legal-style text page whose
+                          placeholder CFW_EXTRA rewrites with live
+                          UART/module state (bt_debug.txt,
+                          cfw_bt_debug_dump).
+       Log        >       debug builds only: UART traffic, ours as AT..., the
+                          module's as sent, and "# " events, newest first,
+                          each with its time since boot in seconds; long
+                          lines wrap; 120 rows, scrolls (bt_log.txt,
+                          cfw_bt_log_dump). Bundles built with build.py's
+                          bt-log option (2.0.4) also save it to
+                          iPod_Control\Device\CFWBTnn.TXT, one per boot.
+     icon: the Bluetooth page's right panel (Backlight's, the one Settings
+     previews share) reads "Bluetooth", bluetooth-icon.png as a 78 x 78 tile
+     with its reflection, and the Bluetooth row's live value (On, Off, the
+     connected device...) instead of "Backlight", the timer tile and "Off".
+     Resting on Bluetooth in Settings shows the same panel (hover preview).
+     bluetooth-icon.png is the Bluetooth rune in the stock tiles' greyscale
+     style, drawn by make_bluetooth_icon.py.
+     refresh: resting on any row fires CFW_BT_R (delayedselected), the
+     UI-thread hook that redraws state the BT task changed in the meantime.
+-->
+<ui>
+  <!-- Words bt.c writes into value Strs at runtime; it looks them up by ID
+       (osos_localized_string) so they follow Settings > Language. Stock
+       texts (On, Off, Connected) use Apple's own Str. -->
+  <phrase id="CFW_BT_T_On" text="On"/>
+  <phrase id="CFW_BT_T_Off" text="Off"/>
+  <phrase id="CFW_BT_T_Connected" text="Connected"/>
+  <phrase id="CFW_BT_T_Connecting" text="Connecting..."/>
+  <phrase id="CFW_BT_T_CouldntConnect" text="Couldn't Connect"/>
+  <phrase id="CFW_BT_T_Starting" text="Starting..."/>
+  <phrase id="CFW_BT_T_TurningOff" text="Turning off..."/>
+  <phrase id="CFW_BT_T_Checking" text="Checking..."/>
+  <phrase id="CFW_BT_T_NotFound" text="Not Found"/>
+  <phrase id="CFW_BT_T_Docked" text="Docked"/>
+  <phrase id="CFW_BT_T_Headphones" text="Headphones"/>
+  <phrase id="CFW_BT_T_LineOut" text="Line Out"/>
+  <phrase id="CFW_BT_T_Digital" text="Digital"/>
+  <!-- Order matches bt.c's scan_label. -->
+  <values id="cfw_bt_scan_states">
+    <value number="0" label="Search Again"/>
+    <value number="1" label="Searching..."/>
+    <value number="2" label="Retry"/>
+    <value number="3" label="Bluetooth Is Off"/>
+  </values>
+  <!-- Each device row owns one label Str that bt.c rewrites with the device name. -->
+  <values id="cfw_bt_device1_names"><value number="0" label="Device 1"/></values>
+  <values id="cfw_bt_device2_names"><value number="0" label="Device 2"/></values>
+  <values id="cfw_bt_device3_names"><value number="0" label="Device 3"/></values>
+  <values id="cfw_bt_device4_names"><value number="0" label="Device 4"/></values>
+  <values id="cfw_bt_device5_names"><value number="0" label="Device 5"/></values>
+  <values id="cfw_bt_device6_names"><value number="0" label="Device 6"/></values>
+  <values id="cfw_bt_found1_names"><value number="0" label="Found 1"/></values>
+  <values id="cfw_bt_found2_names"><value number="0" label="Found 2"/></values>
+  <values id="cfw_bt_found3_names"><value number="0" label="Found 3"/></values>
+  <values id="cfw_bt_found4_names"><value number="0" label="Found 4"/></values>
+  <values id="cfw_bt_found5_names"><value number="0" label="Found 5"/></values>
+  <values id="cfw_bt_found6_names"><value number="0" label="Found 6"/></values>
+  <!-- Device page (a hold on a Devices row; bt.c tracks which device).
+       Order matches enum dev_forget_label in bt.c. -->
+  <values id="cfw_bt_devcancel_states" classic="true">
+    <value number="0" label="Cancel"/>
+  </values>
+  <!-- The iPod Video's Device page (a device's row opens it there; no hold):
+       order matches bt_menu.c's DEV_CONNECT, DEV_DISCONNECT. -->
+  <values id="cfw_bt_devconnect_states" video="true">
+    <value number="0" label="Connect"/>
+    <value number="1" label="Disconnect"/>
+  </values>
+  <values id="cfw_bt_forgetall_states">
+    <value number="0" label="Forget All Devices"/>
+    <value number="1" label="Forgetting..."/>
+    <value number="2" label="Bluetooth Is Off"/>
+  </values>
+  <!-- The glyph seed row's only label: its own text. -->
+  <values id="cfw_bt_glyph_seed"><value number="0" label="♳♴♵♶♷!$*&lt;=&gt;\^`{|}~"/></values>
+  <values id="cfw_bt_devforget_states">
+    <value number="0" label="Forget This Device"/>
+    <value number="1" label="Forgetting..."/>
+    <value number="2" label="Not Paired"/>
+  </values>
+
+  <!-- The right panel's text is CFW_BT_Panel_Value (bt_menu.c): the Power
+       row's value, then the signal while it is polled. -->
+  <menu id="CFW_BT" title="Bluetooth" style="split" refresh="CFW_BT_R"
+        icon="bluetooth-icon.png" icon-value="CFW_BT_Panel">
+    <toggle id="CFW_BT_Power" title="Bluetooth"/>
+    <menu id="CFW_BT_Devices" title="Devices" style="list" hidden="true"
+          open="CFW_BT_Devices_Open" refresh="CFW_BT_R" refresh-per-row="true"
+          hold="CFW_BT_Hold" hold-opens="CFW_BT_Device" on-back="CFW_BT_DevicesBack">
+      <action id="CFW_BT_Device1" title="Device 1" values="cfw_bt_device1_names"/>
+      <action id="CFW_BT_Device2" title="Device 2" values="cfw_bt_device2_names"/>
+      <action id="CFW_BT_Device3" title="Device 3" values="cfw_bt_device3_names"/>
+      <action id="CFW_BT_Device4" title="Device 4" values="cfw_bt_device4_names"/>
+      <action id="CFW_BT_Device5" title="Device 5" values="cfw_bt_device5_names"/>
+      <action id="CFW_BT_Device6" title="Device 6" values="cfw_bt_device6_names"/>
+      <menu id="CFW_BT_Search" title="Search" style="list"
+            open="CFW_BT_Search_Open" refresh="CFW_BT_R" on-back="CFW_BT_SearchBack">
+        <action id="CFW_BT_Scan" title="Searching..." values="cfw_bt_scan_states"/>
+        <action id="CFW_BT_Found1" title="Found 1" values="cfw_bt_found1_names"/>
+        <action id="CFW_BT_Found2" title="Found 2" values="cfw_bt_found2_names"/>
+        <action id="CFW_BT_Found3" title="Found 3" values="cfw_bt_found3_names"/>
+        <action id="CFW_BT_Found4" title="Found 4" values="cfw_bt_found4_names"/>
+        <action id="CFW_BT_Found5" title="Found 5" values="cfw_bt_found5_names"/>
+        <action id="CFW_BT_Found6" title="Found 6" values="cfw_bt_found6_names"/>
+      </menu>
+      <!-- Cancel first, where the cursor starts, as in Settings > Reset
+           Settings. On the iPod Video every device row opens this page
+           (toolkit/pp_menus.py: a hold-opens page), which starts with
+           Connect instead. -->
+      <menu id="CFW_BT_Device" title="Device" style="list" hidden="true"
+            refresh="CFW_BT_R" dynamic-title="true" on-back="CFW_BT_DevBack">
+        <action id="CFW_BT_DevCancel" title="Cancel" values="cfw_bt_devcancel_states"
+                back="true" classic="true"/>
+        <action id="CFW_BT_DevConnect" title="Connect" values="cfw_bt_devconnect_states"
+                video="true"/>
+        <action id="CFW_BT_DevForget" title="Forget This Device"
+                values="cfw_bt_devforget_states" back="true"/>
+      </menu>
+    </menu>
+    <menu id="CFW_BT_Settings" title="Settings" style="list" hidden="true">
+      <toggle id="CFW_BT_Name" title="Name"/>
+      <toggle id="CFW_BT_AutoConn" title="Connect to Last Device"/>
+      <toggle id="CFW_BT_Input" title="Audio Source"/>
+      <toggle id="CFW_BT_Ble" title="Enable BLE" ble="true"/>
+      <action id="CFW_BT_ForgetAll" title="Forget All Devices"
+              values="cfw_bt_forgetall_states" back="true"/>
+    </menu>
+    <text id="CFW_BT_Debug" title="Debug" file="bt_debug.txt" debug="true"/>
+    <text id="CFW_BT_Log" title="Log" file="bt_log.txt" debug="true"/>
+    <!-- Never shown. The font preflight builds every screen once and bakes
+         only the characters their text needs (UI.md "Characters OSOS
+         draws"); this list-style row gives the Devices rows' font the
+         signal glyphs (U+2673..U+2677, redrawn by toolkit/glyphs.py) and
+         the ASCII no stock row uses (device names); its title, in the
+         screen-title font, does the same for the right panel's text.
+         Last, so no other row's index moves. -->
+    <menu id="CFW_BT_Glyphs" title="♳♴♵♶♷!$*&lt;=&gt;\^`{|}~" style="list" hidden="true">
+      <action id="CFW_BT_GlyphSeed" title="♳♴♵♶♷!$*&lt;=&gt;\^`{|}~" values="cfw_bt_glyph_seed"/>
+    </menu>
+  </menu>
+  <!-- CFW_BT_Hover: resting on the Settings row (its preview shows the
+       right panel); bt_menu.c polls the signal for it. -->
+  <settings-entry menu="CFW_BT"
+                  after="SettingsMenu_ListItem_About"
+                  open="CFW_BT_Open" hover="CFW_BT_Hover"/>
+</ui>

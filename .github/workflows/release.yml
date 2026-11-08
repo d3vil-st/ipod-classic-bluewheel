@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# A release tag (v*) reproduces its goldens; it never records them.
+#
+# release.py records every set's goldens (firmware/goldens.json) with the
+# stock firmware, at the release's version, in the release commit, which the
+# maintainer then tags. Here, on the tag, every set is rebuilt without the
+# firmware (build.py --verify-goldens --without-firmware, as installers' CI
+# builds them) and the run fails if any recipe differs from the recorded
+# build or doesn't take its goldens: then the tag doesn't reproduce, and no
+# installer can embed it. Fedora 45, as where the goldens are recorded, for
+# the same compiler.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    name: Reproduce the goldens
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:45
+    steps:
+      - name: Install the toolchain
+        run: >
+          dnf -y install --setopt=install_weak_deps=False
+          git python3 arm-none-eabi-gcc-cs arm-none-eabi-binutils-cs arm-none-eabi-newlib
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the tags, for build.py --version
+
+      - name: The tag is a release, and the goldens are its
+        shell: bash
+        run: |
+          # Containers run as another user than the checkout's owner.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          arm-none-eabi-gcc --version | head -1
+          version=$(python3 build.py --version)
+          recorded=$(python3 -c 'import json; print(json.load(open("firmware/goldens.json"))["version"])')
+          echo "build.py --version: $version; firmware/goldens.json: $recorded"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::$GITHUB_REF_NAME is not a release tag (vMAJOR.MINOR.PATCH), or not on this commit: build.py --version says $version"
+            exit 1
+          fi
+          if [ "$version" != "$recorded" ]; then
+            echo "::error::firmware/goldens.json is for $recorded, not $version: make releases with release.py"
+            exit 1
+          fi
+
+      - name: Rebuild every set without the firmware
+        run: python3 build.py --verify-goldens --without-firmware
+
+      - name: Tests without the firmware
+        run: python3 -m unittest discover -s tests

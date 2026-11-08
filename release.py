@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Make a release commit: every set's goldens at the new version.
+
+    python3 release.py v0.2.0 [--jobs N]
+
+The only way goldens change (toolkit/version.py, toolkit/goldens.py). On a
+clean checkout, with the ARM toolchain and the Apple inputs under inputs/
+(prepare.py), it:
+
+1. builds every --list-sets set with the stock firmware at the new version
+   (build.py --record-goldens --revision <version>) into firmware/goldens.json,
+   the goldens installers pin, version included;
+2. re-records tests/golden.json, the images tests/test_images.py pins
+   (UPDATE_GOLDEN=1);
+3. rebuilds every set without the firmware, as CI does on the release tag,
+   and checks each takes its goldens (build.py --verify-goldens
+   --without-firmware);
+4. runs the whole test suite;
+5. commits the two files as ONE commit, "release <version>".
+
+It tags nothing and pushes nothing: it prints the commands that do. Once the
+commit carries the tag, build.py --version is the tag, and every build of
+that commit is the release build the goldens were recorded from. If a step
+fails, nothing is committed (git checkout -- firmware/goldens.json
+tests/golden.json undoes the files).
+"""
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from toolkit import version as bw_version
+
+ROOT = Path(__file__).resolve().parent
+GOLDEN_FILES = ("firmware/goldens.json", "tests/golden.json")
+
+
+def git(*args, check=True):
+    run = subprocess.run(["git", "-C", str(ROOT), *args], text=True, capture_output=True)
+    if check and run.returncode:
+        raise SystemExit(f"git {' '.join(args)}: {run.stderr.strip()}")
+    return run.stdout.strip()
+
+
+def step(title, command, env=None):
+    print(f"\n== {title}\n$ {' '.join(command)}", flush=True)
+    run = subprocess.run(command, cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT)
+    sys.stdout.write(run.stdout)
+    if run.returncode:
+        raise SystemExit(f"release: {title} failed; nothing committed "
+                         f"(git checkout -- {' '.join(GOLDEN_FILES)} undoes the files)")
+    return run.stdout
+
+
+def preflight(version):
+    if not bw_version.is_release(version):
+        raise SystemExit(f"release: {version!r} is not vMAJOR.MINOR.PATCH")
+    if not git("rev-parse", "--is-inside-work-tree", check=False):
+        raise SystemExit("release: not a git checkout")
+    branch = git("symbolic-ref", "--quiet", "--short", "HEAD", check=False)
+    if not branch:
+        raise SystemExit("release: HEAD is detached; check out the branch to release")
+    if git("status", "--porcelain"):
+        raise SystemExit("release: the checkout has uncommitted changes; commit or stash them")
+    if git("rev-parse", "--quiet", "--verify", f"refs/tags/{version}", check=False):
+        raise SystemExit(f"release: tag {version} exists already")
+    newest = bw_version.newest_release(bw_version.release_tags(ROOT))
+    if newest and bw_version.parse_release(version) <= bw_version.parse_release(newest):
+        raise SystemExit(f"release: {version} is not after the newest release, {newest}")
+    if not (ROOT / "inputs").is_dir():
+        raise SystemExit("release: no inputs/ (the stock firmware; prepare.py): the goldens "
+                         "need a build with it")
+    if not any(shutil.which(p + "gcc") for p in ("arm-none-eabi-", "arm-elf-eabi-")):
+        raise SystemExit("release: no ARM toolchain (arm-none-eabi-gcc)")
+    return branch, newest
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("version", help="the new release, vMAJOR.MINOR.PATCH (e.g. v0.2.0)")
+    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 2,
+                        help="builds at a time")
+    args = parser.parse_args()
+    version = args.version
+    branch, newest = preflight(version)
+    print(f"release {version} on {branch} at {git('rev-parse', '--short=7', 'HEAD')} "
+          f"(previous release: {newest or 'none'})")
+    python = sys.executable
+    jobs = ["--jobs", str(args.jobs)]
+    step("every set's goldens, with the firmware",
+         [python, "build.py", "--record-goldens", "--revision", version, *jobs])
+    out = step("tests/golden.json, the images tests/test_images.py pins",
+               [python, "-m", "unittest", "-v", "tests.test_images"],
+               env={**os.environ, "UPDATE_GOLDEN": "1"})
+    if "wrote tests/golden.json" not in out:
+        raise SystemExit("release: tests/test_images.py did not write tests/golden.json "
+                         "(skipped? it needs inputs/ and the toolchain); nothing committed")
+    step("every set without the firmware, as CI on the tag",
+         [python, "build.py", "--verify-goldens", "--without-firmware", "--revision", version,
+          *jobs])
+    step("the test suite", [python, "-m", "unittest", "discover", "-s", "tests"])
+    git("add", "--", *GOLDEN_FILES)
+    changed = git("diff", "--cached", "--name-only").split()
+    git("commit", "-q", "-m", f"release {version}", "-m",
+        f"Goldens of every set at {version}: firmware/goldens.json (build.py "
+        f"--record-goldens) and tests/golden.json (UPDATE_GOLDEN=1), recorded by "
+        f"release.py. Changed: {', '.join(changed) or 'nothing but the version'}.")
+    commit = git("rev-parse", "HEAD")
+    print(f"""
+Release commit {commit[:7]} ("release {version}") made on {branch}.
+Nothing is tagged or pushed. To publish {version}, run:
+
+    git tag -a {version} -m "bluewheel {version}" {commit[:7]} && git push --atomic origin {branch} {version}
+
+CI on the tag rebuilds every set without the firmware and fails if any
+differs from the goldens just committed (.github/workflows/release.yml).
+To drop the release instead: git reset --hard HEAD~1""")
+    if branch != "main":
+        print(f"note: {branch} is not main; push the branch your installers pin from")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

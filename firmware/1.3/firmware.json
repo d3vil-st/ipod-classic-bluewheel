@@ -1,0 +1,19 @@
+{
+  "define": "OSOS_FIRMWARE_13",
+  "family": "pp502x",
+  "model": "iPod Video (5G/5.5G)",
+  "cpu": "arm7tdmi",
+  "load_offset": 0,
+  "runtime_base": 0,
+  "image_limit": 7563264,
+  "osos": {
+    "bytes": 7561216,
+    "sha256": "784ae3d5540fd2f89e8c947b93629e97f62a06dc311d9745aab143e4db6bb251"
+  },
+  "rsrc": {
+    "bytes": 5244928,
+    "sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
+  },
+  "resource_block": 3349920,
+  "settings_menu": 24598
+}

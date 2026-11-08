@@ -1,0 +1,363 @@
+# ipod-classic-bluewheel
+
+Bluetooth for the iPod Classic's own firmware. The iPod's I2S audio feeds a Feasycom
+FSC-BT1036 module that is controlled over the 30-pin dock UART, and the module is
+driven from a new **Settings › Bluetooth** menu built from Apple's native UI. A few
+small extras come along for the ride.
+
+It patches Apple's plaintext OSOS (1.1.2 on the 6G, 2.0.4 on the late-2009 160 GB)
+and boots it through [freeboot](https://github.com/d3vil-st/ipod-classic-freeboot)'s patched ONB, which
+accepts a plaintext OSOS on the firmware partition.
+
+## Profiles
+
+One per build:
+
+| Profile | What it adds |
+|---|---|
+| `bt` | Settings › Bluetooth: power, Devices (paired devices, a Search page that scans on entry and lists audio devices only, per-device Connect / Forget), Settings (Name: "iPod Classic" or the iPod's iTunes name; Connect to Last Device; Audio Source line-out / I2S; Forget All Devices), iPod volume → headset, headset buttons → playback, wired headphones in the jack turn Bluetooth off (Power reads "Headphones" and still turns it on; unplugging brings it back), sleep and disk-mode handling (while Bluetooth is on, deep sleep comes 10 minutes after the iPod sleeps instead of 30; 2.0.4). The page has a Settings-style right panel (Bluetooth icon and live state, also shown when you rest on the row in Settings). A Bluetooth icon in the status bar, left of Play: grey On, blue Connected, crossed Missing. Output is held at 44.1 kHz while a Bluetooth link is up. Menus come in all 20 iPod languages (`src/ui/bluetooth.l10n`). |
+| `ble` | 2.0.4 only, experimental: `bt` plus Bluetooth › Settings › Enable BLE (off by default). On, the module's BLE GATT server lets a phone app (served over HTTPS; Chrome, or Bluefy on iPhone) show Now Playing (title, artist, album, position, battery, the headphones' name) and control play/pause, next, previous, seek and volume. There is no pairing on this link yet: anyone in range can connect while it is on. |
+| `core` | The framework alone |
+| `albumyear` | "{Year} - {Album}" in album lists, "{Album} ({Year})" on Now Playing |
+| `clicker` | Settings › Clicker cycles Off / Speaker / Headphones / Both |
+| `resampler` | Every track plays out at 44.1 kHz through OSOS's own resampler |
+| `clock24` | 2.0.4 only: the Now Playing idle clock (big digits and battery) follows Settings › Date & Time › 24 Hour Clock |
+| `lba` | 1.1.2 only: stock firmware plus the LBA48 patch for disks above 128 GiB |
+| `sysinfo` | Opt-in, not in `full`: the iPod names its build to a connected computer. SysInfoExtended (the device-info plist hosts read with SCSI INQUIRY, VPD pages 0xC0 and 0xC2 on) gets one key, `Bluewheel`, a `<string>` fixed at build time with its fields joined by `+`: the version (see [Versions and releases](#versions-and-releases); `--revision` overrides it), the build's name as a bitmask in decimal (one bit per feature, variant and flag, e.g. `272` = `clicker+sysinfo`, `318` = `albumyear+ble+clicker+clock24+flac+sysinfo`; see `--features-json`) and, on a development build only, `dev-<commit>` (`dev-<commit>-dirty` with uncommitted changes to the build inputs): `v0.2.0+318` for a release, `v0.1.2+318+dev-1b4e264` for a development build. So a release build's bytes change only from one release to the next. `flash.py` prints it, the bitmask decoded to its name. |
+| `full` | Everything in one bundle: `bt`, `albumyear`, `clicker`, the resampler lock (only while a Bluetooth link is up), `flac` and, on 2.0.4, `ble`'s companion and `clock24`; on 1.1.2 also the LBA48 patch |
+| `flac` | `.flac` tracks play natively: Rockbox's FLAC decoder as an OSOS audio source, up to 48 kHz / 24-bit, seeking included. Copy them with `gpod-cp -L`. Verified on 2.0.4; the 1.1.2 port is not yet tried on a device. |
+
+On 1.1.2, `--with lba48` adds that disk patch to any profile.
+
+On 1.3 (the iPod Video 5G/5.5G, `--fw 1.3`) the profiles so far are `core`,
+`bt`, `clicker`, `sysinfo` and `full` (`bt` + `clicker`); see
+[Feature sets](#feature-sets) for what `bt` does
+there so far.
+
+### Feature sets
+
+Installers let users pick features, not profiles. Any valid set of `bt` or
+`ble`, `flac`, `albumyear`, `clicker`, `clock24` (2.0.4), `resampler`,
+`lba48` (1.1.2) and `sysinfo` builds by name, features joined by `+`:
+
+```sh
+python3 build.py bt+clicker+flac --fw 2.0.4 --emit-recipe
+```
+
+`build.py` merges the features' own profiles: the union of their sources,
+menus, hooks and defines (`compose`). One feature alone is exactly its
+profile. The set of everything but the opt-in `sysinfo` is byte-identical to `full`
+(`tests/test_features.py`, plus `tests/golden.json`).
+
+The rules:
+- at most one of `bt` / `ble`;
+- `resampler` only without Bluetooth, since Bluetooth carries the lock
+  itself;
+- `+demo` only with Bluetooth.
+
+That makes 128 sets on 2.0.4 and 96 on 1.1.2 (half of them with `sysinfo`),
+plus the demo variants. On 1.3 (the iPod Video 5.5G) the sets are what its
+port has as on the Classic (`PP_FEATURES`): `bt`, `clicker` and `sysinfo`, so
+`core`, `bt`, `clicker`, `sysinfo`, `bt+clicker`, `bt+sysinfo`,
+`clicker+sysinfo` and `bt+clicker+sysinfo`, plus `+demo` for the `bt` sets;
+`full` there is `bt+clicker`. `bt` on 1.3 is the Classic's Bluetooth worker and
+menu (`src/bt`, `bluetooth.ui` as flat pages) over a 1.3 layer (`src/pp`), in
+CFW_EXTRA.BIN on the rsrc volume; `ble` stays 2.0.4's. `sysinfo` on 1.3 is the
+Classic's own source with the same key, hooked into 1.3's plist builder. Their recipes (schema `bluewheel-pp502x-recipe-v1`,
+`toolkit/recipe.py` `emit_pp`) are replayed on Apple's own 1.3 osos and rsrc
+images, which the IPSW holds: the payload, the hooks, the Settings-menu
+splice as an operation on the user's osos (the rows are copied from it, the
+recipe has only their numbers), CFW_EXTRA.BIN into rsrc's FAT12 volume, and
+goldens for the osos and rsrc images.
+- `--list-sets` prints them all.
+- `--features-json` prints the titles, descriptions and rules installers
+  show. It is committed as `firmware/features.json`, which installers embed;
+  a test keeps it current. Each feature, variant (`demo`) and developer flag
+  (`flags`: `high`, `debug`, `btlog`) has a `bit`, its bit in the mask in
+  `sysinfo`'s `Bluewheel` key: an installer decodes the mask to the name, the
+  features in alphabetical order, then the variant and flags in bit order.
+  The bits come from `PROFILE_BITS` in `build.py`, a fixed table, never
+  from list order. They are append-only: a bit is never reused or
+  renumbered, even for a feature that goes away (an iPod keeps reporting
+  the build it runs), and a new feature takes the next free bit
+  (`tests/test_features.py` pins them). An installer that meets a bit it
+  doesn't know is looking at a newer build. (Up to v0.1.1-72 the build
+  wrote three keys, `BluewheelVersion`, `BluewheelBuild` and
+  `BluewheelFeatures`, and before them `BluewheelProfile`, the name as a
+  `<string>`; no installer was released that reads them.)
+- `--recipe-only` (with `--emit-recipe`) skips the ~180 MB of firmware
+  files a build otherwise writes.
+- `recipe.json` carries `bluewheel_version`, the version a `sysinfo` build
+  reports in its `Bluewheel` key (`--revision` overrides both). An
+  installer compares it and the features with the key to tell whether an
+  iPod runs the build it would install, or an older one. `--version` prints the version
+  ([Versions and releases](#versions-and-releases)).
+- `--record-goldens` builds every set with the stock firmware and records
+  their goldens in `firmware/goldens.json`: hashes only, no Apple bytes.
+  Only for a release: `release.py` runs it. A `--without-firmware` build
+  then takes its goldens from that file, but only for the same version and
+  byte-identical output. A development build, a different compiler, or a
+  change since, leaves them empty, and installers refuse the recipe.
+- `--verify-goldens` rebuilds every set and fails unless each one is the
+  build `firmware/goldens.json` recorded, at this version: with the stock
+  firmware, the goldens too; with `--without-firmware`, as CI does on a
+  release tag, the recipes and the goldens they take from the file.
+- `--without-firmware` builds the recipe (implying both flags above) with no
+  Apple input at all, for CI. What the build needs to know about the stock
+  firmware is committed as `firmware/<fw>/stock.json`: where the stock
+  resources the menus clone sit and the few words of each the generator
+  reads (counts, sizes, kinds, IDs), a hash of each stock string with its
+  ID, and the hashes of lba48's 2.0.4 code. Their bytes stay out of the
+  payload anyway: a heap-push build copies them from the user's firmware at
+  runtime. The recipe's goldens (the patched osos.bin's and the bundle's
+  hash) stay empty, as only a build with the firmware can compute them; so
+  do the checks on Apple's bytes (dead zone, hook sites), which the
+  installer runs on the user's firmware. Every build with menus is
+  heap-push (debug builds too), which is what keeps stock bytes out of its
+  payload.
+- `--describe-stock` writes `stock.json` from the firmware in `--inputs`
+  and checks that a build replaying it generates the same menus; a test
+  keeps it current. Run it after a menu change that clones another stock
+  resource, which a `--without-firmware` build reports.
+
+Developer builds (output directory `<profile>+debug`, `<profile>+debug+btlog`,
+`<profile>+demo`):
+
+- `--debug` adds Settings › CFW Info (build, bundle hash, loader status) and
+  Bluetooth › Debug (live module state, UART counters) and › Log (the last AT
+  lines). Release builds have none of these rows. On the Classic a debug
+  build always has the heap push (as `--high` gives it): CFW Info's page
+  clones stock resources, and the heap push is what rebuilds them from the
+  firmware at boot rather than carrying their bytes in the payload.
+- `--bt-log` (implies `--debug`, 2.0.4) also saves the Bluetooth Log to
+  `iPod_Control\Device\CFWBTnn.TXT`, one file per boot, every few seconds while
+  it grows; it writes the data partition, so only for device investigations.
+- `--demo` (profiles with Bluetooth, every firmware) answers the worker from a
+  pretend module (`src/bt/bt_demo.c`) instead of the dock UART, so the whole
+  Bluetooth workflow runs with nothing wired: Bluetooth on, Search (three demo
+  devices, one out of range), connect and pair, the Device page, Disconnect,
+  Forget, the Settings rows. Pairings last until the iPod restarts. Flash with
+  the same flags: `python3 flash.py full --debug --demo`.
+
+## Requirements
+
+- Python 3.11+ and an `arm-none-eabi-` GCC (`--cross-prefix` for another one).
+- libusb-1.0, for `flash.py` and `prepare.py`.
+- An iPod already running freeboot's ONB.
+- An FSC-BT1036C board wired into the iPod: the I2S board (digital tap on the DAC,
+  power, dock UART) or the Line-Out board (the dock's analog line out; not yet tried
+  on a device). Wiring: [hardware/WIRING.md](hardware/WIRING.md); Gerbers for both:
+  [hardware/gerber/](hardware/gerber/).
+
+![The I2S board (left) and the Line-Out board (right)](hardware/images/boards_top.jpg)
+
+## Inputs
+
+Builds need the stock firmware bundle (MSE) and the plaintext `osos.bin` for the
+firmware, pinned by hash in `firmware/<fw>/firmware.json`. Neither is in the repo.
+`prepare.py` puts both in `inputs/<fw>/`:
+
+```sh
+python3 prepare.py --fw 2.0.4                    # downloads the MSE, reads the osos on the iPod
+python3 prepare.py --fw 1.1.2 --mse Firmware-24.9.1.2   # MSE from the 1.1.2 IPSW
+```
+
+The osos step reads the plaintext back from the iPod itself, so it must be connected
+in DFU mode.
+`build.py` finds the files by hash in any directory under `inputs/`, or in the
+directories you pass with `--inputs`. Symlinks to existing copies are fine; the
+original checkout's `inputs/` are symlinks into a sibling `../osos-lab` tree, so
+without that tree run `prepare.py` (the directory is git-ignored).
+
+## Build and flash
+
+```sh
+python3 build.py bt --fw 2.0.4
+python3 build.py bt --fw 1.1.2 --with lba48      # lba48 also needs inputs/2.0.4
+python3 build.py full --fw 2.0.4 --debug         # + CFW Info, Bluetooth › Debug / Log
+python3 flash.py full --debug                    # iPod connected, OSOS running
+```
+
+`build/<fw>/<profile>/` gets `firmware-<profile>.mse`, a copy named after its hash
+(the same hash Settings › CFW Info shows in `--debug` builds), the patched `osos.bin` and, for `bt`,
+`CFW_EXTRA.BIN`. The bundle leaves out Apple's updater (aupd). Otherwise it would
+re-flash the stock bootloader on the next boot.
+
+## How it works
+
+- **Payload.** `src/` is compiled to a blob linked into a zero-filled gap inside
+  Apple's own code (`firmware/<fw>/layout.h`). freeboot loads the OSOS image flat at
+  0x08000000, so the gap is RAM nothing else uses.
+- **Hooks.** C files declare their own hooks next to the code (`PATCH_CALL`,
+  `PATCH_POINTER`, `PATCH_WORD`, `PATCH_JUMP` in `src/core/patch.h`). Each hook
+  names the stock bytes it expects, so a wrong address fails the build instead of
+  the iPod.
+- **Menus.** `src/ui/*.ui` describes menus; `toolkit/menus.py` builds them as clones
+  of stock Settings resources read straight from your `osos.bin`. Split pages are
+  Settings › Backlight clones, `style="list"` pages use Extras › Notes' full-width
+  layout on the same screen class, and `icon=` puts a PNG (converted by
+  `toolkit/bitmap.py` into a BGRA bitmap tile) in the right panel and in the
+  Settings hover preview. At boot, `src/core/resources.c` installs them into
+  Apple's resource bank.
+- **High section.** Profiles that need room (`bt`, `full`, `flac`) also link a
+  `.high` section above Apple's BSS; OSOS's own self-relocator copies it there at
+  boot, and the heap start moves up past it.
+- **CFW_EXTRA.** The Bluetooth stack is too big for the 17 KiB gap. It is built
+  separately, stored on the firmware's own rsrc volume (invisible in disk mode) and
+  loaded at boot by `src/core/settings.S` into RAM that a heap-base patch keeps free.
+- **Bluetooth.** `src/bt/bt.c` is a worker task (the other `bt_*.c` files: menu,
+  device list, sleep/dock holds, debug pages; see `bt_internal.h`) driving the module's AT
+  protocol over UART0 (115200 8N1): receive is interrupt driven (our handler on
+  IRQ 24 fills a ring; Apple's iAP handler is put back when we release the
+  port) and the worker sleeps longer the quieter the link is. It hands UART0 to
+  iAP while a dock accessory is attached, and pauses in disk mode (hooks on
+  `DiskMode_Enter` / `DiskMode_Exit`). Strings outside the menus are `<phrase>`
+  entries, translated like the menus.
+- **Bundle.** `toolkit/bundle.py` puts the patched OSOS into the stock MSE layout,
+  drops aupd, writes `CFW_EXTRA.BIN` into rsrc and stamps the hash.
+
+```
+build.py, prepare.py   entry points
+release.py             a release commit: every set's goldens at the new version
+toolkit/               menus (.ui → resources), bitmap (PNG → BMap), compile, image
+                       patching, bundle, lba48, libusb (flash.py)
+src/core/              framework: hooks, resource install, Settings dispatch, loader
+src/bt/                Bluetooth: worker (bt*.c), UART driver, CFW_EXTRA entry and link script
+src/features/          album year, clicker, resampler lock, 24-hour idle clock
+src/flac/              FLAC: libffmpegFLAC (ffmpeg/, LGPL-2.1+), stream wrapper, audio source
+src/ui/                menus, their text pages and icons
+tests/                 host scenarios for the BT worker, golden image hashes, bitmap
+firmware/<fw>/         pinned hashes, native addresses (bindings.h), hook sites (sites.h)
+hardware/              wiring guide, Gerbers and previews for the FSC-BT1036C boards
+```
+
+## Status
+
+In short: everything in `bt` / `full` is verified on 2.0.4
+except the newest work still waiting for a device check; 1.1.2 builds but has not
+had a device pass since 2026-10-28.
+
+## Flash
+
+```sh
+python3 flash.py bt                          # firmware detected from the iPod
+python3 flash.py bt --fw 1.1.2 --with lba48
+python3 flash.py bt --sync-clock             # also set the iPod's clock first
+```
+
+The firmware is read from the iPod (its updater family ID), and an explicit
+`--fw` that doesn't match the device is refused. It runs the firmware-update
+dialog in Python over libusb (`toolkit/libusb.py`, ctypes, no extra
+packages): it picks the bundle
+`build.py` wrote for that profile/firmware, prints its sha256, waits for the
+iPod over USB (OSOS running: its own disk mode; not the button-combo Disk
+Mode), writes the bundle with Apple's 0xC6 updater commands and
+ejects it, so it reboots. There is no DFU step, so freeboot's ONB must already
+be installed. `--dry-run` only prints the bundle and its hash. `--path <mse>`
+skips the lookup. `--sync-clock` first sets the iPod's clock to this
+computer's local time (SCSI WRITE BUFFER, as libgpod's ipod-time-sync does) and
+reads it back. Not tested across a flash yet: OSOS may restore the old time on
+the reboot that follows.
+
+## Tests
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+- `tests/test_bt_host.py` compiles the Bluetooth worker (`src/bt/bt*.c`) for the host with gcc. It
+  runs against fake OSOS, UART and menu layers and a scripted FSC-BT1036
+  (`tests/host/`). The scenarios cover power-on, profile and name setup,
+  connecting, switching devices, pause on a dropped link, headset keys,
+  reconnect, sleep and dock-accessory holds, pairing, the Devices and Search
+  lists, the signal meter (Devices rows, the right panel), the name, disk mode
+  and the Log page. Each scenario runs in its own process. A second
+  class builds with `--debug`'s defines (the Debug and Log pages). `--demo`'s
+  pretend module is checked on its own (its lines and their times) and with
+  the worker through the whole workflow. This needs only gcc.
+- `tests/test_flac_host.py` decodes FLAC test streams with the `flac` profile's
+  decoder built for the host and compares the PCM.
+- `tests/test_glyphs.py` checks the signal meter drawn into the CJK fonts'
+  bitmap strikes (in place, within each strike's width) and the in-place rsrc
+  file patch that carries it; the font checks need the stock 2.0.4 MSE.
+- `tests/test_bitmap.py` checks the PNG decoder and the bitmaps it writes (header,
+  B,G,R,A order, aspect, the Settings-tile reflection).
+- `tests/test_flash.py` checks `flash.py`'s clock bytes against ipod-time-sync's,
+  and where `--sync-clock` runs in the flash, against a fake iPod.
+- `tests/test_images.py` builds every profile on both firmwares and checks the
+  `osos.bin` and `CFW_EXTRA.BIN` hashes against `tests/golden.json`. It also
+  runs the LBA48 transplant check. It skips without the ARM toolchain and the
+  inputs. Its hashes are re-recorded only at a release (`release.py`), so
+  after a change to the images it fails until the next release records
+  them; review the change before releasing.
+- `tests/test_pp_recipe.py` builds the 1.3 recipes with and without the
+  firmware, replays them on the stock osos and rsrc (`toolkit/recipe.py`
+  `apply_pp`, the reference for installers) and checks the result is the
+  build's own `osos.bin` / `rsrc.bin`, that both recipes are the same, and
+  that no recipe file carries a run of Apple's bytes. Needs the toolchain and
+  `inputs/1.3`.
+- `tests/test_pp_sysinfo.py` runs the end of 1.3's SysInfoExtended builder in
+  an ARM emulator on the stock osos and on `sysinfo` builds, and checks the
+  plist text they write: our `Bluewheel` key, with the version and the
+  profile's bitmask. Needs unicorn
+  (`pip install unicorn`), the toolchain and `inputs/1.3`.
+
+## Versions and releases
+
+A build's version (`build.py --version`, recipe.json's `bluewheel_version`,
+in sysinfo's `Bluewheel` key; `toolkit/version.py`) comes from release tags
+only:
+
+| Build | Version |
+|---|---|
+| at a commit tagged `vMAJOR.MINOR.PATCH`, no uncommitted change to the build inputs (`src/`, `firmware/`, `toolkit/`, `build.py`) | the tag: `v0.2.0` |
+| anything else (a development build) | the patch after the newest release the commit contains, `+dev-`, the commit: `v0.2.1+dev-1a2b3c4` (`v0.0.1+dev-…` before any release) |
+| the same with uncommitted changes to the build inputs | `v0.2.1+dev-1a2b3c4-dirty` |
+
+Other tags (`v0.1`, `v0.2.0-rc1`) are not releases. A release build's bytes
+change only from one release to the next. Installers embed release builds
+only, and show an iPod running a development build as running a different
+build.
+
+The goldens, `firmware/goldens.json` (what installers pin) and
+`tests/golden.json` (what `tests/test_images.py` pins), are recorded only at
+a release, never in an ordinary commit. Between releases a change to the
+images makes `test_images_match_golden` fail for the sets it changed until
+the next release records them.
+
+To release, on a clean checkout of the branch to release (`main`), with the
+toolchain and `inputs/`:
+
+```sh
+python3 release.py v0.2.0     # about 20 min on 8 cores
+```
+
+It records every set's goldens with the firmware at `v0.2.0`, re-records
+`tests/golden.json`, rebuilds every set without the firmware to check they
+take their goldens (what CI does on the tag), runs the test suite, and makes
+one commit, `release v0.2.0`. It tags and pushes nothing; it prints the
+command that does, e.g.:
+
+```sh
+git tag -a v0.2.0 -m "bluewheel v0.2.0" 1a2b3c4 && git push --atomic origin main v0.2.0
+```
+
+On the tag, `.github/workflows/release.yml` rebuilds every set without the
+firmware (`build.py --verify-goldens --without-firmware`) and fails if any
+differs from the committed goldens. Installers then move their bluewheel
+submodule to the tag.
+
+## License
+
+GPL-3.0-only (`COPYING`). This grew out of work in
+[lgreitis/osos-lab](https://github.com/lgreitis/osos-lab) (RepriseOS). The framework here is this project's own.
+
+`toolkit/osos_export.py` is a Python port of the DFU-mode OSOS-export
+routines from the [freemyipod](https://github.com/freemyipod/wInd3x)
+project, by q3k, user890104, zizzy and d42 (GPL-2.0-or-later).
+`prepare.py` uses it to stage Apple's firmware over HTTPS and produce the
+plaintext OSOS on-device, with no external tool required. Full
+attribution lives in the file header.
+
+The board photos in `hardware/images/` are CC BY-SA 4.0 (Raimond Spekking, via
+Wikimedia Commons); see [hardware/WIRING.md](hardware/WIRING.md#photo-credits).

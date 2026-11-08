@@ -1,0 +1,467 @@
+# Translations for bluetooth.ui (toolkit/menus.py read_l10n).
+# [locale] is the key of OSOS's language bank (cs_CZ, da_DK, de_DE, el_GR, es_ES,
+# fi_FI, fr_FR, hu_HU, it_IT, ja_JP, ko_KR, nl_NL, no_NO, pl_PL, pt_PT, ru_RU,
+# sv_SE, tr_TR, zh_CN, zh_TW). Lines are `English = translation`; the English
+# side must match a label or <phrase> exactly. Texts Apple already has (Settings,
+# Search, On, Off, Connected, Debug) use Apple's translations and need no line.
+# Missing lines show English. "Bluetooth" stays as is in every language.
+
+[de_DE]
+Devices = Geräte
+Search Again = Erneut suchen
+Searching... = Suche ...
+Retry = Wiederholen
+Bluetooth Is Off = Bluetooth ist aus
+Connecting... = Verbinden ...
+Couldn't Connect = Verbindung fehlgeschlagen
+Forget This Device = Dieses Gerät ignorieren
+Forgetting... = Wird ignoriert ...
+Not Paired = Nicht gekoppelt
+Forget All Devices = Alle Geräte ignorieren
+Name = Name
+Connect to Last Device = Mit letztem Gerät verbinden
+Audio Source = Audioquelle
+Starting... = Wird gestartet ...
+Turning off... = Wird ausgeschaltet ...
+Checking... = Wird geprüft ...
+Not Found = Nicht gefunden
+Docked = Im Dock
+Line Out = Line-Out
+Digital = Digital
+
+[ru_RU]
+Devices = Устройства
+Search Again = Искать снова
+Searching... = Поиск...
+Retry = Повторить
+Bluetooth Is Off = Bluetooth выключен
+Connecting... = Подключение...
+Couldn't Connect = Не удалось подключить
+Forget This Device = Забыть это устройство
+Forgetting... = Удаление...
+Not Paired = Не сопряжено
+Forget All Devices = Забыть все устройства
+Name = Имя
+Connect to Last Device = К последнему устройству
+Audio Source = Источник звука
+Starting... = Запуск...
+Turning off... = Выключение...
+Checking... = Проверка...
+Not Found = Не найден
+Docked = В доке
+Line Out = Линейный выход
+Digital = Цифровой
+
+[cs_CZ]
+Devices = Zařízení
+Search Again = Hledat znovu
+Searching... = Hledání...
+Retry = Zkusit znovu
+Bluetooth Is Off = Bluetooth je vypnutý
+Connecting... = Připojování...
+Couldn't Connect = Nelze připojit
+Forget This Device = Zapomenout toto zařízení
+Forgetting... = Zapomínání...
+Not Paired = Nespárováno
+Forget All Devices = Zapomenout všechna zařízení
+Name = Název
+Connect to Last Device = Připojit poslední zařízení
+Audio Source = Zdroj zvuku
+Starting... = Spouštění...
+Turning off... = Vypínání...
+Checking... = Kontrola...
+Not Found = Nenalezeno
+Docked = V doku
+Line Out = Linkový výstup
+Digital = Digitální
+
+[da_DK]
+Devices = Enheder
+Search Again = Søg igen
+Searching... = Søger...
+Retry = Prøv igen
+Bluetooth Is Off = Bluetooth er slået fra
+Connecting... = Opretter forbindelse...
+Couldn't Connect = Forbindelse mislykkedes
+Forget This Device = Glem denne enhed
+Forgetting... = Glemmer...
+Not Paired = Ikke parret
+Forget All Devices = Glem alle enheder
+Name = Navn
+Connect to Last Device = Forbind til seneste enhed
+Audio Source = Lydkilde
+Starting... = Starter...
+Turning off... = Slukker...
+Checking... = Kontrollerer...
+Not Found = Ikke fundet
+Docked = I dock
+Line Out = Line-udgang
+Digital = Digital
+
+[el_GR]
+Devices = Συσκευές
+Search Again = Νέα αναζήτηση
+Searching... = Αναζήτηση...
+Retry = Επανάληψη
+Bluetooth Is Off = Το Bluetooth είναι ανενεργό
+Connecting... = Σύνδεση...
+Couldn't Connect = Αποτυχία σύνδεσης
+Forget This Device = Διαγραφή αυτής της συσκευής
+Forgetting... = Διαγραφή...
+Not Paired = Μη συζευγμένη
+Forget All Devices = Διαγραφή όλων των συσκευών
+Name = Όνομα
+Connect to Last Device = Σύνδεση στην τελευταία συσκευή
+Audio Source = Πηγή ήχου
+Starting... = Εκκίνηση...
+Turning off... = Απενεργοποίηση...
+Checking... = Έλεγχος...
+Not Found = Δεν βρέθηκε
+Docked = Σε βάση
+Line Out = Έξοδος γραμμής
+Digital = Ψηφιακή
+
+[es_ES]
+Devices = Dispositivos
+Search Again = Buscar de nuevo
+Searching... = Buscando...
+Retry = Reintentar
+Bluetooth Is Off = Bluetooth desactivado
+Connecting... = Conectando...
+Couldn't Connect = No se pudo conectar
+Forget This Device = Omitir este dispositivo
+Forgetting... = Omitiendo...
+Not Paired = No enlazado
+Forget All Devices = Omitir todos los dispositivos
+Name = Nombre
+Connect to Last Device = Conectar al último dispositivo
+Audio Source = Fuente de audio
+Starting... = Iniciando...
+Turning off... = Desactivando...
+Checking... = Comprobando...
+Not Found = No encontrado
+Docked = En la base
+Line Out = Salida de línea
+Digital = Digital
+
+[fi_FI]
+Devices = Laitteet
+Search Again = Etsi uudelleen
+Searching... = Etsitään...
+Retry = Yritä uudelleen
+Bluetooth Is Off = Bluetooth on pois päältä
+Connecting... = Yhdistetään...
+Couldn't Connect = Yhdistäminen epäonnistui
+Forget This Device = Unohda tämä laite
+Forgetting... = Unohdetaan...
+Not Paired = Ei pariliitetty
+Forget All Devices = Unohda kaikki laitteet
+Name = Nimi
+Connect to Last Device = Yhdistä viimeisimpään laitteeseen
+Audio Source = Äänilähde
+Starting... = Käynnistetään...
+Turning off... = Sammutetaan...
+Checking... = Tarkistetaan...
+Not Found = Ei löytynyt
+Docked = Telakassa
+Line Out = Linjalähtö
+Digital = Digitaalinen
+
+[fr_FR]
+Devices = Appareils
+Search Again = Rechercher à nouveau
+Searching... = Recherche...
+Retry = Réessayer
+Bluetooth Is Off = Bluetooth désactivé
+Connecting... = Connexion...
+Couldn't Connect = Échec de la connexion
+Forget This Device = Oublier cet appareil
+Forgetting... = Suppression...
+Not Paired = Non jumelé
+Forget All Devices = Oublier tous les appareils
+Name = Nom
+Connect to Last Device = Connexion au dernier appareil
+Audio Source = Source audio
+Starting... = Démarrage...
+Turning off... = Désactivation...
+Checking... = Vérification...
+Not Found = Introuvable
+Docked = Sur la station
+Line Out = Sortie ligne
+Digital = Numérique
+
+[hu_HU]
+Devices = Eszközök
+Search Again = Keresés újra
+Searching... = Keresés...
+Retry = Újra
+Bluetooth Is Off = A Bluetooth ki van kapcsolva
+Connecting... = Csatlakozás...
+Couldn't Connect = Nem sikerült csatlakozni
+Forget This Device = Eszköz elfelejtése
+Forgetting... = Elfelejtés...
+Not Paired = Nincs párosítva
+Forget All Devices = Összes eszköz elfelejtése
+Name = Név
+Connect to Last Device = Utolsó eszköz csatlakoztatása
+Audio Source = Hangforrás
+Starting... = Indítás...
+Turning off... = Kikapcsolás...
+Checking... = Ellenőrzés...
+Not Found = Nem található
+Docked = Dokkolva
+Line Out = Vonalkimenet
+Digital = Digitális
+
+[it_IT]
+Devices = Dispositivi
+Search Again = Cerca di nuovo
+Searching... = Ricerca...
+Retry = Riprova
+Bluetooth Is Off = Bluetooth disattivato
+Connecting... = Connessione...
+Couldn't Connect = Impossibile connettersi
+Forget This Device = Dissocia questo dispositivo
+Forgetting... = Dissociazione...
+Not Paired = Non abbinato
+Forget All Devices = Dissocia tutti i dispositivi
+Name = Nome
+Connect to Last Device = Connetti all'ultimo dispositivo
+Audio Source = Sorgente audio
+Starting... = Avvio...
+Turning off... = Spegnimento...
+Checking... = Verifica...
+Not Found = Non trovato
+Docked = Nel dock
+Line Out = Uscita di linea
+Digital = Digitale
+
+[ja_JP]
+Devices = デバイス
+Search Again = 再検索
+Searching... = 検索中...
+Retry = 再試行
+Bluetooth Is Off = Bluetoothはオフです
+Connecting... = 接続中...
+Couldn't Connect = 接続できませんでした
+Forget This Device = このデバイスの登録を解除
+Forgetting... = 登録解除中...
+Not Paired = 未ペアリング
+Forget All Devices = すべてのデバイスの登録を解除
+Name = 名前
+Connect to Last Device = 前回のデバイスに接続
+Audio Source = オーディオソース
+Starting... = 起動中...
+Turning off... = オフにしています...
+Checking... = 確認中...
+Not Found = 見つかりません
+Docked = ドック接続中
+Line Out = ライン出力
+Digital = デジタル
+
+[ko_KR]
+Devices = 기기
+Search Again = 다시 검색
+Searching... = 검색 중...
+Retry = 다시 시도
+Bluetooth Is Off = Bluetooth 꺼짐
+Connecting... = 연결 중...
+Couldn't Connect = 연결할 수 없음
+Forget This Device = 이 기기 지우기
+Forgetting... = 지우는 중...
+Not Paired = 페어링 안 됨
+Forget All Devices = 모든 기기 지우기
+Name = 이름
+Connect to Last Device = 마지막 기기에 연결
+Audio Source = 오디오 소스
+Starting... = 시작 중...
+Turning off... = 끄는 중...
+Checking... = 확인 중...
+Not Found = 찾을 수 없음
+Docked = 도크 연결됨
+Line Out = 라인 출력
+Digital = 디지털
+
+[nl_NL]
+Devices = Apparaten
+Search Again = Opnieuw zoeken
+Searching... = Zoeken...
+Retry = Opnieuw proberen
+Bluetooth Is Off = Bluetooth is uit
+Connecting... = Verbinden...
+Couldn't Connect = Verbinden mislukt
+Forget This Device = Vergeet dit apparaat
+Forgetting... = Vergeten...
+Not Paired = Niet gekoppeld
+Forget All Devices = Vergeet alle apparaten
+Name = Naam
+Connect to Last Device = Verbind met laatste apparaat
+Audio Source = Audiobron
+Starting... = Starten...
+Turning off... = Uitschakelen...
+Checking... = Controleren...
+Not Found = Niet gevonden
+Docked = In dock
+Line Out = Lijnuitgang
+Digital = Digitaal
+
+[no_NO]
+Devices = Enheter
+Search Again = Søk på nytt
+Searching... = Søker...
+Retry = Prøv igjen
+Bluetooth Is Off = Bluetooth er av
+Connecting... = Kobler til...
+Couldn't Connect = Kunne ikke koble til
+Forget This Device = Glem denne enheten
+Forgetting... = Glemmer...
+Not Paired = Ikke sammenkoblet
+Forget All Devices = Glem alle enheter
+Name = Navn
+Connect to Last Device = Koble til siste enhet
+Audio Source = Lydkilde
+Starting... = Starter...
+Turning off... = Slår av...
+Checking... = Kontrollerer...
+Not Found = Ikke funnet
+Docked = I dokk
+Line Out = Linjeutgang
+Digital = Digital
+
+[pl_PL]
+Devices = Urządzenia
+Search Again = Szukaj ponownie
+Searching... = Szukanie...
+Retry = Ponów
+Bluetooth Is Off = Bluetooth wyłączony
+Connecting... = Łączenie...
+Couldn't Connect = Nie można połączyć
+Forget This Device = Zapomnij to urządzenie
+Forgetting... = Zapominanie...
+Not Paired = Niesparowane
+Forget All Devices = Zapomnij wszystkie urządzenia
+Name = Nazwa
+Connect to Last Device = Łącz z ostatnim urządzeniem
+Audio Source = Źródło dźwięku
+Starting... = Uruchamianie...
+Turning off... = Wyłączanie...
+Checking... = Sprawdzanie...
+Not Found = Nie znaleziono
+Docked = W stacji dokującej
+Line Out = Wyjście liniowe
+Digital = Cyfrowe
+
+[pt_PT]
+Devices = Dispositivos
+Search Again = Procurar novamente
+Searching... = A procurar...
+Retry = Tentar novamente
+Bluetooth Is Off = Bluetooth desativado
+Connecting... = A ligar...
+Couldn't Connect = Não foi possível ligar
+Forget This Device = Esquecer este dispositivo
+Forgetting... = A esquecer...
+Not Paired = Não emparelhado
+Forget All Devices = Esquecer todos os dispositivos
+Name = Nome
+Connect to Last Device = Ligar ao último dispositivo
+Audio Source = Fonte de áudio
+Starting... = A iniciar...
+Turning off... = A desligar...
+Checking... = A verificar...
+Not Found = Não encontrado
+Docked = Na base
+Line Out = Saída de linha
+Digital = Digital
+
+[sv_SE]
+Devices = Enheter
+Search Again = Sök igen
+Searching... = Söker...
+Retry = Försök igen
+Bluetooth Is Off = Bluetooth är av
+Connecting... = Ansluter...
+Couldn't Connect = Kunde inte ansluta
+Forget This Device = Glöm denna enhet
+Forgetting... = Glömmer...
+Not Paired = Inte parkopplad
+Forget All Devices = Glöm alla enheter
+Name = Namn
+Connect to Last Device = Anslut till senaste enhet
+Audio Source = Ljudkälla
+Starting... = Startar...
+Turning off... = Stänger av...
+Checking... = Kontrollerar...
+Not Found = Hittades inte
+Docked = I docka
+Line Out = Linjeutgång
+Digital = Digital
+
+[tr_TR]
+Devices = Aygıtlar
+Search Again = Yeniden Ara
+Searching... = Aranıyor...
+Retry = Yeniden Dene
+Bluetooth Is Off = Bluetooth kapalı
+Connecting... = Bağlanıyor...
+Couldn't Connect = Bağlanılamadı
+Forget This Device = Bu Aygıtı Unut
+Forgetting... = Unutuluyor...
+Not Paired = Eşlenmedi
+Forget All Devices = Tüm Aygıtları Unut
+Name = Ad
+Connect to Last Device = Son Aygıta Bağlan
+Audio Source = Ses Kaynağı
+Starting... = Başlatılıyor...
+Turning off... = Kapatılıyor...
+Checking... = Denetleniyor...
+Not Found = Bulunamadı
+Docked = Yuvada
+Line Out = Hat Çıkışı
+Digital = Dijital
+
+[zh_CN]
+Devices = 设备
+Search Again = 重新搜索
+Searching... = 正在搜索...
+Retry = 重试
+Bluetooth Is Off = Bluetooth 已关闭
+Connecting... = 正在连接...
+Couldn't Connect = 无法连接
+Forget This Device = 忽略此设备
+Forgetting... = 正在忽略...
+Not Paired = 未配对
+Forget All Devices = 忽略所有设备
+Name = 名称
+Connect to Last Device = 连接上次的设备
+Audio Source = 音频来源
+Starting... = 正在启动...
+Turning off... = 正在关闭...
+Checking... = 正在检查...
+Not Found = 未找到
+Docked = 已接入底座
+Line Out = 线路输出
+Digital = 数字
+
+[zh_TW]
+Devices = 裝置
+Search Again = 重新搜尋
+Searching... = 正在搜尋...
+Retry = 重試
+Bluetooth Is Off = Bluetooth 已關閉
+Connecting... = 正在連線...
+Couldn't Connect = 無法連線
+Forget This Device = 忘記此裝置
+Forgetting... = 正在忘記...
+Not Paired = 未配對
+Forget All Devices = 忘記所有裝置
+Name = 名稱
+Connect to Last Device = 連線至上次的裝置
+Audio Source = 音訊來源
+Starting... = 正在啟動...
+Turning off... = 正在關閉...
+Checking... = 正在檢查...
+Not Found = 找不到
+Docked = 已接上底座
+Line Out = 線路輸出
+Digital = 數位

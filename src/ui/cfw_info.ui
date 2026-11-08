@@ -1,0 +1,11 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- skip-preview trims the preview-pane VLyt clone (~400 B of resources
+     on 2.0.4). The payload reservation (dead-zone, 17,312 B cap) is
+     already crowded by coreextra: Settings ITEM/CEVT + Extras ITEM/CEVT
+     for the BT row. We lose only the hover-preview tooltip, which the
+     Legal page itself never had either. -->
+<ui>
+  <text id="CFW_Info" title="CFW Info" file="cfw_info.txt"/>
+  <settings-entry menu="CFW_Info" after="SettingsMenu_ListItem_Legal"
+                  skip-preview="true"/>
+</ui>

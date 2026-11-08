@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* The sysinfo feature: the iPod tells a connected computer which build it
+ * runs. SysInfoExtended, the device-info plist a host reads with INQUIRY VPD
+ * 0xC0 and then 0xC2.., gets one more key:
+ *
+ *     <key>Bluewheel</key><string>v0.2.0+318</string>               a release
+ *     <key>Bluewheel</key><string>v0.1.2+318+dev-1b4e264</string>   a development build
+ *
+ * Its fields, split on "+": the version (vMAJOR.MINOR.PATCH; for a
+ * development build the patch after the newest release its commit contains,
+ * toolkit/version.py); the build's name (the features joined by "+", then
+ * +debug / +demo ...) as a bitmask in decimal, one bit per part (build.py
+ * PROFILE_BITS; 272 = clicker+sysinfo, 318 =
+ * albumyear+ble+clicker+clock24+flac+sysinfo), which installers decode with
+ * the bits in firmware/features.json; and only on a development build
+ * "dev-<commit>", "dev-<commit>-dirty" with uncommitted build inputs. The
+ * whole value is a build-time constant, CFW_SYSINFO_VALUE
+ * (toolkit/version.py sysinfo_value). An installer orders releases to tell
+ * an update. DeviceInfo_BuildPlist writes the plist key by key and ends by
+ * closing the top dict (depth 0) at OSOS_SYSINFO_CLOSE_CALL, its only close
+ * at that depth; ours goes in just before. 1.1.2's add_string does not
+ * XML-escape, so build.py keeps the version to plain characters.
+ *
+ * The iPod Video (1.3) builds this same file into its payload: its OSOS
+ * answers VPD 0xC0 / 0xC2.. from a builder of the same shape (0x175c74,
+ * firmware/1.3/sites.h), with the same add_string and close_dict calls
+ * (firmware/1.3/bindings.h; no escaping either), so the key is the
+ * Classic's. */
+#include <stdint.h>
+#include "bindings.h"
+#include "patch.h"
+#include "sites.h"
+
+#ifndef CFW_SYSINFO_VALUE
+#error "build.py defines CFW_SYSINFO_VALUE, the Bluewheel key's value"
+#endif
+
+typedef void (*add_string_fn)(void *writer, const char *key, const char *value, int depth);
+typedef void (*close_dict_fn)(void *writer, int depth);
+
+PATCH_ARM void cfw_sysinfo_close(void *writer, int depth)
+{
+    ((add_string_fn)OSOS_PLIST_ADD_STRING)(writer, "Bluewheel", CFW_SYSINFO_VALUE, 1);
+    ((close_dict_fn)OSOS_PLIST_CLOSE_DICT)(writer, depth);
+}
+
+PATCH_CALL(OSOS_SYSINFO_CLOSE_CALL, OSOS_PLIST_CLOSE_DICT, cfw_sysinfo_close);

@@ -1,0 +1,6 @@
+# Apple firmware and everything built from it stays local.
+/inputs/
+/build/
+/.work/
+__pycache__/
+# Vendor datasheets and RAM dumps (Apple bytes) stay local.

@@ -1,0 +1,223 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* OSOS 1.3 (iPod Video 5G/5.5G, iPod_25.1.3) native function bindings.
+ *
+ * Addresses are where OSOS runs the code: the image offset (it runs its
+ * image at 0). From iPodFirm (GPL-2.0-or-later), whose
+ * shipped patches call them on this exact image (osos sha256 784ae3d5...).
+ * No `u` suffixes: src/pp/lookup.S includes this file. */
+
+#pragma once
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-macros"
+
+/* --- Image layout ------------------------------------------------------- */
+
+#define OSOS_LOAD_OFFSET 0x00000000
+
+/* --- Resources ---------------------------------------------------------- */
+
+/* The general resource lookup (provider, type, id) -> data; begins
+ * `push {r3, r4, r5, r6, r7, lr}` (sites.h OSOS_RESOURCE_LOOKUP_ENTRY). */
+#define OSOS_RESOURCE_LOOKUP 0x0021f254
+/* The lookup from the global context's provider (0x101800() + 0x30), then as
+ * OSOS_RESOURCE_LOOKUP: (type, id). */
+#define OSOS_RESOURCE_GLOBAL 0x0021f3dc
+/* The string table and its lookup: str_lookup(str_table(), id). */
+#define OSOS_STRING_TABLE    0x0021f3b8
+#define OSOS_STRING_LOOKUP   0x0021f418
+/* Stock 'Str ' IDs of the On / Off value texts. */
+#define OSOS_STR_ON          0x602e
+#define OSOS_STR_OFF         0x602f
+
+/* --- Settings ----------------------------------------------------------- */
+
+/* The settings object's get and set methods (sites.h has their vtable
+ * slots): get(self, op, key, out), set(self, op, key, value), key = the low
+ * 16 bits of the Menu item key. */
+#define OSOS_SETTINGS_GET 0x00190b00
+#define OSOS_SETTINGS_SET 0x001919d8
+/* The settings object's vtable +0x54: notify(self, 'Bool', key) after a
+ * change, so the row shows the new value (iPodFirm up-next). */
+#define OSOS_SETTINGS_NOTIFY_SLOT 0x54
+
+/* --- Menus -------------------------------- */
+
+/* A menu list's activate(list, row): sends the row's 'MnuC' to the UI
+ * script (0x239f7c), which runs the row's action. The list's Menu object is
+ * at +0x144; menu_item_at(menu, row) gives the row's item object, whose
+ * +0x10 is the item's data from +4 on (label at data +0x14). Menus load by
+ * ID through the resource lookup (0x218258 -> OSOS_RESOURCE_LOOKUP). */
+#define OSOS_MENU_ACTIVATE  0x0023ca4c
+/* select(list, row): the cursor to `row`, then the row's 'MnuS' to the
+ * script; every cursor move comes here (the wheel, 0x239d50, by + 0x174 /
+ * + 0x178 or directly; a key's row), on the UI task. */
+#define OSOS_MENU_SELECT    0x0023ca58
+#define OSOS_MENU_ITEM_AT   0x002183ec
+#define OSOS_MENU_LIST_MENU 0x144
+/* show(list, Menu ID): unless the list shows that ID (+0x1c) already, loads
+ * the Menu through the lookup (0x218258) and redraws. reload(list): loads
+ * the Menu at +0x1c again; it is how each screen's list gets its Menu at
+ * start-up (the screens are built then and only pushed later). */
+#define OSOS_MENU_SHOW      0x0023ca98
+#define OSOS_MENU_RELOAD    0x0023cb0c
+#define OSOS_MENU_LIST_ID   0x1c
+/* The list's row object (+ 0xa8): its + 0x138 is the row the cursor is on
+ * (the list's Select button activates that one, 0x23cf5c); reload puts the
+ * cursor on row 0 through it (0x23958c, + 0x12c) without the list's select,
+ * so the highlight stays off until the cursor moves. */
+/* invalidate(view): its rectangle into the display's region to paint (49
+ * callers; reload ends with the same). */
+#define OSOS_VIEW_INVALIDATE  0x0021ac04
+#define OSOS_MENU_LIST_ROWS   0xa8
+#define OSOS_MENU_ROWS_CURSOR 0x138
+
+/* find(service, root, id): the view with that ID under root, which the
+ * display service (0x5e00) searches when the script opens a screen by its
+ * View ID. */
+#define OSOS_VIEW_FIND      0x0019d2ac
+/* The display service (0x5e00) and its find(service, id) slot, which searches
+ * the screens (root + 0x18) and ends in OSOS_VIEW_FIND. */
+#define OSOS_DISPLAY        0x0019ec64
+#define OSOS_DISPLAY_FIND   0xb8
+
+/* --- Clicker (Settings key 0x6088) --------- */
+
+/* The settings object's Clicker state byte (s8). The set method (0x19233c)
+ * gives state 0 both bits, 1 none, 2 the headphones bit only, 3 the
+ * speaker bit only; selecting the row only steps 0 <-> 1. A set value v
+ * other than 0x60be makes the state v + OSOS_CLICKER_DIRECT. The get method
+ * shows string OSOS_STR_CLICKER_ON + state, which names 2 and 3 the other
+ * way round (Speaker, Headphones). */
+#define OSOS_CLICKER_STATE   0x4a
+#define OSOS_CLICKER_DIRECT  0x77
+#define OSOS_STR_CLICKER_ON         0x6089
+#define OSOS_STR_CLICKER_OFF        0x608a
+#define OSOS_STR_CLICKER_SPEAKER    0x608b
+#define OSOS_STR_CLICKER_HEADPHONES 0x608c
+
+/* --- Dock UART ----------------------- */
+
+#define OSOS_SER0_ISR  0x0025fbf0 /* HandleSer0Interrupt: Apple's iAP receive */
+#define OSOS_SER0_PORT 0x108209f0 /* SER0's port object (RW data) */
+
+/* --- Boot and files ------------- */
+
+/* The settings defaults, load and migration, once per boot from the app's
+ * construction, on the settings controller (later *(library + 0xca0));
+ * src/pp/loader.c runs after it, as the Classic loads CFW_EXTRA after
+ * Preferences_LoadFile. */
+#define OSOS_SETTINGS_LOAD 0x000af698
+/* The Preferences record: at
+ * controller + 8, 0xb6c bytes, iPod_Control\Device\Preferences. Offsets
+ * below are the record's, as the Classic's: the version the defaults write
+ * (0x39), a byte of the 11 a compiled-out feature left (record
+ * 0xb55..0xb5f, only handed to two empty functions), and the dirty byte
+ * after the record (MarkDirty 0xa983c; the save 0xbbf1c runs at sleep and
+ * at disk mode). */
+#define OSOS_PREFS_RECORD   8
+#define OSOS_PREFS_VERSION  0x39
+#define OSOS_PREFS_CFW_BYTE 0xb5d
+#define OSOS_PREFS_DIRTY    0xb6c
+/* OSOS 1.3's legacy file calls (iPodFirm uses them on volume 0): open(path
+ * record, handle, 0, 'data'), read(handle, &length, buffer) (-0x27 at the
+ * end of the file), close(handle). The path record is 0x108 bytes: a
+ * 32-bit volume (4 = rsrc, as on the Classic) then the name; the handle 0x30
+ * bytes. Not the Classic's FS_* signatures. */
+#define OSOS_FILE_OPEN  0x0008f38c
+#define OSOS_FILE_READ  0x0008f464
+#define OSOS_FILE_CLOSE 0x0008f184
+#define OSOS_FILE_END   (-0x27)
+#define OSOS_ALLOC 0x0025a974 /* (size) */
+#define OSOS_FREE  0x0025a8e4
+
+/* --- Services ----------------------------------------------------------- */
+
+#define OSOS_TASK_SLEEP 0x0011c9fc /* (ms) */
+/* Kernel semaphores: a word
+ * each, -1 clear, 0 signalled, else the task waiting on it. A new one from
+ * the kernel's free pool (0xa62e4(3, &id), as the counting semaphore class
+ * gets its own), 0 if none is left; a signal from a task; a wait of at most
+ * `ms`, which returns 0 when signalled and OSOS_WAIT_TIMEOUT when the time
+ * ran out. An interrupt handler signals one by returning it (0x2771e8 →
+ * 0xa5fa0: delivered at the interrupt's exit). */
+#define OSOS_SEMAPHORE_NEW     0x000a0c64
+#define OSOS_SEMAPHORE_SIGNAL  0x000a67b0
+#define OSOS_SEMAPHORE_WAIT_MS 0x000a697c
+#define OSOS_WAIT_TIMEOUT      5
+/* Tasks and the UI task's messages: make a task (name, entry, argument string, priority, stack, a,
+ * b); the current task's context, + 0x1c its message port (0: no UI loop);
+ * post (event, target, async, sender port, 0) an event to the target's task
+ * (port: target + 0xc → + 0xc → + 0x1c), where 0x13d368 calls the target's
+ * vtable + 0x30 (target, event), then the event's + 4 (release). */
+#define OSOS_TASK_SPAWN   0x0011c808
+#define OSOS_TASK_CONTEXT 0x00101800
+#define OSOS_CONTEXT_STRINGS 0x30 /* its string table (0x21f3b8), or 0 */
+#define OSOS_EVENT_POST   0x0013d6d4
+/* Loads the music database (iTunesDB) into the database object (r0): 0xa2310
+ * at the start, 0x1edb9c after a USB session (iPodFirm). */
+#define OSOS_DATABASE_LOAD 0x000b4a64
+/* Closes it for a USB session (app): usage-log event 0xe "Enter Disk Mode". */
+#define OSOS_DATABASE_CLOSE 0x000b4fe4
+
+/* The main provider (the app the script's volume methods belong to: their
+ * member pointers 0x4fcec8.., iPodFirm): a pointer at RAM 0x1081da18. Its
+ * volume level, 0..100, at + 0x758; set(app, level) (0x1e9e88, as the volume
+ * keys 0x1e8d10 / 0x1e9c84) also notifies its listeners (the volume bar). */
+#define OSOS_APP_POINTER   0x1081da18
+#define OSOS_VOLUME_LEVEL  0x758
+#define OSOS_VOLUME_SET_13 0x001e9e88
+/* The play state, as the status bar's play icon reads it (0x9ba00, whose
+ * refresh call 0xbb0f4 writes, so not called here): the player is
+ * *(settings controller + 4), the controller *(library + 0xca0), the library
+ * *(main provider + 0x1c) (iPodFirm cover-flow.md). Its state word is
+ * + 0x29f4 while the byte + 0x29f0 is set, else + 0x2768: 1 playing, 2
+ * paused, 0 stopped (paused if + 0x2a4 is set). */
+#define OSOS_PROVIDER_LIBRARY  0x1c
+#define OSOS_LIBRARY_SETTINGS  0xca0
+#define OSOS_SETTINGS_PLAYER   4
+#define OSOS_PLAYER_ALTERNATE  0x29f0
+#define OSOS_PLAYER_STATE_ALT  0x29f4
+#define OSOS_PLAYER_STATE_13   0x2768
+#define OSOS_PLAYER_HELD       0x2a4
+/* The name of the library's playlist `index` (iPodFirm playlist-folders.md):
+ * (the library reference, main provider + 0x1c; index; out): out[0] the
+ * UTF-16 units, then up to 255 of them; 0, or -50 past the playlists.
+ * Entry 0 is the master playlist, whose name is the iPod's (iTunes sets
+ * it), once the database is loaded. The Playlists screen and iAP use it. */
+#define OSOS_PLAYLIST_NAME     0x0009cf90
+/* A key push or release to the UI task (code, down, from_isr): the front
+ * buttons and the Simple Remote (its table 0x63ef30, iPodFirm). */
+#define OSOS_KEY_EVENT     0x001ac198
+/* The power controller's sleep method (self, flag): display off, power mode
+ * 2 or 3 (0xb43dc), returns after the wake. */
+#define OSOS_SLEEP_METHOD  0x001dfdd4
+/* The dock accessory's ID, as the resistor accessory manager (RsistrAccsryMgr,
+ * task 0xfebf8) reads it (0x266034): 100 none (its start value), else 0, 1 or
+ * 3: the Classic's OSOS_ACCESSORY_ID. Its state is at RAM 0x1081ff74. */
+#define OSOS_ACCESSORY_ID  0x1081ff75
+#define OSOS_USEC_TIMER 0x60005010 /* PP502x microsecond counter */
+
+/* --- Status bar --------------------- */
+
+/* A status bar's pictures (the play state, the padlock: element + 0x10 =
+ * 0x2b00) ask their screen's data object through the lookup (0x21f254) for
+ * the BMap of their ID. The data object passes only the music IDs on to the
+ * main provider (getter 0x1e804c, which answers the play state); for others
+ * the chain is the data object, the language manager, the root (iPodFirm
+ * split-clock.md). notify(object, type, ID) posts a change to an object's
+ * listeners, which ask again after it (0x21f37c → 0x14a29c). */
+#define OSOS_NOTIFY 0x0021f37c
+
+/* --- SysInfoExtended ---------- */
+
+/* The device-info plist's writer, which the builder 0x175c74 writes
+ * SysInfoExtended through (the INQUIRY VPD 0xC0 index and pages 0xC2..,
+ * 0x12c1b4): add_string(writer, key, C string, depth) and close_dict(writer,
+ * depth), the Classic's calls. Like 1.1.2's, add_string formats into 0x100
+ * bytes (snprintf "%s<key>%s</key>\n%s<string>%s</string>\n") and does not
+ * XML-escape. src/features/sysinfo.c. */
+#define OSOS_PLIST_ADD_STRING 0x00148550
+#define OSOS_PLIST_CLOSE_DICT 0x00148640
+
+#pragma GCC diagnostic pop

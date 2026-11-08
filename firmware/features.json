@@ -1,0 +1,153 @@
+{
+  "schema": "bluewheel-features-v1",
+  "features": [
+    {
+      "name": "bt",
+      "title": "Bluetooth audio",
+      "description": "Bluetooth audio through an FSC-BT1036 module fitted to the dock connector, with a status-bar icon; on the iPod Classic also the 44.1 kHz resampler lock while connected and quicker deep sleep.",
+      "firmwares": [
+        "2.0.4",
+        "1.1.2",
+        "1.3"
+      ],
+      "bit": 0
+    },
+    {
+      "name": "ble",
+      "title": "Bluetooth audio + phone companion",
+      "description": "Bluetooth (as bt) plus the BLE companion: a phone can show Now Playing and control playback and volume.",
+      "firmwares": [
+        "2.0.4"
+      ],
+      "bit": 1
+    },
+    {
+      "name": "flac",
+      "title": "FLAC playback",
+      "description": "FLAC playback: .flac tracks play like the formats the iPod already knows.",
+      "firmwares": [
+        "2.0.4",
+        "1.1.2"
+      ],
+      "bit": 2
+    },
+    {
+      "name": "albumyear",
+      "title": "Album Year",
+      "description": "Album lists read \"{Year} - {Album}\" and Now Playing \"{Album} ({Year})\".",
+      "firmwares": [
+        "2.0.4",
+        "1.1.2"
+      ],
+      "bit": 3
+    },
+    {
+      "name": "clicker",
+      "title": "Clicker",
+      "description": "Settings > Clicker: the click wheel's click on the speaker, the headphones, both, or off.",
+      "firmwares": [
+        "2.0.4",
+        "1.1.2",
+        "1.3"
+      ],
+      "bit": 4
+    },
+    {
+      "name": "clock24",
+      "title": "24-hour idle clock",
+      "description": "The Now Playing idle clock follows Settings > Date & Time > 24 Hour Clock.",
+      "firmwares": [
+        "2.0.4"
+      ],
+      "bit": 5
+    },
+    {
+      "name": "resampler",
+      "title": "Resampler lock",
+      "description": "Every track plays out at 44.1 kHz through the iPod's own resampler.",
+      "firmwares": [
+        "2.0.4",
+        "1.1.2"
+      ],
+      "bit": 6
+    },
+    {
+      "name": "lba48",
+      "title": "Disks above 128 GiB",
+      "description": "Disks above 128 GiB (an iFlash or SSD upgrade): 1.1.2's disk driver gets 2.0.4's 48-bit addressing.",
+      "firmwares": [
+        "1.1.2"
+      ],
+      "bit": 7
+    },
+    {
+      "name": "sysinfo",
+      "title": "Build name for the computer",
+      "description": "The iPod tells a connected computer which build it runs: its device-info plist (SysInfoExtended) gets a Bluewheel key with the build's version and features, so an installer can tell whether an update is available.",
+      "firmwares": [
+        "2.0.4",
+        "1.1.2",
+        "1.3"
+      ],
+      "bit": 8
+    }
+  ],
+  "groups": {
+    "bluetooth": [
+      "bt",
+      "ble"
+    ]
+  },
+  "excludes": {
+    "resampler": [
+      "bt",
+      "ble"
+    ]
+  },
+  "variants": {
+    "demo": {
+      "description": "Demo: a pretend Bluetooth module stands in for the real one, so the whole Bluetooth workflow works with no module fitted (nothing is sent over the dock connector).",
+      "needs_any": [
+        "bt",
+        "ble"
+      ],
+      "bit": 12
+    }
+  },
+  "flags": {
+    "high": {
+      "description": "The high section and the heap push (--high), with no feature of its own that needs them.",
+      "bit": 9
+    },
+    "debug": {
+      "description": "Developer build: adds Settings > CFW Info and the Bluetooth Debug and Log pages.",
+      "bit": 10
+    },
+    "btlog": {
+      "description": "Also saves the Bluetooth log to the iPod's disk every few seconds.",
+      "bit": 11
+    }
+  },
+  "presets": {
+    "full": {
+      "2.0.4": [
+        "albumyear",
+        "ble",
+        "clicker",
+        "clock24",
+        "flac"
+      ],
+      "1.1.2": [
+        "albumyear",
+        "bt",
+        "clicker",
+        "flac",
+        "lba48"
+      ],
+      "1.3": [
+        "bt",
+        "clicker"
+      ]
+    }
+  }
+}
