@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* libffmpegFLAC's frame decoder (ffmpeg/decoder.c, LGPL-2.1+, unmodified
- * from Rockbox 5f618d2dd5) built under the project's flags. The warnings
+ * from Rockbox a13aaaf5f1) built under the project's flags. The warnings
  * below are the vendored code's own; nothing else in it is touched. */
 #include "flac_build.h"
 

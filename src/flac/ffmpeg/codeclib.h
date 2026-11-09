@@ -1,9 +1,14 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The parts of Rockbox's codeclib.h / platform.h / system.h that
+/* The parts of Rockbox's codeclib.h / platform.h / system.h / config.h that
  * libffmpegFLAC uses, for a freestanding build (payload and host tests).
- * Undefined CPU_* / CONFIG_CPU keep the decoder on its portable C paths. */
+ * On the iPod (S5L8702, an ARM926EJ-S: ARMv5TE) the decoder takes Rockbox's
+ * ARM paths, arm.S included, as Rockbox's own ipod6g build does; the host
+ * tests build the portable C, and tests/test_flac_arm.py runs the ARM build
+ * against it. No USE_IRAM: everything runs from SDRAM. */
 #ifndef CFW_FLAC_CODECLIB_H
 #define CFW_FLAC_CODECLIB_H
+
+#include "config.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -12,6 +17,7 @@
 #define ICONST_ATTR
 #define IBSS_ATTR
 #define UNUSED_ATTR __attribute__((unused))
+#define NO_INLINE __attribute__((noinline))
 
 static inline uint16_t swap16(uint16_t value)
 {

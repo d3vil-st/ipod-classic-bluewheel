@@ -84,11 +84,17 @@ static void set_divisor(unsigned int divisor)
     SER0[LCR] = 3;    /* 8N1 */
 }
 
+/* SER0 masked while the divisor latch is open: RBR and DLL share an address,
+ * so a receive interrupt there reads DLL, the FIFO never drains and
+ * receive() spins (Rockbox a858040976, the same 16550 on the PP502x). The
+ * open and the hand-back mask it already. */
 void cfw_bt_uart_set_baud(enum cfw_bt_baud baud)
 {
     if (ours) {
+        CPU_HI_INT_DIS = SER0_MASK;
         set_divisor(divisors[baud]);
         cfw_bt_uart_stats.baud = (uint8_t)baud;
+        CPU_HI_INT_EN = SER0_MASK;
     }
 }
 

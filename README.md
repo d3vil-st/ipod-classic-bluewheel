@@ -224,7 +224,7 @@ toolkit/               menus (.ui → resources), bitmap (PNG → BMap), compile
 src/core/              framework: hooks, resource install, Settings dispatch, loader
 src/bt/                Bluetooth: worker (bt*.c), UART driver, CFW_EXTRA entry and link script
 src/features/          album year, clicker, resampler lock, 24-hour idle clock
-src/flac/              FLAC: libffmpegFLAC (ffmpeg/, LGPL-2.1+), stream wrapper, audio source
+src/flac/              FLAC: libffmpegFLAC (ffmpeg/, LGPL-2.1+; its arm.S GPL-2.0+), stream wrapper, audio source
 src/ui/                menus, their text pages and icons
 tests/                 host scenarios for the BT worker, golden image hashes, bitmap
 firmware/<fw>/         pinned hashes, native addresses (bindings.h), hook sites (sites.h)
@@ -277,6 +277,10 @@ python3 -m unittest discover -s tests -v
   the worker through the whole workflow. This needs only gcc.
 - `tests/test_flac_host.py` decodes FLAC test streams with the `flac` profile's
   decoder built for the host and compares the PCM.
+- `tests/test_flac_arm.py` runs that decoder as the iPod builds it (ARM, with
+  Rockbox's `arm.S` kernels) in an ARM926 emulator: each stream must pass its
+  STREAMINFO MD5 and match the host build's output byte for byte. Needs unicorn
+  (`pip install unicorn`), the toolchain, gcc and ffmpeg.
 - `tests/test_glyphs.py` checks the signal meter drawn into the CJK fonts'
   bitmap strikes (in place, within each strike's width) and the in-place rsrc
   file patch that carries it; the font checks need the stock 2.0.4 MSE.

@@ -129,7 +129,8 @@ PROFILES = {
     # their own audio source, on both firmwares.
     "flac": dict(
         sources=FRAMEWORK + ["core/ui.c"],
-        high_sources=["flac/flac.c", "flac/flac_decoder.c", "flac/flac_source.c"],
+        high_sources=["flac/flac.c", "flac/flac_decoder.c", "flac/flac_arm.S",
+                      "flac/flac_source.c"],
         hooks=["flac/flac_hooks.c"],
         high=True,
         defines=["CFW_HEAP_PUSH_ONLY"],
@@ -151,7 +152,8 @@ PROFILES = {
         sources=FRAMEWORK + ["bt/deep_sleep.c", "bt/disk_mode.c", "core/statusbar.c", "core/ui.c",
                              "features/album_year.c", "features/clicker.c",
                              "features/now_playing_year.c", "features/resampler_lock.c"],
-        high_sources=["flac/flac.c", "flac/flac_decoder.c", "flac/flac_source.c"],
+        high_sources=["flac/flac.c", "flac/flac_decoder.c", "flac/flac_arm.S",
+                      "flac/flac_source.c"],
         ui=["bluetooth.ui"],
         hooks=["bt/bt_hooks.c", "features/album_year_hooks.c", "flac/flac_hooks.c"],
         defines=["CFW_HEAP_PUSH_ONLY", "CFW_LOAD_EXTRA", "CFW_FEATURE_RESAMPLER_LOCK",

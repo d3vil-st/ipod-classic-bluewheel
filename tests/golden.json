@@ -29,15 +29,15 @@
   },
   "1.1.2/flac": {
     "CFW_EXTRA.BIN": null,
-    "osos.bin": "82028a622eafea14d069dedc6b0d4e2cb861f6e212b9f2684ec73605a50b0b2a"
+    "osos.bin": "94274949e67b8d6db2b67e2042f20baebf6f57d66fe2bc474ffcd45306158531"
   },
   "1.1.2/full": {
-    "CFW_EXTRA.BIN": "15164761bae54b7b4ffaac2b07c094ddd2233d26e9609451cadf6c47f2941190",
-    "osos.bin": "e303641d617e43e0fa640ea3cedf29d281ac11c71c3899009c80b86a954c8a78"
+    "CFW_EXTRA.BIN": "ef20290482ad3110c138f98f98b671e4a0a09d351fea57c6827c443222ec7a65",
+    "osos.bin": "cc5f267e461481686b389d73010c548f4d70ccdc020f332f1ba7ac9e383cac2a"
   },
   "1.1.2/full+debug": {
-    "CFW_EXTRA.BIN": "29bb95cf4fdc18c281de74be46c6ac81a4c76f9784aba3e623cc75cca6ed4863",
-    "osos.bin": "421b80ef836cdad723f5272d2bda7489bd7c26730d5e139e00188ef1cf32b082"
+    "CFW_EXTRA.BIN": "3836b1f9c4203e94e689a2b0f6500c45df89842716b7f143f1c320fa43a54a15",
+    "osos.bin": "649d9e06c36f59203bcc2a5ff7a4bfef71f5616941fb12599f9165735fa07b81"
   },
   "1.1.2/lba": {
     "CFW_EXTRA.BIN": null,
@@ -77,15 +77,15 @@
   },
   "2.0.4/flac": {
     "CFW_EXTRA.BIN": null,
-    "osos.bin": "3a35baa91338ad7791d7958431716e12a170127653fb69be0fb9ce41601cfbb4"
+    "osos.bin": "4327cebfd93ddec0a581c3b63cac7bf79b553bacda5bdaadb534ec97dc9d91f7"
   },
   "2.0.4/full": {
-    "CFW_EXTRA.BIN": "ac3227c3faa653ef80e20269ac67e0077f9716f5ddd916ff6e2663f4afa53499",
-    "osos.bin": "c84a124f69be1fb50bc6d14a8bac52c256506599ece77e29fba8d4b70dc25328"
+    "CFW_EXTRA.BIN": "8b861c6fbec5b71d90345c623ab17a6794b36a5863e7daeacd5fb2f0d78d8840",
+    "osos.bin": "853c50298bcbfe71af435bcde32ddaee1c1bbb5d1453d222da7509cccb7ff254"
   },
   "2.0.4/full+debug": {
-    "CFW_EXTRA.BIN": "f9bcf354871440b0e7fe561aa9ef3873778c9ed4bc836591a71fe34748969580",
-    "osos.bin": "8879bd2274f73d63bfda165d394803eea75a1fc748498e96abf5e817a8ecdfd4"
+    "CFW_EXTRA.BIN": "33dd44ebeef30a2b3ac278b557779a7a8fa62edf79fec00a7d6a12269716b170",
+    "osos.bin": "c578439afe2818dd1125b74ec3927f53c49a0656d6bd7dc69f9a3ee12a8a363f"
   },
   "2.0.4/resampler": {
     "CFW_EXTRA.BIN": null,
