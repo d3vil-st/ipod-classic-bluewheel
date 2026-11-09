@@ -85,7 +85,7 @@ class Features(unittest.TestCase):
                     self.assertFalse({"bt", "ble"} & set(s), s)
                 name = build.feature_set_name(s)
                 self.assertEqual(build.resolve_profile(name, fw)[0], name)
-        self.assertEqual(counts, {"2.0.4": 128, "1.1.2": 96})
+        self.assertEqual(counts, {"2.0.4": 128, "1.1.2": 128})
 
     def test_ipod_video_sets(self):
         """1.3 offers the features its port has (build.PP_FEATURES); each
@@ -110,7 +110,7 @@ class Features(unittest.TestCase):
         self.assertIn("features/sysinfo.c", merged["pp_sources"])
         for name in sets:
             self.assertEqual(build.resolve_profile(name, "1.3")[0], name)
-        # ble (the companion) stays 2.0.4's.
+        # ble (the companion) stays the Classic's.
         for bad in (["ble"], ["albumyear"], ["clicker", "flac"]):
             self.assertIsNotNone(build.valid_features(bad, "1.3"), bad)
         self.assertEqual(build.features_manifest()["presets"]["full"]["1.3"], ["bt", "clicker"])

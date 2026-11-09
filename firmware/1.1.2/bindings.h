@@ -227,3 +227,57 @@
 #define OSOS_FILE_STREAM_INIT         0x081c4b9cu
 #define OSOS_CPP_NEW                  0x0826cbf8u  /* operator new(size) */
 #define OSOS_CPP_DELETE               0x0826cb48u  /* operator delete(p) */
+
+/* Now Playing for the companion (bt.c, ble profile; see firmware/2.0.4/
+ * bindings.h). Found 2026-11-09 by instruction shape and vtable layout
+ * against 2.0.4, each one compared. Player_Get 0x08152770 caches the
+ * player at g_PlayerHolder 0x08911950 + 4, as 2.0.4 does (object 0xa68 bytes,
+ * 2.0.4 0xa6c). The constructor 0x0815320c sets vtable 0x088d42a4 and the
+ * second interface (+0x14) to vtable + 0x1c8. The fields are 2.0.4's: state
+ * +0x93d (vt+0x178 is `ldrb r0,[r0,#0x93d]`; the ==1 / ==2 / ==0 tests and the
+ * scrub byte +0x93e follow), index +0x5c (vt+0x148), mutex +0xa4c, engine
+ * +0x54. The primary vtable is laid out differently: elapsed / remaining are
+ * vt+0x168 / +0x16c (2.0.4 +0x17c / +0x180), current item vt+0x14c, which
+ * calls the item-at-index slot +0x15c (2.0.4 +0x170). Elapsed, remaining
+ * and SeekTo are exact instruction-shape matches of 2.0.4's; the lock and
+ * unlock are single-branch veneers to the recursive mutex. */
+#define OSOS_PLAYER_INSTANCE          0x08911954u
+#define OSOS_PLAYER_STATE             0x93d
+#define OSOS_PLAYER_INDEX             0x5c
+#define OSOS_PLAYER_MUTEX             0xa4c
+#define OSOS_PLAYER_LOCK              0x082286c0u
+#define OSOS_PLAYER_UNLOCK            0x082286c4u
+#define OSOS_PLAYER_ELAPSED_MS        0x0814fa40u
+#define OSOS_PLAYER_REMAINING_MS      0x08150000u
+#define OSOS_PLAYER_SEEK              0x08152094u
+/* Player_GetCurrentItem (vt+0x14c): `ldr r3,[r0]; mov r2,r1; ldr r3,[r3,#0x15c];
+ * ldr r1,[r0,#0x5c]; bx r3`. MediaItem_Init is an exact shape match and stores
+ * the MediaItem vtable 0x088ee924 (OSOS_MEDIA_ITEM_ALBUM_TEXT_SLOT - 0x54). */
+#define OSOS_PLAYER_CURRENT_ITEM      0x0814faccu
+#define OSOS_MEDIA_ITEM_INIT          0x082343e4u
+/* The title / artist readers sit next to OSOS_RECORD_ALBUM_NAME with 2.0.4's
+ * string caches (+0xc0 / record[10], +0x118 / record[0xb]); MediaItem vtable
+ * +0x50 / +0x58 (0x08265ad0 / 0x082661a0) call them. */
+#define OSOS_RECORD_TITLE_NAME        0x08032ed0u
+#define OSOS_RECORD_ARTIST_NAME       0x08032b58u
+
+/* Hardware services: IapState_AppendPowerBattery 0x081cf684 matches
+ * 2.0.4's body and gets the object from HwServices_Get 0x08220810, which
+ * caches it at 0x08912d4c. Its vtable 0x088f06b8 has 2.0.4's getters:
+ * +0x50 is `mov r0,#0x100; bx lr`, +0x4c the level, +0x54 the charge status. */
+#define OSOS_HW_SERVICES_INSTANCE     0x08912d4cu
+#define OSOS_HW_EXTERNAL_POWER        0x44
+#define OSOS_HW_POWER_FLAG            0x48
+#define OSOS_HW_BATTERY_LEVEL         0x4c
+#define OSOS_HW_BATTERY_MAX           0x50
+#define OSOS_HW_CHARGE_STATUS         0x54
+
+/* Shuffle and repeat (see firmware/2.0.4/bindings.h). The second interface's
+ * thunks at +0x3c / +0x40 / +0x44 / +0x48 (`sub r0,r0,#0x14; b`), counted
+ * back from the shared `ldrb r0,[r0,#0x938]` slot +0x60. Get/SetRepeat use
+ * preference 0x605e (mode + 0x605f) as on 2.0.4; GetShuffle reads the play
+ * order's flags at player + 100; SetShuffle rebuilds the play order. */
+#define OSOS_PLAYER_GET_SHUFFLE       0x0814effcu
+#define OSOS_PLAYER_SET_SHUFFLE       0x0814f09cu
+#define OSOS_PLAYER_GET_REPEAT        0x08150574u
+#define OSOS_PLAYER_SET_REPEAT        0x08150858u

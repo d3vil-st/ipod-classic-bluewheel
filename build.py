@@ -135,11 +135,11 @@ PROFILES = {
         defines=["CFW_HEAP_PUSH_ONLY"],
     ),
     # Everything the firmware supports in one bundle: core framework, Bluetooth
-    # (CFW_EXTRA) with its status-bar icon, the resampler lock (BT-gated),
-    # Album Year, Clicker, FLAC playback, on 2.0.4 the 24-hour idle clock and
-    # on 1.1.2 the LBA48 patch. Needs the high section for its menu resources
-    # and the FLAC player. On 1.3 so far: clicker and bt (compose(["bt",
-    # "clicker"], "1.3")).
+    # (CFW_EXTRA) with its status-bar icon and the BLE companion, the resampler
+    # lock (BT-gated), Album Year, Clicker, FLAC playback, on 2.0.4 the 24-hour
+    # idle clock and on 1.1.2 the LBA48 patch. Needs the high section for its
+    # menu resources and the FLAC player. On 1.3 so far: clicker and bt
+    # (compose(["bt", "clicker"], "1.3")).
     "full": dict(
         firmwares=FIRMWARES,
         pp_sources=PP_FRAMEWORK + ["pp/clicker.c", "pp/ser0.c", "pp/database.c", "pp/sleep.c"],
@@ -162,7 +162,7 @@ PROFILES = {
                "bt/bt_uart.c", "core/ui.c", "core/irq.c"],
         firmware_addons={"1.1.2": ["lba48"]},
         firmware_sources={"2.0.4": ["features/clock24.c"]},
-        ble=["2.0.4"],  # the BLE companion, as in `ble`
+        ble=list(CLASSIC),  # the BLE companion, as in `ble`
         high=True,
     ),
 }
@@ -170,9 +170,10 @@ PROFILES = {
 # also in full:
 # Bluetooth > Settings > Enable BLE turns on the module's GATT server (profile
 # 322) for a phone: Now Playing, playback and volume control, status. Off by
-# default; anyone in range can connect while it is on. 2.0.4 only (the player
-# bindings): `ble` lists the firmwares that get it.
-PROFILES["ble"] = dict(PROFILES["bt"], firmwares=["2.0.4"], ble=["2.0.4"])
+# default; anyone in range can connect while it is on. Both Classic firmwares
+# (the player bindings; 1.1.2's since 2026-11-09): `ble` lists the firmwares
+# that get it.
+PROFILES["ble"] = dict(PROFILES["bt"], firmwares=list(CLASSIC), ble=list(CLASSIC))
 ADDONS = {"lba48": "1.1.2"}
 
 # What each profile gives the user, one line each, for installers that let
@@ -191,7 +192,7 @@ DESCRIPTIONS = {
     "resampler": "Every track plays out at 44.1 kHz through the iPod's own resampler.",
     "clock24": "The Now Playing idle clock follows Settings > Date & Time > 24 Hour Clock.",
     "flac": "FLAC playback: .flac tracks play like the formats the iPod already knows.",
-    "full": "Everything for this firmware: Bluetooth (with the BLE companion on 2.0.4), Album "
+    "full": "Everything for this firmware: Bluetooth with the BLE companion, Album "
             "Year, Clicker, the resampler lock, FLAC, the 24-hour idle clock (2.0.4) and "
             "disks above 128 GiB (1.1.2).",
     "lba": "Stock firmware plus support for disks above 128 GiB (1.1.2).",
@@ -305,7 +306,7 @@ def profile_name(mask):
 
 
 # The features the iPod Video port has as on the Classic, per firmware: installers offer these there. 1.3's `bt` is the
-# Classic's Bluetooth (worker and menu); `ble` stays 2.0.4's. `full` there is
+# Classic's Bluetooth (worker and menu); `ble` stays the Classic's. `full` there is
 # everything listed here but the opt-in sysinfo: bt + clicker.
 PP_FEATURES = {"1.3": ("bt", "clicker", "sysinfo")}
 # Every firmware installers combine features on.

@@ -77,9 +77,11 @@ DFU_PIDS = {0x1223: "DFU", 0x1241: "WTF", 0x1245: "WTF", 0x1247: "WTF", 0x1250: 
 # that stops --fw <wrong> from writing a bundle the iPod can't run.
 FAMILY_FIRMWARE = {
     24: "1.1.2",  # Classic 6G
-    33: "1.1.2",  # ClassicA, 120 GB
-    35: "2.0.4",  # ClassicB, 160 GB Late 2009 (also ClassicC with 2.0.5, not built)
+    33: "2.0.1",  # ClassicA, 120 GB (2008): Apple's 2.0.0/2.0.1 (iPod_33.2.0.1.ipsw), not built
+    35: "2.0.4",  # ClassicB, 160 GB Late 2009 (ClassicC reports 35 too, running 2.0.5: not built)
 }
+# The firmwares bluewheel builds for the Classic; any other is refused.
+BUILT_FIRMWARE = ("1.1.2", "2.0.4")
 
 UPDATE_FIRMWARE = 0
 UPDATE_START, UPDATE_CHUNK, UPDATE_END, UPDATE_FINALIZE = 0x90, 0x91, 0x92, 0x31
@@ -200,7 +202,7 @@ class MassStorage:
                 break
         info = {}
         # Bluewheel: a build with the sysinfo feature names itself.
-        for key in ("BuildID", "SerialNumber", "UpdaterFamilyID", "Bluewheel"):
+        for key in ("BuildID", "VisibleBuildID", "SerialNumber", "UpdaterFamilyID", "Bluewheel"):
             match = re.search((rf"<key>{key}</key>\s*<[^>]*>([^<]+)<").encode(), plist)
             if match:
                 info[key] = match.group(1).decode()
@@ -614,10 +616,15 @@ def main():
         info = storage.device_information()
         family = info.get("UpdaterFamilyID")
         detected = FAMILY_FIRMWARE.get(family) if isinstance(family, int) else None
+        if family == 35 and info.get("VisibleBuildID") == "2.0.5":
+            detected = "2.0.5"  # ClassicC: the family alone doesn't tell it from ClassicB
         print(f"device: serial {info.get('SerialNumber')}, build {info.get('BuildID')}, "
               f"family {family} -> {detected or 'unknown'}"
               + (f", running bluewheel {info['BluewheelProfile']} {info['BluewheelVersion']}"
                  if "BluewheelProfile" in info else ""))
+        if detected and detected not in BUILT_FIRMWARE and args.fw != "1.3":
+            raise SystemExit(f"refuse: this iPod runs firmware {detected} (UpdaterFamilyID {family}), "
+                             f"which bluewheel doesn't build for ({', '.join(BUILT_FIRMWARE)} only)")
         if args.fw and detected and args.fw != detected:
             raise SystemExit(f"refuse: --fw {args.fw} but this is a {detected} iPod "
                              f"(UpdaterFamilyID {family}). A {args.fw} image won't boot "

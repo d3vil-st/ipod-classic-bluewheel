@@ -17,7 +17,8 @@
       "title": "Bluetooth audio + phone companion",
       "description": "Bluetooth (as bt) plus the BLE companion: a phone can show Now Playing and control playback and volume.",
       "firmwares": [
-        "2.0.4"
+        "2.0.4",
+        "1.1.2"
       ],
       "bit": 1
     },
@@ -139,7 +140,7 @@
       ],
       "1.1.2": [
         "albumyear",
-        "bt",
+        "ble",
         "clicker",
         "flac",
         "lba48"
