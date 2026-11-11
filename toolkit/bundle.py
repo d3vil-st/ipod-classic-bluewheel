@@ -58,11 +58,17 @@ def assemble(stock, osos):
     components[1] = bytes(osos) + bytes(ALIGN)
     del entries[2], components[2]  # aupd
 
-    out = bytearray(stock[: struct.unpack_from("<I", entries[0], 0xC)[0]])
-    for entry, data in zip(entries, components):
-        struct.pack_into("<II", entry, 0xC, len(out), len(data) - ALIGN)
-        out += data
-        out += bytes(-len(out) % ALIGN)
+    # One allocation: each component at its aligned offset (the gaps zero).
+    head = struct.unpack_from("<I", entries[0], 0xC)[0]
+    offsets, end = [], head
+    for data in components:
+        offsets.append(end)
+        end += len(data) + (-(end + len(data)) % ALIGN)
+    out = bytearray(end)
+    out[:head] = stock[:head]
+    for entry, data, at in zip(entries, components, offsets):
+        struct.pack_into("<II", entry, 0xC, at, len(data) - ALIGN)
+        out[at : at + len(data)] = data
     for i in range(SLOTS):
         slot = DIRECTORY + i * ENTRY
         if i < len(entries):
@@ -295,7 +301,12 @@ def stamp_hash(mse):
     """Write the bundle's own sha256 prefix over the CFW Info placeholder.
     The value is the hash before stamping, so it names this build."""
     digest = hashlib.sha256(mse).hexdigest()[:16]
-    marker = BUILD_HASH.encode()
-    count = mse.count(marker)
-    mse[:] = mse.replace(marker, digest.encode())
+    marker, stamp = BUILD_HASH.encode(), digest.encode()
+    if len(stamp) != len(marker):
+        raise SystemExit("the CFW Info placeholder must be as long as the stamp")
+    count, at = 0, mse.find(marker)
+    while at >= 0:  # in place: no 90 MB copy
+        mse[at : at + len(marker)] = stamp
+        count += 1
+        at = mse.find(marker, at + len(marker))
     return digest, count

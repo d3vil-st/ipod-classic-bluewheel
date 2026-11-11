@@ -301,10 +301,11 @@ def sync_clock(storage):
     return True
 
 
-# After it enumerates in disk mode the iPod needs 10-20 s before it takes the
-# updater commands; commands sent earlier fail and appear to reset it. So
-# nothing is sent until it has been on the bus this long.
-SETTLE_SECONDS = 20
+# After it enumerates in disk mode the iPod needs a moment before it takes
+# the updater commands; commands sent too early fail and appear to reset it.
+# So nothing is sent until it has been on the bus this long. 20 s was the
+# first estimate; wheelhouse flashed fine after 5 s (2026-11-09).
+SETTLE_SECONDS = 5
 
 
 def enumerated_seconds_ago(device):

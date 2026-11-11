@@ -21,7 +21,7 @@ struct bt_state bt;
 struct bt_debug dbg = { .step = "idle", .last_devstat = -1, .last_profile = -1, .last_i2scfg = -1,
         .last_autoconn = -1 };
 
-struct bt_volume vol = { .resend = 1, .sent = -1, .headset = -1, .pending = -1 };
+struct bt_volume vol = { .sent = -1, .headset = -1, .pending = -1, .wired = -1 };
 
 /* Headset buttons (AVRCP target): the module reports +CTPLAY, +CTPAUSE,
  * +CTFWD, +CTBACK (seen on the device) and +CTSTOP (BT1035 guide). They are
@@ -368,12 +368,47 @@ void copy_tail(char *dst, unsigned cap, const char *p, char sep, int to_last)
  * doesn't press it. */
 static volatile uint8_t resume_on_reconnect; /* paused on a drop; press play on link back */
 
-/* Every key the worker injects (Bluetooth > Log "# key"). */
+/* Every key the worker injects (Bluetooth > Log "# key"). Where the audio
+ * handlers are bound they run on the UI task instead (audio_key), so the
+ * screen stays dark as with Mikey's clicks; the key press is the fallback. */
 static void press_key(uint32_t key)
 {
     log_event("key", key, LOG_NONE);
+#if defined(OSOS_HANDLE_AUDIO_NEXT) && defined(OSOS_PLAYER_INSTANCE)
+    if (post_key(key))
+        return;
+#endif
     osos_input_press(key);
 }
+
+#if defined(OSOS_HANDLE_AUDIO_NEXT) && defined(OSOS_PLAYER_INSTANCE)
+/* UI task: what audio.<key> would do, without the key event. Play, pause
+ * and play/pause call HandleAudioPlayPause only for loaded audio (it opens
+ * Now Playing through the controller otherwise); a stopped queue or video
+ * gets the key press, which lights the screen as it always did. */
+void audio_key(uint32_t key)
+{
+    if (key == 0x1a || key == 0x1b) { /* audio.next / audio.prev */
+        OSOS_CALL(key == 0x1a ? OSOS_HANDLE_AUDIO_NEXT : OSOS_HANDLE_AUDIO_PREVIOUS,
+                  void (*)(void))();
+        log_event("key run", key, LOG_NONE);
+        return;
+    }
+    void *player = osos_player_peek();
+    uint32_t state = player ? osos_player_state(player) : 0;
+    int audio = state && ((uint32_t (*)(void *))osos_method(player, OSOS_PLAYER_VT_MEDIA_KIND))(
+                             player) == 0;
+    if (audio && (key == 0x17 || key == 0x24 || key == 0x25)) {
+        /* playpause toggles; play only from paused, pause only from playing */
+        if (key == 0x17 || (key == 0x24 && state == 2) || (key == 0x25 && state == 1))
+            OSOS_CALL(OSOS_HANDLE_AUDIO_PLAYPAUSE, void (*)(void *))(0);
+        log_event("key run", key, state);
+        return;
+    }
+    log_event("key press", key, state);
+    osos_input_press(key);
+}
+#endif
 
 static void pause_if_linked(int arm_resume)
 {
@@ -426,6 +461,8 @@ static void connect_progress(void)
     }
 }
 
+static void volume_link_check(void);
+
 static void handle_a2dp_stat(const char *rest)
 {
     int code;
@@ -447,11 +484,13 @@ static void handle_a2dp_stat(const char *rest)
         bt.user_drop = 0;
         resume_if_armed();
     }
-    /* A new link: AVRCP comes up after it (+AVRCPSTAT=3), the volume waits
-     * for that (volume_forward). The module's own paging is over. */
+    /* A new link: AVRCP comes up after it (+AVRCPSTAT=3). The iPod's level
+     * is kept now, before a +SPKVOL of this link moves it. The module's own
+     * paging is over. */
     if (code >= A2DP_CONNECTED && before < A2DP_CONNECTED) {
         bt.avrcp = 0;
         vol.refused = 0;
+        volume_link_check();
         bt.module_page_ms = 0;
     } else if (code == A2DP_CONNECTING && !bt.connect_sent && !bt.module_page_ms) {
         bt.module_page_ms = clock_ms(); /* not ours: the module reconnecting */
@@ -473,7 +512,6 @@ static void handle_a2dp_stat(const char *rest)
     switch (code) {
     case A2DP_STANDBY:
         bt.routed = 0;
-        vol.resend = 1; /* the next link starts from the iPod's level */
         bt.link_mac[0] = 0;
         bt.info_asked = 0;
         set_status("Not connected");
@@ -509,15 +547,16 @@ static void handle_a2dp_stat(const char *rest)
 }
 
 /* +AVRCPSTAT=<n>: 3 and up, AVRCP is connected and absolute volume works:
- * send the iPod's level now (a refused one too). */
+ * a level refused before that goes out now. */
 static void handle_avrcp_stat(const char *rest)
 {
     int code;
     if (!parse_decimal(&rest, &code) || code < 0 || code > 9)
         return;
     if (code >= 3 && bt.avrcp < 3) {
-        vol.resend = 1;
+        vol.resend = vol.refused;
         vol.refused = 0;
+        vol.link_ms = clock_ms(); /* the headset's level is due from here */
     }
     bt.avrcp = (uint8_t)code;
 }
@@ -572,7 +611,39 @@ static void handle_remote_key(const char *rest)
  * change back, not a headset button. */
 enum { SPKVOL_ECHO_MS = 500, VOLUME_PENDING_MS = 1000 };
 
-/* +SPKVOL=<a2dp>,<hfp>: the headset's volume buttons. A speaker's presses
+/* The iPod's level follows the link. Up: the level so far (wired headphones)
+ * is kept, and the headset keeps its own (adopt): its +SPKVOL moves the iPod.
+ * Down: the kept level is set again, on the UI task. Called where the link
+ * comes up and on every pass of the worker loop, which sees every way a
+ * link ends (drop, Power off, holds, a missing module). */
+static void volume_link_check(void)
+{
+    uint8_t linked = bt.a2dp >= A2DP_CONNECTED;
+    if (linked == vol.linked)
+        return;
+    vol.linked = linked;
+    void *volume = osos_volume_peek();
+    if (linked) {
+        vol.wired = volume ? (int32_t)osos_volume_level(volume) : -1;
+        vol.adopt = 1;
+        vol.resend = 0;
+        vol.reported = 0;
+        vol.asked = 0;
+        vol.headset = -1;
+        vol.link_ms = clock_ms();
+        log_event("vol wired", (uint32_t)vol.wired, LOG_NONE);
+        return;
+    }
+    vol.pending = -1;
+    if (vol.wired >= 0 && volume && osos_volume_level(volume) != (uint32_t)vol.wired) {
+        log_event("vol restore", (uint32_t)vol.wired, LOG_NONE);
+        post_volume((uint32_t)vol.wired);
+    }
+    vol.wired = -1;
+}
+
+/* +SPKVOL=<a2dp>,<hfp>: the headset's level, at the start of a link and on
+ * its volume buttons. A speaker's presses
  * report its A2DP level in AT+SPKVOL's range 0..15 (device, 2026-11-01);
  * the HFP field doesn't move. The iPod follows: the level goes to the UI
  * task (Volume_Set fires the volume bar's listeners on the caller), unless
@@ -584,8 +655,10 @@ static void handle_spkvol(const char *rest)
     if (!parse_decimal(&rest, &level) || level < 0 || level > SPKVOL_MAX)
         return;
     vol.headset = (int8_t)level;
-    if (bt.a2dp < A2DP_CONNECTED || clock_ms() - vol.absvol_ms < SPKVOL_ECHO_MS)
+    if (bt.a2dp < A2DP_CONNECTED ||
+        (vol.absvol_sent && clock_ms() - vol.absvol_ms < SPKVOL_ECHO_MS))
         return;
+    vol.reported = 1;
     void *volume = osos_volume_peek();
     uint32_t max = volume ? osos_volume_max(volume) : 0;
     if (!max)
@@ -1748,7 +1821,6 @@ static void finish_power_on(void)
     step("A2DPINFO", 0);
     info_sequence();
     bt.autoconn_needed = bt.autoconn; /* the task loop reconnects if no link */
-    vol.resend = 1;
     bt.module_page_ms = 0;       /* the module's reconnect starts afresh */
     bt.module_page_stopped = 0;
     set_power(POWER_ON);
@@ -2211,10 +2283,29 @@ static void source_sequence(void)
     finish_power_on();
 }
 
+/* The headset hasn't told its level SPKVOL_ASK_MS into the link: ask once.
+ * The answer is a +SPKVOL line (handle_spkvol). */
+static void volume_ask(void)
+{
+    if (vol.reported || vol.asked || (bt.avrcp && bt.avrcp < 3) ||
+        clock_ms() - vol.link_ms < SPKVOL_ASK_MS)
+        return;
+    vol.asked = 1;
+    if (power_mode() == 3) /* light sleep: module traffic would wake the iPod */
+        return;
+    step("SPKVOL", 0);
+    line_reset();
+    if (at_send("+SPKVOL"))
+        wait_response(RESPONSE_MS);
+    step("ready", 0);
+}
+
 /* Every pass of the worker loop while a link is up: read the iPod volume
- * (getters only, safe here) and send AT+ABSVOL=<0..127> on change. */
+ * (getters only, safe here) and send AT+ABSVOL=<0..127> on change. A new
+ * link sends nothing: the level the iPod has then counts as sent. */
 static void volume_forward(void)
 {
+    volume_ask();
     /* The headset's level is on its way to the iPod (UI task); a message
      * that never arrives must not stop the forwarding for good. */
     if (vol.pending >= 0 && clock_ms() - vol.pending_ms < VOLUME_PENDING_MS)
@@ -2239,6 +2330,11 @@ static void volume_forward(void)
     vol.level = (uint16_t)level;
     vol.max = (uint16_t)max;
     int value = (int)((level * ABSVOL_MAX + max / 2) / max);
+    if (vol.adopt) {
+        vol.adopt = 0;
+        vol.sent = (int16_t)value;
+        return;
+    }
     if (value == vol.sent && !vol.resend && !vol.refused)
         return;
     vol.resend = 0;
@@ -2257,6 +2353,7 @@ static void volume_forward(void)
 
     step("ABSVOL", 0);
     line_reset();
+    vol.absvol_sent = 1;
     vol.absvol_ms = clock_ms();
     enum response result = at_send(command) ? wait_response(RESPONSE_MS) : RESP_TIMEOUT;
     vol.refused = (uint8_t)(result == RESP_ERROR);
@@ -2366,6 +2463,7 @@ void cfw_bt_task(int argc, char **argv)
             if (bt.a2dp >= A2DP_CONNECTED)
                 volume_forward();
         }
+        volume_link_check();
         idle();
     }
 }

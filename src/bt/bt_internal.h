@@ -78,6 +78,7 @@ enum {
      * Log, 2026-11-03, 100 s until the device was forgotten). Stopped
      * (AT+A2DPDISC) this long after it began, or when Search opens. */
     MODULE_PAGE_LIMIT_MS = 60000,
+    SPKVOL_ASK_MS = 3000,    /* no +SPKVOL this long into a link: AT+SPKVOL (read) */
     ABSVOL_RETRY_MS = 2000,  /* AT+ABSVOL refused (no AVRCP yet): try again after */
     SEARCH_PAUSE_MS = 10000, /* Search open: the next scan this long after the last */
     SEARCH_OPEN_MAX_MS = 600000, /* no repeats this long after Search opened (Menu unseen) */
@@ -265,18 +266,28 @@ extern struct bt_debug dbg;
 /* iPod volume -> headphones. The I2S PCM is pre-volume, so without this
  * the headphones get full scale. AT+ABSVOL=<0..127> sets the AVRCP absolute
  * volume; it is not in the Feasycom docs and was found on the device by
- * trying candidates. */
+ * trying candidates.
+ * A link starts from the headset's level, not the iPod's: the iPod's level
+ * from before the link (wired headphones) is kept in RAM and set again when
+ * the link ends (volume_link_check). Nothing is stored on the iPod. */
 enum { ABSVOL_MAX = 127 };
 /* +SPKVOL: the headset's level in AT+SPKVOL's A2DP range. */
 enum { SPKVOL_MAX = 15 };
 
 struct bt_volume {
-    volatile uint8_t resend;      /* new link: send even if the value is unchanged */
+    volatile uint8_t resend;      /* AVRCP came up after a refusal: send again */
+    volatile uint8_t linked;      /* a link is up, as volume_link_check last saw it */
+    volatile uint8_t adopt;       /* new link: the headset keeps its own level */
+    volatile uint8_t reported;    /* +SPKVOL seen on this link */
+    volatile uint8_t asked;       /* AT+SPKVOL (read) sent on this link */
+    volatile int32_t wired;       /* iPod level before the link, -1 none (RAM only) */
+    volatile uint32_t link_ms;    /* clock_ms of the link, or of AVRCP coming up */
     volatile uint16_t level, max; /* iPod volume last seen */
     volatile int16_t sent;        /* last value sent, -1 none */
     volatile int8_t headset;      /* last +SPKVOL A2DP level (0..SPKVOL_MAX), -1 none */
     volatile int32_t pending;     /* level posted to the UI task, -1 none */
     volatile uint32_t pending_ms; /* clock_ms when it was posted */
+    volatile uint8_t absvol_sent; /* an AT+ABSVOL went out since boot */
     volatile uint32_t absvol_ms; /* clock_ms when AT+ABSVOL last went out */
     volatile uint8_t refused;     /* last AT+ABSVOL got ERR: resend (ABSVOL_RETRY_MS) */
 };
@@ -384,6 +395,8 @@ int panel_shown(void);
 uint32_t label_string(uint32_t source);
 void render(void);
 int post_volume(uint32_t level);
+int post_key(uint32_t key); /* bt_menu.c: audio_key on the UI task; 1 when queued */
+void audio_key(uint32_t key);
 #ifdef CFW_BT_COMPANION
 /* Companion Now Playing (bt.c "M?"; firmware with OSOS_PLAYER_INSTANCE): the BT task asks with post_metadata(),
  * the UI task fills the strings (database reads) and sets `ready`. UTF-8,

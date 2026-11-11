@@ -480,12 +480,36 @@ def map_defines(layout):
             for name, value in layout.items()]
 
 
+INPUT_HASHES = ROOT / ".work" / "input-hashes.json"
+
+
+def input_sha256(path, data):
+    """sha256 of an input file, remembered by path, size and mtime: every set
+    of a release reads the same ~100 MB of stock inputs, hashing them once."""
+    stat = path.stat()
+    key = f"{path.resolve()}:{stat.st_size}:{stat.st_mtime_ns}"
+    try:
+        known = json.loads(INPUT_HASHES.read_text())
+    except (OSError, ValueError):
+        known = {}
+    if key not in known:
+        known[key] = hashlib.sha256(data).hexdigest()
+        try:
+            INPUT_HASHES.parent.mkdir(parents=True, exist_ok=True)
+            tmp = INPUT_HASHES.with_name(f"{INPUT_HASHES.name}.{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(known, indent=0, sort_keys=True))
+            os.replace(tmp, INPUT_HASHES)
+        except OSError:
+            pass
+    return known[key]
+
+
 def find_input(directories, pin, what):
     for directory in directories:
         for path in sorted(Path(directory).expanduser().iterdir()):
             if path.is_file() and path.stat().st_size == pin["bytes"]:
                 data = path.read_bytes()
-                if hashlib.sha256(data).hexdigest() == pin["sha256"]:
+                if input_sha256(path, data) == pin["sha256"]:
                     return data
     raise SystemExit(f"{what} ({pin['bytes']} B, sha256 {pin['sha256'][:16]}…) not found "
                      f"in --inputs; see prepare.py")

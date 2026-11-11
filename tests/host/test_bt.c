@@ -94,6 +94,8 @@ static void nearby(const char *mac, const char *name)
     add_device(fake_module.nearby, &fake_module.nearby_count, mac, name);
 }
 
+static int spkvol_asked(void) { return fake_sent("AT+SPKVOL") > 0; }
+
 static void power_on(void)
 {
     ui("CFW_BT_Open");
@@ -1001,7 +1003,7 @@ static void test_headset_volume_moves_ipod(void)
     fake_volume_attach(128, 256);
     paired("112233445566", "Headphones");
     connect_first();
-    fake_run(100); /* past the echo window of the link's first AT+ABSVOL */
+    fake_run(100);
     int absvol = fake_module.absvol;
     fake_module_say("+SPKVOL=10,14");
     fake_run(20);
@@ -1678,15 +1680,97 @@ static void test_user_disconnect_does_not_resume(void)
 static void test_volume_waits_for_avrcp(void)
 {
     paired("112233445566", "Headphones");
-    fake_volume_attach(30, 60);
+    fake_volume_attach(20, 60);
     fake_module.absvol_refuse = 1;
     connect_first();
+    fake_run(20);
+    fake_volume_turn(30);
     fake_run(20);
     REQUIRE(fake_sent_prefix("AT+ABSVOL=") == 1);
     fake_module_say("+AVRCPSTAT=3");
     fake_run(50);
     CHECK(fake_sent_prefix("AT+ABSVOL=") == 2);
     CHECK(fake_module.absvol == 64); /* 30/60 of 127 */
+}
+
+/* --- the volume follows the link ------------------------------------------ */
+
+/* A new link doesn't push the iPod's level: the headset keeps its own. */
+static void test_link_keeps_headset_volume(void)
+{
+    paired("112233445566", "Headphones");
+    fake_volume_attach(128, 256);
+    connect_first();
+    fake_module_say("+AVRCPSTAT=3");
+    fake_run(200);
+    CHECK(fake_sent_prefix("AT+ABSVOL=") == 0);
+    CHECK(fake_volume_sets() == 0);
+    fake_volume_turn(200); /* the wheel drives the headset from there */
+    fake_run(50);
+    CHECK(fake_module.absvol == 99);
+}
+
+/* The headset's level at the link moves the iPod; the level from before the
+ * link (wired headphones) comes back when the link ends, and isn't sent. */
+static void test_wired_volume_returns_after_link(void)
+{
+    paired("112233445566", "Headphones");
+    fake_volume_attach(64, 256);
+    connect_first();
+    fake_module_say("+AVRCPSTAT=3");
+    fake_module_say("+SPKVOL=12,14");
+    fake_run(50);
+    CHECK(fake_volume_level() == 205); /* 12 * 256 / 15, rounded */
+    fake_volume_turn(230);
+    fake_run(50);
+    CHECK(fake_module.absvol == 114);
+    int sent = fake_sent_prefix("AT+ABSVOL=");
+
+    fake_module_say("+A2DPSTAT=1");
+    fake_run(50);
+    CHECK(fake_volume_level() == 64);
+    CHECK(fake_volume_sets_off_ui() == 0);
+    CHECK(fake_sent_prefix("AT+ABSVOL=") == sent);
+
+    /* The next link takes the headset's level again, and keeps 64 again. */
+    fake_module_say("+A2DPSTAT=3");
+    fake_module_say("+SPKVOL=3,14");
+    fake_run(50);
+    CHECK(fake_volume_level() == 51);
+    ui("CFW_BT_Power_Toggle"); /* Bluetooth off ends the link too */
+    fake_run(200);
+    CHECK(fake_volume_level() == 64);
+}
+
+/* No +SPKVOL at the link: the worker asks once, and the answer moves the iPod. */
+static void test_headset_volume_asked_when_silent(void)
+{
+    paired("112233445566", "Headphones");
+    fake_volume_attach(64, 256);
+    fake_module.spkvol_read = 1;
+    fake_module.spkvol = 9;
+    connect_first();
+    fake_module_say("+AVRCPSTAT=3");
+    REQUIRE(fake_run_until(spkvol_asked, LONG) >= 0);
+    fake_run(50);
+    CHECK(fake_volume_level() == 154); /* 9 * 256 / 15, rounded */
+    fake_run(1000);
+    CHECK(fake_sent("AT+SPKVOL") == 1);
+    CHECK(fake_sent_prefix("AT+ABSVOL=") == 0);
+}
+
+/* A headset that told its level isn't asked. */
+static void test_headset_volume_not_asked_when_told(void)
+{
+    paired("112233445566", "Headphones");
+    fake_volume_attach(64, 256);
+    fake_module.spkvol_read = 1;
+    connect_first();
+    fake_module_say("+AVRCPSTAT=3");
+    fake_module_say("+SPKVOL=12,14");
+    fake_run(1000);
+    CHECK(fake_sent("AT+SPKVOL") == 0);
+    CHECK(fake_volume_level() == 205);
 }
 
 /* The module's own reconnect (AUTOCONN) pages for ever: stopped with
@@ -2180,6 +2264,10 @@ static const struct { const char *name; void (*run)(void); } tests[] = {
     T(search_repeats_while_open),
     T(user_disconnect_does_not_resume),
     T(volume_waits_for_avrcp),
+    T(link_keeps_headset_volume),
+    T(wired_volume_returns_after_link),
+    T(headset_volume_asked_when_silent),
+    T(headset_volume_not_asked_when_told),
     T(module_reconnect_stopped),
     T(module_reconnect_stopped_for_search),
     T(reopening_devices_drops_search_results),

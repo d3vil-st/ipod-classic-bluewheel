@@ -152,6 +152,16 @@
  * the audio.* Silver bindings are the same as 2.0.4. */
 #define OSOS_INPUT_KEY_EVENT          0x08170e94u
 
+/* The audio.* key handlers (2.0.4 bindings.h), called on the UI task so no
+ * key event wakes the backlight. 1.1.2 has them as TSilverGlobalCntlr
+ * virtuals (vtable 0x088d8854: +0x1c4 play/pause, +0x1c8 next,
+ * +0x1d0 previous; HandleAction 0x0819f614); same bodies as 2.0.4,
+ * media kind at P vt+0x1a8 (2.0.4 +0x1c0). Found 2026-11-11, untested. */
+#define OSOS_HANDLE_AUDIO_NEXT        0x081a0b5cu
+#define OSOS_HANDLE_AUDIO_PREVIOUS    0x081a1310u
+#define OSOS_HANDLE_AUDIO_PLAYPAUSE   0x081a14b0u
+#define OSOS_PLAYER_VT_MEDIA_KIND     0x1a8
+
 /* --- Resampler lock (src/features/resampler_lock.c) ---------------------------- */
 /* Whole-function matches: Audio_SetResamplerRateRatio (0x54),
  * Audio_UpdateConverterEnabled (0x38), the CS42L55 rate programmer

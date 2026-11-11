@@ -54,6 +54,8 @@ struct fake_module {
     int absvol;          /* last AT+ABSVOL= value */
     int absvol_echo;     /* answer AT+ABSVOL with +SPKVOL first */
     int absvol_refuse;   /* answer this many AT+ABSVOL with ERR003 (AVRCP not up) */
+    int spkvol_read;     /* AT+SPKVOL (read): +SPKVOL=<spkvol>,14 and OK; else ERR001 */
+    int spkvol;
     char link_mac[13];
     struct fake_device paired[FAKE_MAX_DEVICES];
     int paired_count;

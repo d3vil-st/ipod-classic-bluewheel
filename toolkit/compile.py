@@ -1,10 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Cross-compile and link freestanding ARM blobs (the payload and CFW_EXTRA)."""
 
+import hashlib
+import os
 import shlex
 import shutil
 import struct
 import subprocess
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,9 +15,58 @@ from pathlib import Path
 CFLAGS = [
     "-mthumb-interwork", "-Os", "-ffreestanding", "-fno-builtin",
     "-fno-common", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
-    "-Wall", "-Wextra", "-Werror",
+    "-Wall", "-Wextra", "-Werror", "-pipe",
 ]
 CLASSIC_CPU = "arm926ej-s"  # S5L8702; the iPod Video's PP502x is an arm7tdmi (firmware.json)
+
+# Object cache: an object is reused when the compiler, the code-generation
+# flags and the preprocessed source (gcc -E -P: every header, every -D as
+# used) are the same, as for most objects across sets, release steps and the
+# payload's relink. -P drops the line markers, so the per-set include paths
+# don't miss; nothing here is built with -g, and an object holds only its
+# source's basename (part of the key). BLUEWHEEL_OBJCACHE=0 turns it off, or
+# names another directory.
+CACHE = os.environ.get("BLUEWHEEL_OBJCACHE",
+                       str(Path(__file__).resolve().parent.parent / ".work" / "objcache"))
+_compilers = {}
+
+
+def _compiler_id(gcc):
+    if gcc not in _compilers:
+        _compilers[gcc] = run([gcc, "--version"]) + run([gcc, "-dumpmachine"])
+    return _compilers[gcc]
+
+
+def compile_cached(command):
+    """Run one `gcc ... -c source -o obj` through the object cache."""
+    if CACHE == "0":
+        return run(command)
+    out = command.index("-o")
+    obj, source = Path(command[out + 1]), Path(command[out - 1])
+    flags = command[1:out - 2]  # between gcc and "-c source"
+    pre = subprocess.run([str(c) for c in [command[0], *flags, "-E", "-P", source]],
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if pre.returncode:
+        return run(command)  # let the real compile report it
+    key = hashlib.sha256()
+    for part in (_compiler_id(str(command[0])), source.name,
+                 *(str(f) for f in flags if not str(f).startswith(("-I", "-D")))):
+        key.update(part.encode() + b"\0")
+    key.update(pre.stdout)
+    entry = Path(CACHE) / key.hexdigest()[:2] / (key.hexdigest() + ".o")
+    if entry.is_file():
+        shutil.copyfile(entry, obj)
+        return ""
+    result = run(command)
+    try:
+        entry.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=entry.parent, suffix=".tmp")
+        with os.fdopen(fd, "wb") as f:
+            f.write(obj.read_bytes())
+        os.replace(tmp, entry)  # concurrent builds may race; either copy is the same
+    except OSError:
+        pass  # a full disk only costs the cache
+    return result
 
 
 def run(command, cwd=None, stdin=None):
@@ -66,7 +118,7 @@ def build(prefix, sources, linker_script, defines, includes, work, name, high=()
                            *(c_only if source.suffix == ".c" else ()), "-c", source, "-o", target]
     work.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor() as compilers:
-        for _ in compilers.map(run, objects.values()):
+        for _ in compilers.map(compile_cached, objects.values()):
             pass
     for target in (work / f"{Path(source).name}.o" for source in high):
         if ".cfw.hook" in run([prefix + "objdump", "-h", target]):

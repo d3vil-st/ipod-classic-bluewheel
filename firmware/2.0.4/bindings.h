@@ -250,6 +250,23 @@
  * for the UI task, which runs the bound Silver action, e.g. audio.next.up. */
 #define OSOS_INPUT_KEY_EVENT          0x08191c74u
 
+/* What the audio.* keys run (TSilverGlobalCntlr_HandleAction 0x081c3098),
+ * called straight on the UI task so no key event is made: every key release
+ * goes through PowerCtx_KeyPreHandler 0x0819a848, which posts user activity
+ * (event 0x16, PowerCtx_OnUserActivity 0x0819bb8c: backlight on). Mikey's
+ * double / triple clicks skip that, so the inline remote leaves the screen
+ * dark (2026-11-11).
+ *   HandleAudioNext / HandleAudioPrevious (void): end a scrub, else
+ *     Next / Previous(P, 3); nothing for video (media kind != 0).
+ *   HandleAudioPlayPause(controller): audio and not stopped toggles
+ *     (P vt+0xf0) without touching the controller; stopped or video opens
+ *     Now Playing through it, so call it only for loaded audio.
+ * OSOS_PLAYER_VT_MEDIA_KIND: P vt slot of the media kind (0 audio). */
+#define OSOS_HANDLE_AUDIO_NEXT        0x081c4694u
+#define OSOS_HANDLE_AUDIO_PREVIOUS    0x081c4e0cu
+#define OSOS_HANDLE_AUDIO_PLAYPAUSE   0x081c4fc4u
+#define OSOS_PLAYER_VT_MEDIA_KIND     0x1c0
+
 /* Audio sources. AudioSource_Create(owner, path,
  * &out) picks a source class by file extension (0x080870ac) and returns 1
  * for an extension it doesn't know; sources open files through the buffered

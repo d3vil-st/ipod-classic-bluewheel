@@ -51,6 +51,27 @@ static int volume_handler(uint32_t *message, void *arg)
     return 1;
 }
 
+#if defined(OSOS_HANDLE_AUDIO_NEXT) && defined(OSOS_PLAYER_INSTANCE)
+/* Headset and companion play / pause / next / prev (bt.c press_key):
+ * the audio handlers on the UI task, no key event. msg[1] = the audio key. */
+#define CFW_MESSAGE_KEY 0x4346574bu /* 'CFWK' */
+
+static int key_handler(uint32_t *message, void *arg)
+{
+    (void)arg;
+    audio_key(message[1]);
+    return 1;
+}
+
+int post_key(uint32_t key)
+{
+    if (!ui_port)
+        return 0;
+    uint32_t message[7] = {CFW_MESSAGE_KEY, key, 0, 0, 0, 0, 0};
+    return osos_message_post(ui_port, ui_port, message);
+}
+#endif
+
 /* BT task: 1 when queued on the UI task. */
 int post_volume(uint32_t level)
 {
@@ -190,6 +211,9 @@ static void link_ui_task(void)
         return;
     osos_message_add_handler(CFW_MESSAGE_REFRESH, refresh_handler, 0);
     osos_message_add_handler(CFW_MESSAGE_VOLUME, volume_handler, 0);
+#if defined(OSOS_HANDLE_AUDIO_NEXT) && defined(OSOS_PLAYER_INSTANCE)
+    osos_message_add_handler(CFW_MESSAGE_KEY, key_handler, 0);
+#endif
 #if defined(CFW_BT_COMPANION) && defined(OSOS_PLAYER_INSTANCE)
     osos_message_add_handler(CFW_MESSAGE_METADATA, metadata_handler, 0);
     osos_message_add_handler(CFW_MESSAGE_SEEK, seek_handler, 0);

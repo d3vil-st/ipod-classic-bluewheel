@@ -86,6 +86,9 @@ def main():
     parser.add_argument("version", help="the new release, vMAJOR.MINOR.PATCH (e.g. v0.2.0)")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 2,
                         help="builds at a time")
+    parser.add_argument("--skip-tests", action="store_true",
+                        help="leave out step 4, the whole test suite (the goldens are still "
+                             "recorded and checked)")
     args = parser.parse_args()
     version = args.version
     branch, newest = preflight(version)
@@ -104,7 +107,10 @@ def main():
     step("every set without the firmware, as CI on the tag",
          [python, "build.py", "--verify-goldens", "--without-firmware", "--revision", version,
           *jobs])
-    step("the test suite", [python, "-m", "unittest", "discover", "-s", "tests"])
+    if args.skip_tests:
+        print("== the test suite: skipped (--skip-tests)")
+    else:
+        step("the test suite", [python, "-m", "unittest", "discover", "-s", "tests"])
     git("add", "--", *GOLDEN_FILES)
     changed = git("diff", "--cached", "--name-only").split()
     git("commit", "-q", "-m", f"release {version}", "-m",

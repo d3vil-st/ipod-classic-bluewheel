@@ -764,6 +764,9 @@ static void module_command(const char *line)
         if (m->absvol_echo) /* the level as +SPKVOL reports it */
             replyf("+SPKVOL=%d,14", 0, 0, m->absvol * 15 / 127);
         reply("OK");
+    } else if (IS("+SPKVOL") && m->spkvol_read) {
+        replyf("+SPKVOL=%d,14", 0, 0, m->spkvol);
+        reply("OK");
     } else if (IS("+BAUD=115200")) {
         reply("OK");
         m->baud = CFW_BT_BAUD_115200;
