@@ -417,9 +417,12 @@ static void pause_if_linked(int arm_resume)
         /* Resume only what the drop interrupted: armed while paused, the
          * reconnect after a module restart (Enable BLE, Audio Source) started
          * playback (device, 2026-11-04). The worker can read the byte; nobody
-         * else pauses on a drop, so it still says playing here. */
+         * else pauses on a drop, so it still says playing here. No player
+         * yet (nothing played since boot) is nothing to resume: armed, the
+         * reconnect's audio.play started a random track (device,
+         * 2026-11-12). */
         void *player = osos_player_peek();
-        if (player && osos_player_state(player) != 1)
+        if (!player || osos_player_state(player) != 1)
             arm_resume = 0;
 #endif
         press_key(0x25); /* audio.pause */
@@ -428,10 +431,19 @@ static void pause_if_linked(int arm_resume)
     }
 }
 
+/* audio.play on a stopped queue starts playback from the library, so the
+ * reconnect presses it only while something is loaded (not stopped). */
 static void resume_if_armed(void)
 {
     if (resume_on_reconnect) {
         resume_on_reconnect = 0;
+#ifdef OSOS_PLAYER_INSTANCE
+        void *player = osos_player_peek();
+        if (!player || osos_player_state(player) == 0) {
+            log_event("resume skipped", player ? 0 : 1, LOG_NONE);
+            return;
+        }
+#endif
         press_key(0x24); /* audio.play */
     }
 }

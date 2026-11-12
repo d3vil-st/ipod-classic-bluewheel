@@ -300,13 +300,34 @@ def _remove(mse, root, count_total, short, fat, end):
 def stamp_hash(mse):
     """Write the bundle's own sha256 prefix over the CFW Info placeholder.
     The value is the hash before stamping, so it names this build."""
-    digest = hashlib.sha256(mse).hexdigest()[:16]
-    marker, stamp = BUILD_HASH.encode(), digest.encode()
-    if len(stamp) != len(marker):
+    digest, count, _ = stamp(mse)
+    return digest, count
+
+
+def stamp(mse):
+    """stamp_hash, and the sha256 of the stamped bundle: (digest, count,
+    sha256 hex). The hash state up to the first placeholder serves both
+    hashes, so only the bytes from there on are hashed twice."""
+    marker = BUILD_HASH.encode()
+    first = mse.find(marker)
+    view = memoryview(mse)
+    head = hashlib.sha256(view[: max(first, 0)] if first >= 0 else b"")
+    before = head.copy()
+    before.update(view[max(first, 0):] if first >= 0 else view)
+    full = before.hexdigest()
+    digest = full[:16]
+    view.release()
+    stamp_bytes = digest.encode()
+    if len(stamp_bytes) != len(marker):
         raise SystemExit("the CFW Info placeholder must be as long as the stamp")
-    count, at = 0, mse.find(marker)
+    count, at = 0, first
     while at >= 0:  # in place: no 90 MB copy
-        mse[at : at + len(marker)] = stamp
+        mse[at : at + len(marker)] = stamp_bytes
         count += 1
         at = mse.find(marker, at + len(marker))
-    return digest, count
+    if not count:
+        return digest, 0, full
+    view = memoryview(mse)
+    head.update(view[first:])
+    view.release()
+    return digest, count, head.hexdigest()

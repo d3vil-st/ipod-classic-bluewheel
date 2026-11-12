@@ -40,6 +40,18 @@
 #define OSOS_SETTINGS_PROPERTY             0x081bb8e0u /* SettingsModel_GetProperty */
 #define OSOS_SETTINGS_ACTION               0x081f2d70u /* Settings_HandleAction */
 #define OSOS_PREFERENCES_LOAD              0x080833f0u /* Preferences_LoadFile */
+/* The Preferences record: the hook's r0,
+ * ctl+4 (Preferences_MigrateVersion runtime 0x08040e58), 0xb88 bytes; offsets
+ * from its start = file offsets. Version 0x3c at +0. CFW_BYTE is ctl+0xb8b,
+ * the record's last byte, after the u8 fields at ctl+0xb88..0xb8a: no 1.1.2
+ * instruction reaches it (immediate scan, 2026-11-12), the same byte as
+ * 2.0.4's. DIRTY is ctl+0xb8c, right after the record: Preferences_MarkDirty
+ * (runtime 0x0803c2d0) sets it, Preferences_Save (0x0804c02c) writes the file
+ * only while it is set, from System_SaveStateForSuspend (0x0804c1a4; disk-mode
+ * entry among its callers). Found in the disassembly, not run on a device. */
+#define OSOS_PREFS_VERSION                 0x3c
+#define OSOS_PREFS_CFW_BYTE                0xb87
+#define OSOS_PREFS_DIRTY                   0xb88
 
 /* Files */
 #define OSOS_FILE_OPEN  0x080379b4u /* File_OpenLegacyPath */

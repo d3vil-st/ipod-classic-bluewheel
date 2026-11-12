@@ -144,8 +144,18 @@ def bmap_bgra(width, height, rgba):
     return header + bytes(data)
 
 
+_fitted = {}  # (path, mtime, size) -> RGBA: every set of a build_every_set worker draws the same
+
+
 def fit(path, size):
     """RGBA of a PNG fitted into size x size (aspect kept, centred)."""
+    key = (str(path), path.stat().st_mtime_ns, size)
+    if key not in _fitted:
+        _fitted[key] = _fit(path, size)
+    return _fitted[key]
+
+
+def _fit(path, size):
     width, height, rgba = read_png(path)
     scale = size / max(width, height)
     new_width, new_height = max(1, round(width * scale)), max(1, round(height * scale))

@@ -2,6 +2,7 @@
 """Cross-compile and link freestanding ARM blobs (the payload and CFW_EXTRA)."""
 
 import hashlib
+import json
 import os
 import shlex
 import shutil
@@ -26,9 +27,20 @@ CLASSIC_CPU = "arm926ej-s"  # S5L8702; the iPod Video's PP502x is an arm7tdmi (f
 # don't miss; nothing here is built with -g, and an object holds only its
 # source's basename (part of the key). BLUEWHEEL_OBJCACHE=0 turns it off, or
 # names another directory.
-CACHE = os.environ.get("BLUEWHEEL_OBJCACHE",
-                       str(Path(__file__).resolve().parent.parent / ".work" / "objcache"))
+#
+# Direct lookups skip even the preprocessor on a hit (ccache's direct mode):
+# a manifest keyed by the compiler, every flag (-D and -I too), the source's
+# bytes and the headers in each include directory lists the files the
+# preprocessor read (gcc -MD) with their sha256 and names the object. All of
+# them unchanged: that object. A set's own work directory (.work/<fw>/<name>,
+# its generated headers) is written as "<set>" in both, so sets share
+# manifests; listing the include directories' headers in the key keeps a
+# header that would shadow a recorded one from being missed.
+ROOT = Path(__file__).resolve().parent.parent
+CACHE = os.environ.get("BLUEWHEEL_OBJCACHE", str(ROOT / ".work" / "objcache"))
+WORK = str(ROOT / ".work") + os.sep
 _compilers = {}
+_file_hashes = {}
 
 
 def _compiler_id(gcc):
@@ -37,35 +49,112 @@ def _compiler_id(gcc):
     return _compilers[gcc]
 
 
+def _set_dir(obj):
+    """.work/<fw>/<name> of the set `obj` is built for, or None."""
+    path = str(Path(obj).resolve())
+    if not path.startswith(WORK):
+        return None
+    parts = path[len(WORK):].split(os.sep)
+    return WORK + os.sep.join(parts[:2]) if len(parts) > 2 else None
+
+
+def _portable(path, set_dir):
+    path = str(path)
+    return "<set>" + path[len(set_dir):] if set_dir and path.startswith(set_dir + os.sep) else path
+
+
+def _local(path, set_dir):
+    return set_dir + path[len("<set>"):] if path.startswith("<set>") else path
+
+
+def _file_sha256(path):
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return None
+    key = (path, stat.st_size, stat.st_mtime_ns)
+    if key not in _file_hashes:
+        with open(path, "rb") as f:
+            _file_hashes[key] = hashlib.sha256(f.read()).hexdigest()
+    return _file_hashes[key]
+
+
+def _store(entry, data):
+    try:
+        entry.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=entry.parent, suffix=".tmp")
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.replace(tmp, entry)  # concurrent builds may race; either copy is the same
+    except OSError:
+        pass  # a full disk only costs the cache
+
+
+def _direct_key(gcc, flags, source, set_dir):
+    key = hashlib.sha256()
+    parts = [_compiler_id(gcc), _portable(source, set_dir), _file_sha256(str(source)) or ""]
+    for flag in flags:
+        flag = str(flag)
+        if flag.startswith("-I"):
+            directory = flag[2:]
+            headers = sorted(n for n in os.listdir(directory) if n.endswith(".h")) \
+                if os.path.isdir(directory) else []
+            parts += ["-I" + _portable(directory, set_dir), *headers]
+        else:
+            parts.append(flag)
+    for part in parts:
+        key.update(part.encode() + b"\0")
+    return key.hexdigest()
+
+
 def compile_cached(command):
     """Run one `gcc ... -c source -o obj` through the object cache."""
     if CACHE == "0":
         return run(command)
     out = command.index("-o")
-    obj, source = Path(command[out + 1]), Path(command[out - 1])
+    obj, source = Path(command[out + 1]), Path(command[out - 1]).resolve()
     flags = command[1:out - 2]  # between gcc and "-c source"
-    pre = subprocess.run([str(c) for c in [command[0], *flags, "-E", "-P", source]],
+    gcc = str(command[0])
+    set_dir = _set_dir(obj)
+    direct = Path(CACHE) / "direct" / (_direct_key(gcc, flags, source, set_dir) + ".json")
+    try:
+        manifest = json.loads(direct.read_text())
+        entry = Path(CACHE) / manifest["object"][:2] / (manifest["object"] + ".o")
+        if entry.is_file() and all(_file_sha256(_local(p, set_dir)) == h
+                                   for p, h in manifest["deps"]):
+            shutil.copyfile(entry, obj)
+            return ""
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+
+    depfile = obj.with_name(obj.name + ".d")
+    pre = subprocess.run([str(c) for c in [gcc, *flags, "-E", "-P", "-MD", "-MF", depfile,
+                                           "-MT", "x", source]],
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if pre.returncode:
         return run(command)  # let the real compile report it
     key = hashlib.sha256()
-    for part in (_compiler_id(str(command[0])), source.name,
+    for part in (_compiler_id(gcc), source.name,
                  *(str(f) for f in flags if not str(f).startswith(("-I", "-D")))):
         key.update(part.encode() + b"\0")
     key.update(pre.stdout)
-    entry = Path(CACHE) / key.hexdigest()[:2] / (key.hexdigest() + ".o")
+    name = key.hexdigest()
+    entry = Path(CACHE) / name[:2] / (name + ".o")
     if entry.is_file():
         shutil.copyfile(entry, obj)
-        return ""
-    result = run(command)
+        result = ""
+    else:
+        result = run(command)
+        _store(entry, obj.read_bytes())
     try:
-        entry.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=entry.parent, suffix=".tmp")
-        with os.fdopen(fd, "wb") as f:
-            f.write(obj.read_bytes())
-        os.replace(tmp, entry)  # concurrent builds may race; either copy is the same
-    except OSError:
-        pass  # a full disk only costs the cache
+        deps = depfile.read_text().replace("\\\n", " ").split(":", 1)[1].split()
+        listed = [str(Path(d).resolve()) for d in deps]
+        hashes = [_file_sha256(d) for d in listed]
+        if all(hashes):
+            _store(direct, json.dumps({"object": name, "deps": [
+                [_portable(d, set_dir), h] for d, h in zip(listed, hashes)]}).encode())
+    except (OSError, IndexError):
+        pass
     return result
 
 

@@ -475,6 +475,7 @@ static void test_missed_link_line_heals(void)
 
 static void test_resume_on_reconnect_after_drop(void)
 {
+    fake_player_attach(1); /* playing */
     paired("112233445566", "Headphones");
     connect_first();
     fake_module_say("+A2DPSTAT=1");
@@ -505,6 +506,34 @@ static void test_drop_while_paused_does_not_resume(void)
     fake_module_say("+A2DPSTAT=3");
     fake_run(50);
     CHECK(fake_keys(0x24) == 0); /* no audio.play */
+}
+
+/* Just booted, nothing played: no player, nothing to resume (device,
+ * 2026-11-12: connect, drop, connect started a random track). */
+static void test_drop_with_no_player_does_not_resume(void)
+{
+    paired("112233445566", "Headphones");
+    connect_first();
+    fake_module_say("+A2DPSTAT=1");
+    fake_run(50);
+    fake_module_say("+A2DPSTAT=3");
+    fake_run(50);
+    CHECK(fake_keys(0x24) == 0); /* no audio.play */
+}
+
+/* Armed while playing, but stopped by the reconnect: audio.play would start
+ * the library, so it isn't pressed. */
+static void test_resume_skipped_when_stopped(void)
+{
+    fake_player_attach(1); /* playing */
+    paired("112233445566", "Headphones");
+    connect_first();
+    fake_module_say("+A2DPSTAT=1");
+    fake_run(50);
+    fake_player_attach(0); /* stopped meanwhile */
+    fake_module_say("+A2DPSTAT=3");
+    fake_run(50);
+    CHECK(fake_keys(0x24) == 0);
 }
 
 static void test_drop_while_playing_resumes(void)
@@ -2196,6 +2225,8 @@ static const struct { const char *name; void (*run)(void); } tests[] = {
     T(resume_on_reconnect_after_drop),
     T(drop_while_paused_does_not_resume),
     T(drop_while_playing_resumes),
+    T(drop_with_no_player_does_not_resume),
+    T(resume_skipped_when_stopped),
     T(no_resume_after_user_power_off),
     T(link_drop_pauses_once),
     T(drop_to_connecting_pauses),

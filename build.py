@@ -504,12 +504,24 @@ def input_sha256(path, data):
     return known[key]
 
 
+# pin sha256 -> bytes, most recent last: a build_every_set worker reads each
+# input once. Three cover one firmware's sets (osos, MSE, lba48's donor);
+# --list-sets lists them firmware by firmware.
+_inputs_read = {}
+
+
 def find_input(directories, pin, what):
+    if pin["sha256"] in _inputs_read:
+        _inputs_read[pin["sha256"]] = _inputs_read.pop(pin["sha256"])
+        return _inputs_read[pin["sha256"]]
     for directory in directories:
         for path in sorted(Path(directory).expanduser().iterdir()):
             if path.is_file() and path.stat().st_size == pin["bytes"]:
                 data = path.read_bytes()
                 if input_sha256(path, data) == pin["sha256"]:
+                    _inputs_read[pin["sha256"]] = data
+                    while len(_inputs_read) > 3:
+                        del _inputs_read[next(iter(_inputs_read))]
                     return data
     raise SystemExit(f"{what} ({pin['bytes']} B, sha256 {pin['sha256'][:16]}…) not found "
                      f"in --inputs; see prepare.py")
@@ -853,7 +865,7 @@ def record_recipe_goldens(args, recipe_path, goldens):
     print(f"recipe:  {recipe_path}")
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("profile", nargs="?",
@@ -921,7 +933,7 @@ def main():
     parser.add_argument("--describe-stock", dest="describe_stock", action="store_true",
                         help="write firmware/<fw>/stock.json (every Classic firmware without "
                              "--fw) from the stock firmware in --inputs, then exit")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     args.debug = args.debug or args.bt_log  # the Log page
     if args.version:
         print(args.revision or git_version())
@@ -1063,7 +1075,7 @@ def main():
         for ppem in (16, 11):
             bundle.patch_rsrc_file(mse, f"Resources/Fonts/CJK{ppem}.ttf",
                                    lambda font, ppem=ppem: glyphs.patch_cjk(font, ppem))
-    digest, stamped = bundle.stamp_hash(mse)
+    digest, stamped, mse_sha256 = bundle.stamp(mse)
     target = out / f"firmware-{name}.mse"
     if not args.recipe_only:
         target.write_bytes(mse)
@@ -1087,7 +1099,7 @@ def main():
             emit_recipe(args, fw, name, out, descriptor, profile, blob, hooks, extra, lba48_op,
                         base_description,
                         goldens=dict(patched_osos_sha256=hashlib.sha256(patched.data).hexdigest(),
-                                     firmware_mse_sha256=hashlib.sha256(mse).hexdigest(),
+                                     firmware_mse_sha256=mse_sha256,
                                      bundle_stamp=digest if stamped else ""))
 
 
@@ -1127,10 +1139,36 @@ def emit_recipe(args, fw, name, out, descriptor, profile, blob, hooks, extra, lb
     record_recipe_goldens(args, recipe_path, goldens)
 
 
+def _build_one(argv):
+    """One build_every_set target, in a worker process: build.py's main with
+    `argv`, its output captured. Returns (ok, output)."""
+    import contextlib
+    import io
+    out = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = main(argv)
+    except SystemExit as e:  # parser errors and the toolkit's SystemExit("...")
+        if isinstance(e.code, str):
+            out.write(e.code + "\n")
+            code = 1
+        else:
+            code = e.code or 0
+    except Exception:  # noqa: BLE001 - reported with the target's name
+        import traceback
+        out.write(traceback.format_exc())
+        code = 1
+    return code in (0, None), out.getvalue()
+
+
 def build_every_set(args, work, mode):
     """Every --list-sets set into work/<fw>/<name>, `mode` the build.py flags
-    for each (--emit-recipe --recipe-only, or --without-firmware)."""
+    for each (--emit-recipe --recipe-only, or --without-firmware). `jobs`
+    long-lived worker processes run main() in-process, one set after
+    another: each reads the stock inputs and imports the toolkit once,
+    where a process per set did that 400 times."""
     import concurrent.futures
+    import multiprocessing
     targets = [line.split("/", 1) for line in subprocess.run(
         [sys.executable, str(ROOT / "build.py"), "--list-sets"], text=True,
         capture_output=True, check=True).stdout.split()]
@@ -1138,21 +1176,21 @@ def build_every_set(args, work, mode):
         a for i in args.inputs for a in ("--inputs", str(i))]
     passthrough += ["--revision", args.revision] if args.revision else []
 
-    def build(target):
+    def argv(target):
         fw, name = target
         parts = name.split("+")
         flags = ["--demo"] if "demo" in parts else []
         base = "+".join(p for p in parts if p != "demo")
-        run = subprocess.run([sys.executable, str(ROOT / "build.py"), base, "--fw", fw, *flags,
-                              *mode, "--out", str(work), *passthrough],
-                             text=True, capture_output=True)
-        if run.returncode:
-            raise SystemExit(f"{fw}/{name}:\n{run.stdout}{run.stderr}")
-        return f"{fw}/{name}"
+        return [base, "--fw", fw, *flags, *mode, "--out", str(work), *passthrough]
 
-    with concurrent.futures.ThreadPoolExecutor(max(1, args.jobs)) as pool:
-        for done, built in enumerate(pool.map(build, targets), 1):
-            print(f"[{done}/{len(targets)}] {built}", flush=True)
+    # fork: the workers start from this process, toolkit already imported.
+    context = multiprocessing.get_context("fork")
+    with concurrent.futures.ProcessPoolExecutor(max(1, args.jobs), mp_context=context) as pool:
+        for done, (target, (ok, output)) in enumerate(
+                zip(targets, pool.map(_build_one, map(argv, targets))), 1):
+            if not ok:
+                raise SystemExit(f"{target[0]}/{target[1]}:\n{output}")
+            print(f"[{done}/{len(targets)}] {target[0]}/{target[1]}", flush=True)
 
 
 def record_goldens(args):
