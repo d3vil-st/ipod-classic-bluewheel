@@ -33,6 +33,10 @@ uint8_t cfw_loader_ran; /* the boot got to the loader (the deck trace, lookup.c)
 #if defined(CFW_SCREENS_EXTRA)
 const struct cfw_ui_engine *cfw_extra_ui;
 #endif
+#if defined(CFW_FEATURE_FLAC)
+#include "flac_api.h"
+extern const struct cfw_flac_media_api *volatile cfw_extra_flac; /* flac_hooks.c */
+#endif
 
 const char *cfw_loader_status(void) /* CFW Info, CFW Debug */
 {
@@ -123,17 +127,20 @@ static void load_extra(void)
              * (Rockbox's commit_discard_idcache is for DMA and the COP). */
             ((void (*)(void))(CFW_EXTRA_LOAD_ADDR + header[3]))();
             status = "Started";
-#if defined(CFW_SCREENS_EXTRA)
             const volatile struct cfw_extra_abi *abi =
                 (const volatile struct cfw_extra_abi *)CFW_EXTRA_ABI_RAM_ADDR;
             if (abi->magic == CFW_EXTRA_ABI_MAGIC && abi->version == CFW_EXTRA_ABI_VERSION) {
+#if defined(CFW_SCREENS_EXTRA)
                 cfw_extra_ui = (const struct cfw_ui_engine *)abi->ui;
+#endif
 #if defined(CFW_FEATURE_BT)
                 cfw_extra_radio_on = abi->bt_radio_on; /* sleep.c */
 #endif
+#if defined(CFW_FEATURE_FLAC)
+                cfw_extra_flac = (const struct cfw_flac_media_api *)abi->flac; /* flac_hooks.c */
+#endif
             } else
                 status = "Old ABI";
-#endif
         }
     }
     OSOS_CALL(OSOS_FREE, void (*)(void *))(scratch);

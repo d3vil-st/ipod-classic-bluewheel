@@ -209,6 +209,35 @@
  * listeners, which ask again after it (0x21f37c → 0x14a29c). */
 #define OSOS_NOTIFY 0x0021f37c
 
+/* --- Audio playback ----------- */
+
+/* The CPU side of playback: the track's type from its extension (UTF-16 path;
+ * -1 for none, and the queue drops such a track), the info filler WAV and
+ * AIFF share (volume, path, the 0x30-byte track info; 0 or -1), and the
+ * media file system the FSbuf task opens tracks through:
+ * open(MediaFS_Instance(), volume, path, mode, &file) -> 0, the file's
+ * vtable +0 open, +8 read(buf, &len), +0x10 seek(&int64, whence), +0x1c
+ * close, +0x24 release, +0x30 block size, +0x38 size (int64). The decoders
+ * run on the COP and see only FSbuf's ring. src/pp/flac_media.c. */
+#define OSOS_AUDIO_TYPE_FROM_PATH 0x000dc8b0
+#define OSOS_TRACK_INFO_FILL_WAV  0x000c7960
+#define OSOS_MEDIAFS_INSTANCE     0x001286e4
+#define OSOS_MEDIAFS_OPEN         0x0012873c
+/* operator new / delete (pool 2): Mem_New, Mem_Delete. */
+#define OSOS_MEM_NEW              0x0025a974
+#define OSOS_MEM_DELETE           0x0025a8f4
+
+/* --- Now Playing ---------------- */
+
+/* The main provider's rating property: ('Cntl', 0x63c4) answers a
+ * {value, min, max} of words, {stars, 0, 5} (MainProvider_GetRatingRange
+ * 0x1eb97c; the track's u8 +0x7a / 20). The song change notifies it. */
+#define OSOS_PROPERTY_RATING 0x63c4
+/* MainProvider_GetRatingRange(provider): that {stars, 0, 5}, static. Asked
+ * through the lookup from a song line's context, the rating gives no
+ * answer; called on the main provider itself it does. */
+#define OSOS_MAIN_PROVIDER_RATING 0x001eb97c
+
 /* --- SysInfoExtended ---------- */
 
 /* The device-info plist's writer, which the builder 0x175c74 writes

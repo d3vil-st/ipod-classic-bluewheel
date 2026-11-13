@@ -166,10 +166,14 @@ def _hook_records(hooks, syms):
 
 
 PP_SCHEMA_V1 = "bluewheel-pp502x-recipe-v1"
+# v2: v1 plus `now_playing_rating` (the Now Playing View copies, rating).
+# Only recipes with it are v2, so an installer that does not know the key
+# refuses them instead of building an osos without the copies.
+PP_SCHEMA_V2 = "bluewheel-pp502x-recipe-v2"
 
 
 def emit_pp(out_dir, *, fw, profile_name, descriptor, blob, hooks, items, upto, extra,
-            generator, version="", description=""):
+            generator, version="", description="", rating=None):
     """recipe.json + payload.bin (+ CFW_EXTRA.BIN) for the iPod Video
     (build.py build_pp): what an installer replays on Apple's own plaintext
     osos and rsrc images (the IPSW's firmware file holds both) to get the
@@ -187,10 +191,20 @@ def emit_pp(out_dir, *, fw, profile_name, descriptor, blob, hooks, items, upto, 
        `after`; toolkit/pp502x.py splice_settings_items), and its resource
        entry points there. The recipe has the item numbers only: the rows'
        bytes come from the user's osos;
-    4. the image is cut to whole `image_step`s after the payload or the menu
-       copy, and the CFW Info placeholder stamped (bundle.stamp_hash);
-    5. `rsrc_add`: CFW_EXTRA.BIN into the rsrc image's FAT volume (FAT12 on
+    4. `now_playing_rating` (schema v2; the rating feature): Now Playing's
+       two song-line Views of the block at `resource_block` copied right
+       after the menu copy, or the payload (`upto`), at the next 4-byte
+       boundary, each with five star slots
+       asking for `slot_ids` (no cover, cover), `star` = width, height, gap,
+       top (toolkit/pp502x.py splice_rating_views); the bytes come from the
+       user's osos;
+    5. the image is cut to whole `image_step`s after the payload or the
+       copies, and the CFW Info placeholder stamped (bundle.stamp_hash);
+    6. `rsrc_add`: CFW_EXTRA.BIN into the rsrc image's FAT volume (FAT12 on
        1.3), the whole image as the span.
+
+    An osos past the room before rsrc (0x736800 on 1.3) needs rsrc moved
+    when written (toolkit/pp502x.py Partition.make_room).
 
     goldens.patched_osos_sha256 / patched_rsrc_sha256 are the results'
     hashes (rsrc: stock's when nothing is added), filled by build.py with
@@ -246,6 +260,13 @@ def emit_pp(out_dir, *, fw, profile_name, descriptor, blob, hooks, items, upto, 
             "at": upto,
             "items": rows,
         }
+    if rating is not None:
+        recipe["schema"] = PP_SCHEMA_V2
+        recipe["now_playing_rating"] = {
+            "resource_block": descriptor["resource_block"],
+            "slot_ids": [list(ids) for ids in rating["slot_ids"]],
+            "star": list(rating["star"]),
+        }
     if extra is not None:
         recipe["rsrc_add"] = {"name": "CFW_EXTRA.BIN", "blob": "CFW_EXTRA.BIN"}
     recipe_path = out_dir / "recipe.json"
@@ -285,8 +306,11 @@ def apply_pp(recipe_dir, osos, rsrc):
 
     recipe_dir = Path(recipe_dir)
     recipe = json.loads((recipe_dir / "recipe.json").read_text())
-    if recipe.get("schema") != PP_SCHEMA_V1:
-        raise SystemExit(f"recipe: schema {recipe.get('schema')!r}, not {PP_SCHEMA_V1}")
+    if recipe.get("schema") not in (PP_SCHEMA_V1, PP_SCHEMA_V2):
+        raise SystemExit(f"recipe: schema {recipe.get('schema')!r}, not {PP_SCHEMA_V1} or "
+                         f"{PP_SCHEMA_V2}")
+    if ("now_playing_rating" in recipe) != (recipe["schema"] == PP_SCHEMA_V2):
+        raise SystemExit("recipe: now_playing_rating goes with schema v2, and only it")
     for name, data in (("osos", osos), ("rsrc", rsrc)):
         if hashlib.sha256(data).hexdigest() != recipe["inputs"][f"{name}_sha256"]:
             raise SystemExit(f"recipe: the {name} image is not the one the recipe is for")
@@ -323,6 +347,12 @@ def apply_pp(recipe_dir, osos, rsrc):
                               item["label"], "") for item in menu["items"]]
         end = pp502x.splice_settings_items(patched, menu["resource_block"], menu["menu"], items,
                                            menu["at"], recipe["image_limit"])
+    rating = recipe.get("now_playing_rating")
+    if rating:
+        end = pp502x.splice_rating_views(patched, rating["resource_block"],
+                                         [tuple(ids) for ids in rating["slot_ids"]],
+                                         tuple(rating["star"]), -(-end // 4) * 4,
+                                         recipe["image_limit"])
     step = recipe["image_step"]
     del patched.data[-(-patched.offset(end) // step) * step:]
     if recipe["stamp_hash"]:

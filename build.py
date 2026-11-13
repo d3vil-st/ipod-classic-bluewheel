@@ -41,7 +41,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from toolkit import bundle, compile, glyphs, image, lba48, menus, pp502x, pp_menus, pp_statusbar, stock
+from toolkit import (bundle, compile, glyphs, image, lba48, menus, pp502x, pp_menus, pp_rating,
+                     pp_statusbar, stock)
 from toolkit import goldens as goldens_file
 from toolkit import recipe as recipe_emit
 from toolkit import version as bw_version
@@ -126,7 +127,10 @@ PROFILES = {
     # Stock 1.1.2 plus the LBA48 disk patch, no payload.
     "lba": dict(sources=None, firmwares=["1.1.2"], addons=["lba48"]),
     # FLAC playback (Rockbox's libffmpegFLAC, src/flac/): ".flac" tracks get
-    # their own audio source, on both firmwares.
+    # their own audio source on the Classic. On 1.3
+    # they are WAV tracks whose file
+    # reads decode: the decoder in CFW_EXTRA, the payload's hooks on the type,
+    # the info filler and FSbuf's open.
     "flac": dict(
         sources=FRAMEWORK + ["core/ui.c"],
         high_sources=["flac/flac.c", "flac/flac_decoder.c", "flac/flac_arm.S",
@@ -134,21 +138,40 @@ PROFILES = {
         hooks=["flac/flac_hooks.c"],
         high=True,
         defines=["CFW_HEAP_PUSH_ONLY"],
+        firmwares=FIRMWARES,
+        pp_sources=PP_FRAMEWORK + ["pp/flac_hooks.c"],
+        pp_defines=["CFW_FEATURE_FLAC"],
+        pp_extra=PP_EXTRA + ["pp/flac_media.c", "pp/flac_forward.S", "flac/flac.c",
+                             "flac/flac_decoder.c", "flac/flac_arm.S"],
     ),
+    # Now Playing on 1.3 shows the track's rating under the album, as the
+    # Classic's does: copies of the
+    # song-line Views with five star slots under the album, which the
+    # payload's lookup fills with our blue star (toolkit/pp_rating.py). 1.3
+    # only (the Classic shows it already), opt-in (FEATURE_OPT_IN); recipes
+    # carry the View copies (toolkit/recipe.py now_playing_rating).
+    "rating": dict(sources=None, firmwares=["1.3"],
+                   pp_sources=PP_FRAMEWORK + ["pp/rating.c"],
+                   pp_defines=["CFW_FEATURE_RATING"], pp_views=["rating"]),
     # Everything the firmware supports in one bundle: core framework, Bluetooth
     # (CFW_EXTRA) with its status-bar icon and the BLE companion, the resampler
     # lock (BT-gated), Album Year, Clicker, FLAC playback, on 2.0.4 the 24-hour
     # idle clock and on 1.1.2 the LBA48 patch. Needs the high section for its
-    # menu resources and the FLAC player. On 1.3 so far: clicker and bt
-    # (compose(["bt", "clicker"], "1.3")).
+    # menu resources and the FLAC player. On 1.3: everything its port offers,
+    # the opt-ins included (compose(["bt", "clicker", "flac", "rating",
+    # "sysinfo"], "1.3"); FULL_OPT_IN).
     "full": dict(
         firmwares=FIRMWARES,
-        pp_sources=PP_FRAMEWORK + ["pp/clicker.c", "pp/ser0.c", "pp/database.c", "pp/sleep.c"],
-        pp_defines=["CFW_FEATURE_CLICKER", "CFW_FEATURE_BT"],
+        pp_sources=PP_FRAMEWORK + ["pp/ser0.c", "pp/database.c", "pp/sleep.c", "pp/clicker.c",
+                                   "pp/flac_hooks.c", "pp/rating.c", "features/sysinfo.c"],
+        pp_defines=["CFW_FEATURE_BT", "CFW_FEATURE_CLICKER", "CFW_FEATURE_FLAC",
+                    "CFW_FEATURE_RATING", "CFW_FEATURE_SYSINFO"],
         pp_ui=["bluetooth.ui"],
+        pp_views=["rating"],
         pp_extra=PP_EXTRA + ["core/irq.c", "pp/osos13.c", "pp/uart.c", "bt/bt.c",
                              "bt/bt_menu.c", "bt/bt_devices.c", "bt/bt_power.c",
-                             "bt/bt_debug.c"],
+                             "bt/bt_debug.c", "pp/flac_media.c", "pp/flac_forward.S",
+                             "flac/flac.c", "flac/flac_decoder.c", "flac/flac_arm.S"],
         sources=FRAMEWORK + ["bt/deep_sleep.c", "bt/disk_mode.c", "core/statusbar.c", "core/ui.c",
                              "features/album_year.c", "features/clicker.c",
                              "features/now_playing_year.c", "features/resampler_lock.c"],
@@ -194,9 +217,12 @@ DESCRIPTIONS = {
     "resampler": "Every track plays out at 44.1 kHz through the iPod's own resampler.",
     "clock24": "The Now Playing idle clock follows Settings > Date & Time > 24 Hour Clock.",
     "flac": "FLAC playback: .flac tracks play like the formats the iPod already knows.",
+    "rating": "Now Playing shows the track's rating under the album, as on the iPod Classic "
+              "(iPod Video).",
     "full": "Everything for this firmware: Bluetooth with the BLE companion, Album "
             "Year, Clicker, the resampler lock, FLAC, the 24-hour idle clock (2.0.4) and "
-            "disks above 128 GiB (1.1.2).",
+            "disks above 128 GiB (1.1.2); on the iPod Video (1.3): Bluetooth, Clicker, FLAC, "
+            "the rating on Now Playing and the build name for the computer.",
     "lba": "Stock firmware plus support for disks above 128 GiB (1.1.2).",
     "sysinfo": "The iPod tells a connected computer which build it runs: its device-info "
                "plist (SysInfoExtended) gets a Bluewheel key with the build's version and "
@@ -232,7 +258,7 @@ if missing:
 # A set is named by its features in alphabetical order joined by "+"
 # ("albumyear+bt+clicker"); the empty set is core.
 FEATURES = ("bt", "ble", "flac", "albumyear", "clicker", "clock24", "resampler", "lba48",
-            "sysinfo")
+            "sysinfo", "rating")
 FEATURE_TITLES = {
     "bt": "Bluetooth audio",
     "ble": "Bluetooth audio + phone companion",
@@ -243,6 +269,7 @@ FEATURE_TITLES = {
     "resampler": "Resampler lock",
     "lba48": "Disks above 128 GiB",
     "sysinfo": "Build name for the computer",
+    "rating": "Rating on Now Playing",
 }
 FEATURE_DESCRIPTIONS = dict(
     {f: DESCRIPTIONS[f] for f in FEATURES if f in DESCRIPTIONS},
@@ -255,7 +282,10 @@ FEATURE_GROUPS = {"bluetooth": ("bt", "ble")}
 # lock itself, gated on an active link.
 FEATURE_EXCLUDES = {"resampler": ("bt", "ble")}
 # Opt-in: never part of full (the presets), only chosen on their own.
-FEATURE_OPT_IN = ("sysinfo",)
+FEATURE_OPT_IN = ("sysinfo", "rating")
+# ...except where full is everything the firmware offers: on 1.3 (the iPod
+# Video port), full is every feature of PP_FEATURES.
+FULL_OPT_IN = {"1.3": ("sysinfo", "rating")}
 # Build variants an installer offers, and the features they need.
 FEATURE_VARIANTS = {"demo": ("bt", "ble")}
 # What else a build's name can carry after its features (--high, --debug,
@@ -272,7 +302,7 @@ NAME_FLAGS = ("high", "debug", "btlog")
 PROFILE_BITS = {
     "bt": 0, "ble": 1, "flac": 2, "albumyear": 3, "clicker": 4, "clock24": 5,
     "resampler": 6, "lba48": 7, "sysinfo": 8,
-    "high": 9, "debug": 10, "btlog": 11, "demo": 12,
+    "high": 9, "debug": 10, "btlog": 11, "demo": 12, "rating": 13,
 }
 # Bits 0..30, so the mask stays a positive 32-bit int.
 missing = sorted({*FEATURES, *FEATURE_VARIANTS, *NAME_FLAGS} - set(PROFILE_BITS))
@@ -309,8 +339,9 @@ def profile_name(mask):
 
 # The features the iPod Video port has as on the Classic, per firmware: installers offer these there. 1.3's `bt` is the
 # Classic's Bluetooth (worker and menu); `ble` stays the Classic's. `full` there is
-# everything listed here but the opt-in sysinfo: bt + clicker.
-PP_FEATURES = {"1.3": ("bt", "clicker", "sysinfo")}
+# everything listed here, the opt-ins (FULL_OPT_IN) included. `flac` decodes in
+# CFW_EXTRA behind the file reads of a WAV track, a feature to choose as on the Classic.
+PP_FEATURES = {"1.3": ("bt", "clicker", "flac", "sysinfo", "rating")}
 # Every firmware installers combine features on.
 FEATURE_FIRMWARES = (*CLASSIC, *PP_FEATURES)
 
@@ -405,7 +436,7 @@ def compose_pp(parts, fw):
                     items.append(item)
         return items
 
-    profile = {key: union(key) for key in ("pp_sources", "pp_defines", "pp_ui")}
+    profile = {key: union(key) for key in ("pp_sources", "pp_defines", "pp_ui", "pp_views")}
     profile["pp_sources"] = PP_FRAMEWORK + [s for s in profile["pp_sources"]
                                             if s not in PP_FRAMEWORK]
     if union("pp_extra"):
@@ -414,10 +445,17 @@ def compose_pp(parts, fw):
     return profile
 
 
+def full_preset(fw):
+    """The features `full` is on fw: the largest valid set without the
+    opt-ins (but those FULL_OPT_IN has for fw), ble over bt."""
+    left_out = set(FEATURE_OPT_IN) - set(FULL_OPT_IN.get(fw, ()))
+    return max((s for s in feature_sets(fw) if not set(s) & left_out),
+               key=lambda s: (len(s), "ble" in s))
+
+
 def features_manifest():
     """What installers need to offer the features (build.py --features-json)."""
-    full = {fw: max((s for s in feature_sets(fw) if not set(s) & set(FEATURE_OPT_IN)),
-                    key=lambda s: (len(s), "ble" in s)) for fw in FEATURE_FIRMWARES}
+    full = {fw: full_preset(fw) for fw in FEATURE_FIRMWARES}
     return {
         "schema": "bluewheel-features-v1",
         "features": [{"name": f, "title": FEATURE_TITLES[f], "description": FEATURE_DESCRIPTIONS[f],
@@ -630,14 +668,17 @@ def describe_stock(fw, inputs):
           + (", lba48" if lba else "") + f"; replays the menus of {len(configs)} builds")
 
 
-def sysinfo_defines(args):
+def sysinfo_defines(args, fw):
     """The value of src/features/sysinfo.c's Bluewheel key, a build-time
     constant: the version, the build's name (args.build_name) as its bitmask
     (PROFILE_BITS) and a development build's commit, "v0.2.0+272" /
     "v0.1.2+272+dev-1b4e264" (toolkit/version.py sysinfo_value). 1.1.2's and
     1.3's writers do not XML-escape, so the version stays plain."""
     version = args.revision or git_version()
-    mask = profile_mask(args.build_name)
+    parts = args.build_name.split("+")
+    if parts[0] == "full":  # by its features: on 1.3 full has sysinfo (FULL_OPT_IN)
+        parts = [*full_preset(fw), *parts[1:]]
+    mask = profile_mask("+".join(parts))
     if mask is None:
         raise SystemExit(f"sysinfo: {args.build_name!r} has a part with no bit in PROFILE_BITS")
     if not re.fullmatch(r"[A-Za-z0-9._+-]{1,64}", version):
@@ -654,7 +695,7 @@ def build_payload(args, fw, descriptor, profile, bank, work):
     defines = [f"-D{descriptor['define']}=1"] + [f"-D{d}=1" for d in profile.get("defines", [])]
     defines += ["-DCFW_DEBUG_UI=1"] if args.debug else []
     if "CFW_FEATURE_SYSINFO" in profile.get("defines", []):
-        defines += sysinfo_defines(args)
+        defines += sysinfo_defines(args, fw)
     high = [SRC / s for s in profile.get("high_sources", [])]
     sources = profile["sources"] + profile.get("firmware_sources", {}).get(fw, [])
     sources = sorted([*(SRC / s for s in sources), *high], key=lambda p: p.name)
@@ -705,7 +746,8 @@ def build_extra(args, fw, descriptor, profile, generated, layout, work, payload=
         sources.append(SRC / "pp/info_page.c")  # CFW Info's page, by the engine
     sources += [g for g in generated if g.name.endswith("_bindings.c" if not pp else ".c")]
     includes = ([ROOT / "firmware" / fw] + ([SRC / "pp"] if pp else [])
-                + [SRC / "bt", SRC / "core", work.parent / "payload", *includes])
+                + [SRC / "bt", SRC / "core", work.parent / "payload", *includes]
+                + ([SRC / "flac", SRC / "flac/ffmpeg"] if pp else []))
     pp_defines = ([f"-D{d}=1" for d in profile.get("pp_defines", [])] + ["-DCFW_SCREENS=1"]
                   + (["-DCFW_UI_PAGES=1"] if any(g.name.endswith("_ui13.c") for g in generated)
                      else []) if pp else [])
@@ -748,15 +790,17 @@ def build_pp(args, fw, descriptor, profile, osos, inputs, base_description):
     if "CFW_FEATURE_SYSINFO" in profile.get("pp_defines", []):
         # The same key as the Classic's (src/features/sysinfo.c).
         args.build_name = name
-        defines += sysinfo_defines(args)
+        defines += sysinfo_defines(args, fw)
     if args.debug:  # CFW Info: its row here, its page where the engine is
         names.append("pp/info.c")
         defines += ["-DCFW_DEBUG_UI=1", f'-DCFW_REVISION="{args.revision or git_revision()}"',
                     f'-DCFW_BUILD_HASH="{menus.BUILD_HASH}"']
     engine = bool(pages) or args.debug
     if engine:
-        names += ["pp/ui_hooks.c", "pp/loader.c"]
+        names += ["pp/ui_hooks.c"]
         defines.append("-DCFW_SCREENS_EXTRA=1")
+    if engine or profile.get("pp_extra"):  # CFW_EXTRA, read at boot (FLAC has no pages)
+        names += ["pp/loader.c"]
     sources = sorted((SRC / s for s in names), key=lambda p: p.name)
     generated = work / "ui"
     page_sources = []
@@ -766,6 +810,8 @@ def build_pp(args, fw, descriptor, profile, osos, inputs, base_description):
         sources.append(row)
         page_sources.append(tables)
         defines.append("-DCFW_UI_PAGES=1")
+    if "rating" in profile.get("pp_views", []):  # the star (rating.c)
+        sources.append(pp_rating.generate(generated))
     if "CFW_FEATURE_BT" in profile.get("pp_defines", []) and engine:
         # The status bar's icons, for the engine (screens.c answers the slot's lookups)
         page_sources.append(pp_statusbar.generate(SRC / "ui", generated))
@@ -790,6 +836,17 @@ def build_pp(args, fw, descriptor, profile, osos, inputs, base_description):
     if items and osos is not None:
         end = pp502x.splice_settings_items(patched, descriptor["resource_block"],
                                            descriptor["settings_menu"], items, end, limit)
+    rating = None
+    if "rating" in profile.get("pp_views", []):
+        # After the menu copy, or the payload. The copies are of the user's
+        # Views: without the firmware only recorded for the installer.
+        rating = dict(slot_ids=RATING_SLOTS,
+                      star=(pp_rating.STAR_WIDTH, pp_rating.STAR_HEIGHT, pp_rating.STAR_GAP,
+                            pp_rating.STAR_TOP))
+        if osos is not None:  # the recipe replays it the same way (recipe.apply_pp)
+            end = pp502x.splice_rating_views(patched, descriptor["resource_block"],
+                                             rating["slot_ids"], rating["star"],
+                                             -(-end // 4) * 4, limit)
     print(f"payload: {used:,} / {reserved:,} bytes after the image end, {len(hooks)} hooks, "
           f"{len(items)} Settings rows")
     written = []
@@ -836,9 +893,15 @@ def build_pp(args, fw, descriptor, profile, osos, inputs, base_description):
         recipe_path, _ = recipe_emit.emit_pp(
             out, fw=fw, profile_name=name, descriptor=descriptor, blob=blob, hooks=hooks,
             items=items, upto=upto, extra=extra, generator=f"bluewheel {git_revision()}",
-            version=args.revision or git_version(), description=describe(base_description, args))
+            version=args.revision or git_version(), description=describe(base_description, args),
+            rating=rating)
         record_recipe_goldens(args, recipe_path, goldens)
     return 0
+
+
+# The Now Playing rating's star slots, per song-line View (no cover, cover;
+# pp502x.NOW_PLAYING_LINES): src/pp/pp.h CFW_RATING_CENTRED, CFW_RATING_COVER.
+RATING_SLOTS = (tuple(range(0x7ed9, 0x7ede)), tuple(range(0x7ed1, 0x7ed6)))
 
 
 def pp_stand_in(descriptor, hooks):

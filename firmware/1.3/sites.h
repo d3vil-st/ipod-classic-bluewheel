@@ -120,4 +120,22 @@
  * src/features/sysinfo.c's keys go in before it, as on the Classic. */
 #define OSOS_SYSINFO_CLOSE_CALL 0x00177440
 
+/* Audio playback: the four
+ * `bl OSOS_AUDIO_TYPE_FROM_PATH` (the track info's filler, 0x0fb144, the
+ * type-list filter 0x165288, the play queue's add), the filler's
+ * `bl OSOS_TRACK_INFO_FILL_WAV` for types 1-3, and the FSbuf task's
+ * `bl OSOS_MEDIAFS_OPEN`. src/pp/flac_hooks.c. */
+#define OSOS_AUDIO_TYPE_CALL_INFO   0x000d0678
+#define OSOS_AUDIO_TYPE_CALL_FB144  0x000fb15c
+#define OSOS_AUDIO_TYPE_CALL_FILTER 0x001652c0
+#define OSOS_AUDIO_TYPE_CALL_QUEUE  0x001f7dd4
+#define OSOS_TRACK_INFO_FILL_WAV_CALL 0x000d06e0
+#define OSOS_MEDIAFS_OPEN_FSBUF_CALL  0x00216608
+
+/* The main provider's notify, its vtable +0x54 (vtable 0x670f54):
+ * notify(provider, type, ID), stock OSOS_NOTIFY. MainProvider_NotifySongChanged
+ * 0x1e9818 sends the song lines and ('Cntl', OSOS_PROPERTY_RATING) through
+ * it. src/pp/rating.c. */
+#define OSOS_PROVIDER_NOTIFY_SLOT 0x00670fa8
+
 #pragma GCC diagnostic pop

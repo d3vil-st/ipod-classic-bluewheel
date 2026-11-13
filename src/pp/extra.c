@@ -9,6 +9,10 @@
 
 #include "extra_abi.h"
 #include "pp.h"
+#if defined(CFW_FEATURE_FLAC)
+#include "flac_api.h"
+extern const struct cfw_flac_media_api cfw_flac_media; /* flac_media.c */
+#endif
 #if defined(CFW_FEATURE_BT)
 #include "bluetooth_ui.h"
 #include "bt.h"
@@ -76,6 +80,11 @@ void cfw_extra_main(void)
     abi->bt_radio_on = 0;
 #endif
     abi->ui = &cfw_ui_engine;
+#if defined(CFW_FEATURE_FLAC)
+    abi->flac = &cfw_flac_media;
+#else
+    abi->flac = 0;
+#endif
     abi->version = CFW_EXTRA_ABI_VERSION;
     abi->magic = CFW_EXTRA_ABI_MAGIC;
 }

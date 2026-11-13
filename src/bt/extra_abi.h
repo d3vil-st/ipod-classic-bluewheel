@@ -36,7 +36,7 @@
  * match so an old CFW_EXTRA.BIN with a stale struct can't be mis-dispatched. */
 #define CFW_EXTRA_ABI_MAGIC    0x58584145u
 #if defined(OSOS_FIRMWARE_13)
-#define CFW_EXTRA_ABI_VERSION  0x1307u /* v4 plus the 1.3 page engine (with rested) */
+#define CFW_EXTRA_ABI_VERSION  0x1308u /* v4, the 1.3 page engine (with rested), FLAC */
 #else
 #define CFW_EXTRA_ABI_VERSION  4u
 #endif
@@ -61,6 +61,9 @@ struct cfw_extra_abi {
     /* The 1.3 page engine (struct cfw_ui_engine, src/pp/pp.h): the generated
      * pages live in CFW_EXTRA, and the payload's hooks call it (ui_hooks.c). */
     const void *ui;
+    /* FLAC playback (struct cfw_flac_media_api, src/pp/flac_api.h), or 0 in
+     * a build without it: the payload's audio hooks (flac_hooks.c). */
+    const void *flac;
 #endif
 };
 

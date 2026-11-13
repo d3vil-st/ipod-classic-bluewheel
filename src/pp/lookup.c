@@ -24,6 +24,12 @@ PATCH_ARM void *cfw_lookup(void *provider, uint32_t type, uint32_t id)
     if (ours)
         return ours;
 #endif
+#if defined(CFW_FEATURE_RATING)
+    if (type == CFW_TYPE_BMAP && ((id >= CFW_RATING_COVER && id < CFW_RATING_COVER + CFW_RATING_SLOTS) ||
+                                  (id >= CFW_RATING_CENTRED &&
+                                   id < CFW_RATING_CENTRED + CFW_RATING_SLOTS)))
+        return (void *)cfw_rating_slot(provider, id); /* rating.c */
+#endif
     if (type == CFW_TYPE_STR)
         for (const struct cfw_row *const *row = cfw_rows; *row; row++) {
             if ((*row)->label && id == (*row)->label)

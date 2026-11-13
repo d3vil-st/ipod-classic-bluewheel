@@ -28,7 +28,8 @@
       "description": "FLAC playback: .flac tracks play like the formats the iPod already knows.",
       "firmwares": [
         "2.0.4",
-        "1.1.2"
+        "1.1.2",
+        "1.3"
       ],
       "bit": 2
     },
@@ -91,6 +92,15 @@
         "1.3"
       ],
       "bit": 8
+    },
+    {
+      "name": "rating",
+      "title": "Rating on Now Playing",
+      "description": "Now Playing shows the track's rating under the album, as on the iPod Classic (iPod Video).",
+      "firmwares": [
+        "1.3"
+      ],
+      "bit": 13
     }
   ],
   "groups": {
@@ -147,7 +157,10 @@
       ],
       "1.3": [
         "bt",
-        "clicker"
+        "clicker",
+        "flac",
+        "rating",
+        "sysinfo"
       ]
     }
   }

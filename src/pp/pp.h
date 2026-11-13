@@ -18,6 +18,16 @@
 #define CFW_TYPE_MENU 0x4d656e75u /* 'Menu' */
 #define CFW_TYPE_VIEW 0x56696577u /* 'View' */
 #define CFW_TYPE_BMAP 0x424d6170u /* 'BMap' */
+#define CFW_TYPE_CNTL 0x436e746cu /* 'Cntl' */
+
+/* The Now Playing rating's star slots (rating.c): 'BMap' IDs of the five
+ * picture elements the build adds under the album (build.py RATING_SLOTS),
+ * beside the cover from CFW_RATING_COVER, without it from CFW_RATING_CENTRED.
+ * Ours, past the generated 'Str ' IDs. */
+#define CFW_RATING_COVER   0x7ed1u
+#define CFW_RATING_CENTRED 0x7ed9u
+#define CFW_RATING_SLOTS   5u
+const void *cfw_rating_slot(void *context, uint32_t id);
 
 /* The status-bar icons' BMap IDs: CFW_STATUSBAR_BMAP + the icon (extra.h
  * CFW_STATUSBAR_ON..), generated from src/ui by toolkit/pp_statusbar.py into

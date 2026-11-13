@@ -176,6 +176,106 @@ def resources(data, block):
     return table, block + tables
 
 
+# Now Playing's song lines: View 25529
+# (no cover art) and 25530 (with it) hold Title, Artist and Album, three
+# 'Str ' elements one under another. Element words: [0] size - 4, [1] flags,
+# [2] tag, [3] ID, then edges as (mode, value, 0) triples from word 8: top,
+# left, height; the right edge / width pair at words 17..18.
+NOW_PLAYING_LINES = (25529, 25530)
+EDGE_AFTER_PREVIOUS = 0x300   # top: below the element before, + value
+EDGE_ALIGNED = 0x200          # left: where the element before starts
+SONG_LINES_TOP = 8            # the title's top (stock 15)
+SONG_LINE_HEIGHT = 24         # each text line (stock 28, 1 px apart)
+
+
+def _view_elements(view):
+    count = struct.unpack_from("<I", view, 0)[0]
+    elements, at = [], 4
+    for _ in range(count):
+        size = struct.unpack_from("<I", view, at)[0] + 4
+        elements.append(bytes(view[at : at + size]))
+        at += size
+    if at != len(view):
+        raise SystemExit(f"View of {len(view)} bytes does not add up ({at})")
+    return elements
+
+
+# A stock picture element to copy for the rating's stars: View -583's, 88
+# bytes ('BMap' 0x36c1), drawn at its picture's own size.
+PICTURE_VIEW = -583
+EDGE_TOP_OF_PREVIOUS = 0x100     # top: where the element before starts
+EDGE_RIGHT_OF_PREVIOUS = 0x400   # left: where the element before ends
+EDGE_ABSOLUTE = 0x80000002       # from the View's own edge
+EDGE_HEIGHT = 0x80000008
+EDGE_WIDTH = 0x80000004
+SONG_AREA_WIDTH = 320            # -343, Now Playing's song lines: the screen's width
+
+
+def splice_rating_views(image, block, slot_ids, star, at, limit):
+    """Copy Now Playing's two song-line Views to runtime address `at`, each
+    with five star slots under the album: picture elements (View -583's)
+    `star` = (width, height, gap, top) apart, asking for 'BMap'
+    slot_ids[view][0..4] (src/pp/rating.c answers each with the star or a
+    blank). Beside the cover the row starts where the album does; without it
+    the row is centred. Four lines go in the room of three (~111 px): the
+    title from 8 px down, the text lines 24 px tall with no gap. The resource
+    entries point at the copies. Returns the copies' end."""
+    table, data_start = resources(image.data, block)
+
+    def view(view_id):
+        position = table.get(("View", view_id))
+        if position is None:
+            raise SystemExit(f"no View {view_id} in the resource block")
+        offset, size = struct.unpack_from("<II", image.data, position + 4)
+        return position, offset, size, image.data[data_start + offset : data_start + offset + size]
+
+    picture = _view_elements(view(PICTURE_VIEW)[3])[0]
+    if picture[8:12] != b"paMB" or len(picture) != 88:
+        raise SystemExit(f"View {PICTURE_VIEW} does not start with a picture element")
+    width, height, gap, top = star
+    for view_id, ids in zip(NOW_PLAYING_LINES, slot_ids):
+        position, offset, size, stock = view(view_id)
+        lines = [bytearray(e) for e in _view_elements(stock)]
+        title, artist, album = lines[-3:]
+        if ([bytes(e[8:12]) for e in (title, artist, album)] != [b" rtS"] * 3
+                or struct.unpack_from("<I", title, 36)[0] != 15
+                or any(struct.unpack_from("<I", e, 60)[0] != 28 for e in (title, artist, album))
+                or any(struct.unpack_from("<2I", e, 32) != (EDGE_AFTER_PREVIOUS, 1)
+                       for e in (artist, album))):
+            raise SystemExit(f"View {view_id} does not end in the stock three text lines")
+        struct.pack_into("<I", title, 36, SONG_LINES_TOP)
+        for e in (title, artist, album):
+            struct.pack_into("<I", e, 60, SONG_LINE_HEIGHT)
+        for e in (artist, album):
+            struct.pack_into("<I", e, 36, 0)
+        slots = []
+        for k, slot_id in enumerate(ids):
+            e = bytearray(picture)
+            struct.pack_into("<H", e, 12, slot_id)
+            if k == 0:
+                struct.pack_into("<3I", e, 32, EDGE_AFTER_PREVIOUS, top, 0)
+                if view_id == NOW_PLAYING_LINES[0]:  # no cover: the row centred
+                    row = len(ids) * width + (len(ids) - 1) * gap
+                    struct.pack_into("<3I", e, 44, EDGE_ABSOLUTE, (SONG_AREA_WIDTH - row) // 2, 0)
+                else:  # beside the cover: where the album starts
+                    struct.pack_into("<3I", e, 44, EDGE_ALIGNED, 0, 0)
+            else:
+                struct.pack_into("<3I", e, 32, EDGE_TOP_OF_PREVIOUS, 0, 0)
+                struct.pack_into("<3I", e, 44, EDGE_RIGHT_OF_PREVIOUS, gap, 0)
+            struct.pack_into("<3I", e, 56, EDGE_HEIGHT, height, 0)
+            struct.pack_into("<2I", e, 68, EDGE_WIDTH, width)
+            slots.append(bytes(e))
+        copy = (struct.pack("<I", len(lines) + len(slots)) + b"".join(map(bytes, lines))
+                + b"".join(slots))
+        if at % 4 or at + len(copy) > limit:
+            raise SystemExit(f"the View {view_id} copy ({len(copy)} bytes) does not fit at {at:#x}")
+        image.write(image.offset(at), copy)
+        image.write(position + 4, struct.pack("<II", image.offset(at) - data_start, len(copy)),
+                    expect=struct.pack("<II", offset, size))
+        at += len(copy)
+    return at
+
+
 def splice_settings_items(image, block, menu_id, items, at, limit):
     """Copy Menu `menu_id` (the Settings menu) to runtime address `at` with
     one item per PATCH_SETTINGS_ITEM record in `items` and point its resource

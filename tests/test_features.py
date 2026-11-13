@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import build  # noqa: E402
 
 KEYS = ("sources", "ui", "hooks", "defines", "high_sources", "high", "extra", "ble", "addons")
-PP_KEYS = ("pp_sources", "pp_defines", "pp_ui", "pp_extra")
+PP_KEYS = ("pp_sources", "pp_defines", "pp_ui", "pp_extra", "pp_views")
 
 
 def effective(profile, fw):
@@ -65,7 +65,8 @@ class Features(unittest.TestCase):
 
     def test_opt_in_stays_out_of_full(self):
         for fw, features in build.features_manifest()["presets"]["full"].items():
-            self.assertFalse(set(features) & set(build.FEATURE_OPT_IN), fw)
+            allowed = set(build.FULL_OPT_IN.get(fw, ()))
+            self.assertFalse(set(features) & (set(build.FEATURE_OPT_IN) - allowed), fw)
 
     def test_empty_set_is_core(self):
         for fw in build.CLASSIC:
@@ -91,16 +92,17 @@ class Features(unittest.TestCase):
         """1.3 offers the features its port has (build.PP_FEATURES); each
         set builds as its own profile there, and core is the framework."""
         sets = [build.feature_set_name(s) for s in build.feature_sets("1.3")]
-        self.assertEqual(sets, ["core", "bt", "clicker", "sysinfo", "bt+clicker", "bt+sysinfo",
-                                "clicker+sysinfo", "bt+clicker+sysinfo"])
-        for f in ("bt", "clicker", "sysinfo"):
+        self.assertEqual(len(sets), 32)  # every subset of the five features
+        self.assertEqual(sets[:6], ["core", "bt", "flac", "clicker", "sysinfo", "rating"])
+        self.assertEqual(sets[-1], "bt+clicker+flac+rating+sysinfo")
+        for f in ("bt", "clicker", "flac", "sysinfo", "rating"):
             self.assertEqual(effective_pp(build.compose([f], "1.3")),
                              effective_pp(build.PROFILES[f]), f)
         self.assertEqual(effective_pp(build.compose([], "1.3")),
                          effective_pp(build.PROFILES["core"]))
         # A set carries every part's sources, defines, pages and CFW_EXTRA.
-        merged = build.compose(["bt", "clicker", "sysinfo"], "1.3")
-        for f in ("bt", "clicker", "sysinfo"):
+        merged = build.compose(["bt", "clicker", "flac", "sysinfo"], "1.3")
+        for f in ("bt", "clicker", "flac", "sysinfo"):
             for key in PP_KEYS:
                 self.assertLessEqual(set(build.PROFILES[f].get(key) or []),
                                      set(merged.get(key) or []), (f, key))
@@ -111,9 +113,10 @@ class Features(unittest.TestCase):
         for name in sets:
             self.assertEqual(build.resolve_profile(name, "1.3")[0], name)
         # ble (the companion) stays the Classic's.
-        for bad in (["ble"], ["albumyear"], ["clicker", "flac"]):
+        for bad in (["ble"], ["albumyear"], ["clicker", "resampler"]):
             self.assertIsNotNone(build.valid_features(bad, "1.3"), bad)
-        self.assertEqual(build.features_manifest()["presets"]["full"]["1.3"], ["bt", "clicker"])
+        self.assertEqual(build.features_manifest()["presets"]["full"]["1.3"],
+                         ["bt", "clicker", "flac", "rating", "sysinfo"])
         self.assertIn("1.3", build.feature_firmwares("bt"))
         self.assertNotIn("1.3", build.feature_firmwares("ble"))
 
@@ -171,13 +174,20 @@ class ProfileBits(unittest.TestCase):
     def test_sysinfo_defines_the_key(self):
         import argparse
         args = argparse.Namespace(revision="v1.2.3", build_name="bt+clicker+sysinfo")
-        self.assertEqual(build.sysinfo_defines(args), ['-DCFW_SYSINFO_VALUE="v1.2.3+273"'])
+        self.assertEqual(build.sysinfo_defines(args, "1.3"), ['-DCFW_SYSINFO_VALUE="v1.2.3+273"'])
         args = argparse.Namespace(revision="v0.1.2+dev-1b4e264",
                                   build_name="albumyear+ble+clicker+clock24+flac+sysinfo")
-        self.assertEqual(build.sysinfo_defines(args),
+        self.assertEqual(build.sysinfo_defines(args, "2.0.4"),
                          ['-DCFW_SYSINFO_VALUE="v0.1.2+318+dev-1b4e264"'])
+        # full on 1.3 has sysinfo (FULL_OPT_IN): named by its features,
+        # bt+clicker+flac+rating+sysinfo = 1 + 4 + 16 + 256 + 8192, + debug.
+        for name, mask in (("full", 8469), ("full+debug", 9493)):
+            args = argparse.Namespace(revision="v1.2.3", build_name=name)
+            self.assertEqual(build.sysinfo_defines(args, "1.3"),
+                             [f'-DCFW_SYSINFO_VALUE="v1.2.3+{mask}"'])
         with self.assertRaises(SystemExit):
-            build.sysinfo_defines(argparse.Namespace(revision="v1", build_name="sysinfo+nope"))
+            build.sysinfo_defines(argparse.Namespace(revision="v1", build_name="sysinfo+nope"),
+                                  "2.0.4")
 
     def test_manifest_lists_the_bits(self):
         manifest = build.features_manifest()

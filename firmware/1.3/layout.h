@@ -13,9 +13,13 @@
  * else, that is all the room there is; the
  * 310 KB zero run at 0x6ca452 must stay zero.
  *
- * The payload may take all of 0x7358d0..0x736800; the build puts the
- * Settings menu copy with our rows (toolkit/pp502x.py) right after it, and
- * both must fit. */
+ * The payload may take all of 0x7358d0..0x737800; the build puts the
+ * Settings menu copy with our rows (toolkit/pp502x.py) right after it, then
+ * any View copies (the Now Playing rating). These may run on to 0x737800
+ * (image_limit): an osos past 0x736800 no longer fits before rsrc, so
+ * flash.py moves rsrc (pp502x.Partition.make_room, as iPodFirm's
+ * "extended" area), and CFW_EXTRA's page and body follow at 0x737800 and
+ * 0x738000 (src/bt/extra.h). */
 #define CFW_PAYLOAD_BASE 0x007358d0
-#define CFW_PAYLOAD_BYTES 0x00000f30
+#define CFW_PAYLOAD_BYTES 0x00001f30 /* up to image_limit, 0x737800 */
 #define CFW_PAYLOAD_FILE_OFFSET 0x007358d0
