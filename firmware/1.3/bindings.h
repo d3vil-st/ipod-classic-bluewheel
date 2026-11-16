@@ -54,6 +54,27 @@
  * + 0x178 or directly; a key's row), on the UI task. */
 #define OSOS_MENU_SELECT    0x0023ca58
 #define OSOS_MENU_ITEM_AT   0x002183ec
+/* The UI task's event handler(ui, event): it sees
+ * every key event before the focused list, and the only one to see type 6, a
+ * key held 0.5 s (On-The-Go's hold of Select). Event + 4 is the type (4 down,
+ * 5 repeat, 6 held, 7 up), byte 2 of + 0x10 the key; a menu list activates its
+ * row on the up of Select (0x23cd9c). */
+#define OSOS_UI_HANDLER     0x001d81cc
+#define OSOS_EVENT_KEY_DOWN 4
+#define OSOS_EVENT_KEY_HELD 6
+#define OSOS_KEY_SELECT     0x6f
+/* A key's hold mode (the key repeat task 0x1abfb0, table 0x10883510): 0
+ * repeats ('kAut', type 5), 1 holds ('kP&H', type 6, after the hold delay
+ * 0x1ac0a4 arms instead of the repeat's), 2 holds and drops the key's
+ * release. Screens set it through their key bindings (the app's + 0xfc,
+ * 0x1d27f8: a hold handler gives 1) or their focus list (0x13b234 / 0x13b1e0);
+ * Settings' lists set none, so Select repeats there. set(key, mode), get(key). */
+#define OSOS_KEY_MODE_SET   0x001ac094
+#define OSOS_KEY_MODE_GET   0x001abfa0
+#define OSOS_KEY_MODE_HOLD  1
+/* Menu, as the UI handler's own remote key 0x49 sends it through
+ * OSOS_KEY_EVENT (0x1d8aa4): an action's back="true" presses it. */
+#define OSOS_KEY_MENU       0x6e
 #define OSOS_MENU_LIST_MENU 0x144
 /* show(list, Menu ID): unless the list shows that ID (+0x1c) already, loads
  * the Menu through the lookup (0x218258) and redraws. reload(list): loads
@@ -70,6 +91,8 @@
  * callers; reload ends with the same). */
 #define OSOS_VIEW_INVALIDATE  0x0021ac04
 #define OSOS_MENU_LIST_ROWS   0xa8
+/* A View's flags (list[8]): & 0x1800 == 0x800 while it shows (0x23cd9c). */
+#define OSOS_LIST_FLAGS       0x20
 #define OSOS_MENU_ROWS_CURSOR 0x138
 
 /* find(service, root, id): the view with that ID under root, which the
@@ -165,6 +188,14 @@
  * volume level, 0..100, at + 0x758; set(app, level) (0x1e9e88, as the volume
  * keys 0x1e8d10 / 0x1e9c84) also notifies its listeners (the volume bar). */
 #define OSOS_APP_POINTER   0x1081da18
+/* The UI's string table, whatever task asks: the app object (0x1081da80)
+ * + 0x10, which 0x1d3160 makes and hands the UI task as its own (0x21f3c8,
+ * context + 0x30); a lookup through it answers in the iPod's language. */
+#define OSOS_UI_STRINGS    0x1081da90
+/* () -> the Language setting (key 0x6062): its row's key, 0x6063 English ..
+ * 0x607b, the records at 0x2a9a74 (found
+ * 2026-11-14: the settings object from the global object map, no task's). */
+#define OSOS_LANGUAGE_KEY  0x00192ca8
 #define OSOS_VOLUME_LEVEL  0x758
 #define OSOS_VOLUME_SET_13 0x001e9e88
 /* The play state, as the status bar's play icon reads it (0x9ba00, whose
@@ -196,6 +227,15 @@
  * task 0xfebf8) reads it (0x266034): 100 none (its start value), else 0, 1 or
  * 3: the Classic's OSOS_ACCESSORY_ID. Its state is at RAM 0x1081ff74. */
 #define OSOS_ACCESSORY_ID  0x1081ff75
+
+/* Headphone jack: GPIOA input
+ * (PP5020 0x6000d030), bit 7 set while a plug is in. The jack task 0x28564c
+ * monitors pin Jack_GetPin 0x266144 = 15, which GpioPin_Init 0x2218e4 makes
+ * port 0, mask 0x80, read at 0x6000d000 + 0x30 (GpioPin_ReadInput 0x2218ac);
+ * state 1 = plugged (0x1e2b64). Rockbox's iPod Video headphones_inserted()
+ * reads the same bit. */
+#define OSOS_HEADPHONE_GPIO 0x6000d030u
+#define OSOS_HEADPHONE_BIT  0x80u
 #define OSOS_USEC_TIMER 0x60005010 /* PP502x microsecond counter */
 
 /* --- Status bar --------------------- */
@@ -248,5 +288,64 @@
  * XML-escape. src/features/sysinfo.c. */
 #define OSOS_PLIST_ADD_STRING 0x00148550
 #define OSOS_PLIST_CLOSE_DICT 0x00148640
+
+/* --- Album year ---------------------- */
+
+/* Browser_GetAlbumName(browser, index, out): out[0] the UTF-16 units, then
+ * up to 255 of them; 0, or -0x32 past the albums. Album `index` is the
+ * library's album list: the count at browser + 0xc6c, each album's name
+ * index (its first track's +0x34, the album pool's) at browser + 0xc60. */
+#define OSOS_BROWSER_ALBUM_NAME   0x0009c9fc
+#define OSOS_BROWSER_ALBUM_KEYS   0xc60
+#define OSOS_BROWSER_ALBUM_COUNT  0xc6c
+/* SortEntry_GetTrack(entry): the entry's track, or 0. A track: + 0x34 its
+ * album pool index (Track_GetAlbumName 0x9f8a4 reads the name by it), + 0x76
+ * the year, u16 (mhit + 0x34, the parser 0xd7888 stores it at 0xd7a88). */
+#define OSOS_SORT_ENTRY_TRACK     0x0009e418
+#define OSOS_TRACK_ALBUM_KEY      0x34
+#define OSOS_TRACK_YEAR           0x76
+#define OSOS_TRACK_ALBUM_NAME     0x0009f8a4 /* (track, out) as above */
+/* TrackRef_MakeAlbumString(string, ref): makes `string` the track's album
+ * (vtable + 0x4c, TrackRef_GetAlbumText 0x21d354). A TrackRef: vtable slot
+ * 0 says it is valid, + 4 its track, + 0x10 its type (2: none to read). */
+#define OSOS_TRACKREF_ALBUM       0x0021d3c8
+#define OSOS_TRACKREF_TRACK       0x4
+#define OSOS_TRACKREF_TYPE        0x10
+/* String_AssignUtf16(string, units, count). */
+#define OSOS_STRING_ASSIGN_UTF16  0x00223884
+
+/* --- Output rate --------------------- */
+
+/* AudioMixer_SetOutputRate(mixer, rate) -> the rate the codec took: sends a
+ * rate control to the codec (on the 5.5G the WM8758, which takes every
+ * common rate) and the input device. AudioEngine_RunDecoder (COP) calls it
+ * at each track's bind; on a new rate its result is the engine's resampler
+ * output, {track rate, result} (SrcRatesProp_Set 0x1f0138), identity in
+ * stock. */
+#define OSOS_MIXER_SET_OUTPUT_RATE 0x0023ec80
+/* DRAM at 0x10000000 is the uncached view of what OSOS runs at 0 (Rockbox
+ * pp5020.h NOCACHE_BASE): what the CPU and the COP both read and write. */
+#define OSOS_UNCACHED              0x10000000u
+
+/* OSOS's resampler object (the engine's, vtable 0x67709c): + 8 channels,
+ * + 0xc bytes per sample, + 0x38 / + 0x3c its block's input / output frames,
+ * + 0x7d its mode (0 the x2 / x4 FIR, 1 linear, 2 none). AudioSrc_Process
+ * 0x234e60 (slot + 0x1c) is called (resampler, in, out, bytes) by the chunk
+ * handler 0x24ab48, in place, with a decoder's whole chunk; the engine then
+ * plays f2i(fmul(i2f(bytes), fdiv(i2f(+0x3c), i2f(+0x38)))) bytes of it, or
+ * + 0x3c frames when the chunk is one block. The linear mode converts one
+ * block only. */
+#define OSOS_SRC_PROCESS     0x00234e60
+#define OSOS_SRC_CHANNELS    0x08
+#define OSOS_SRC_SAMPLE_BYTES 0x0c
+#define OSOS_SRC_BLOCK_IN    0x38
+#define OSOS_SRC_BLOCK_OUT   0x3c
+#define OSOS_SRC_MODE        0x7d
+#define OSOS_SRC_MODE_LINEAR 1
+/* The soft-float helpers the engine sizes a chunk with (0x24ab48). */
+#define OSOS_FLOAT_FROM_INT  0x002a89e8
+#define OSOS_FLOAT_DIV       0x002a85c4 /* (a, b) -> a / b */
+#define OSOS_FLOAT_MUL       0x002a8ac4
+#define OSOS_FLOAT_TO_INT    0x002a8860
 
 #pragma GCC diagnostic pop

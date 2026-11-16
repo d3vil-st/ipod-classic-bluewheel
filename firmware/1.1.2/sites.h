@@ -62,6 +62,17 @@
  * firmware/2.0.4/sites.h): src/features/sysinfo.c. */
 #define OSOS_SYSINFO_CLOSE_CALL   0x0812a5ccu
 
+/* Deep sleep (see firmware/2.0.4/sites.h): PowerUI_EnterLightSleep
+ * 0x08178c60 has 2.0.4's 30 -> 240 sequence word for
+ * word and calls Power_ArmDeepSleepAlarm 0x08045a64
+ * (kernel signal 0x11) at 0x08178cd8. src/bt/deep_sleep.c. */
+#define OSOS_POWER_ARM_DEEP_SLEEP_ALARM 0x08045a64u
+#define OSOS_DEEP_SLEEP_ALARM_CALL      0x08178cd8u
+
+/* LanguageProvider vtable (0x088cf088) +0x74, holding OSOS_LANGUAGE_ACTIVATE
+ * (src/features/clock24.c; see firmware/2.0.4/sites.h). */
+#define OSOS_LANGUAGE_ACTIVATE_SLOT 0x088cf0fcu
+
 #pragma GCC diagnostic pop
 
 /* The two `bl AudioSource_Create` (OSOS_SOURCE_FACTORY): the track loaders

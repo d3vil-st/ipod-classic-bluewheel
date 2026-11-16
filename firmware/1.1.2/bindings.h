@@ -110,6 +110,20 @@
  * points here. */
 #define OSOS_POWER_MODE               0x08911ac4u
 
+/* Minutes from light sleep to deep sleep (see firmware/2.0.4/bindings.h):
+ * PowerUI_EnterLightSleep 0x08178c60 loads it through
+ * its literal at 0x08178d9c. Debug only. */
+#define OSOS_DEEP_SLEEP_MINUTES       0x08912104u
+
+/* LanguageProvider (see firmware/2.0.4/bindings.h): Activate 0x081068c4 is 2.0.4's 0x08122bf8
+ * instruction for instruction (the 24-hour byte +0x4c8, format 0x11 at
+ * +0x477), FormatById (vt+0x84, 0x0825c9e8) is 2.0.4's word for word, and
+ * the idle clock's FormatDateTime call with format 0x12 is at 0x081c749c,
+ * as 2.0.4's at 0x081ece50. src/features/clock24.c. */
+#define OSOS_LANGUAGE_ACTIVATE        0x081068c4u
+#define OSOS_LANGUAGE_24_HOUR         0x4c8
+#define OSOS_LANGUAGE_IDLE_TIME_FORMAT 0x487
+
 /* Dock accessory ID: signed byte the accessory
  * task 0x080a4b88 stores the pin-21 ID resistor class in (PMU ADC channel 1;
  * 100 = none, else 0..15). It opens UART0 for iAP only on a later event.

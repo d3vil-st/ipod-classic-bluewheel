@@ -452,35 +452,39 @@ static struct cfw_ui_text *text_of(uint16_t id)
     return 0;
 }
 
-/* FNV-1a, as toolkit/pp_menus.py hashes the titles. */
-static uint32_t text_hash(const char *text)
+/* The UI's string table (bindings.h OSOS_UI_STRINGS), or 0 before it is
+ * made: the same from every task. */
+static void *strings(void)
 {
-    uint32_t hash = 2166136261u;
-    while (*text)
-        hash = (hash ^ (uint8_t)*text++) * 16777619u;
-    return hash;
+    return *(void *volatile *)OSOS_UI_STRINGS;
 }
 
-/* The iPod's language among ours (<ui>.l10n), or 0 for English: the hash of
- * Apple's Date & Time title, from the stock lookup (ours answers that ID for
- * our level-2 pages) through this task's string table (none: the last one
- * found). The text stays put while the language does. */
+/* Apple's 'Str ' `stock` in the iPod's language. A negative ID goes in
+ * sign-extended, as OSOS's own callers pass it: the banks match the whole
+ * word (0x1405ac), and store -32 as 0xffffffe0 (2026-11-14, Russian
+ * "Settings" stayed English). */
+static const char *stock_text(uint16_t stock)
+{
+    void *table = strings();
+    return table ? cfw_lookup_stock(table, CFW_TYPE_STR, (uint32_t)(int32_t)(int16_t)stock) : 0;
+}
+
+/* The iPod's language among ours (<ui>.l10n), or 0 for English: the
+ * Language setting (OSOS_LANGUAGE_KEY), which each locale is keyed by
+ * (toolkit/pp_menus.py LOCALE_KEYS). */
 static const struct cfw_ui_locale *locale(void)
 {
-    static const char *seen;
+    static uint32_t seen;
     static const struct cfw_ui_locale *found;
     if (!UI.locale_count)
         return 0;
-    char *context = OSOS_CALL(OSOS_TASK_CONTEXT, char *(*)(void))();
-    void *table = context ? *(void **)(context + OSOS_CONTEXT_STRINGS) : 0;
-    const char *key = table ? cfw_lookup_stock(table, CFW_TYPE_STR, OSOS_STR_DATE_TIME_TITLE) : 0;
-    if (!key || key == seen)
+    uint32_t key = (uint16_t)OSOS_CALL(OSOS_LANGUAGE_KEY, int (*)(void))();
+    if (key == seen)
         return found;
     seen = key;
     found = 0;
-    uint32_t hash = text_hash(key);
     for (unsigned int i = 0; i < UI.locale_count && !found; i++)
-        if (UI.locales[i].key == hash)
+        if (UI.locales[i].key == key)
             found = &UI.locales[i];
     return found;
 }
@@ -492,6 +496,12 @@ static const char *ui_text(uint16_t id)
         text = text_of(text->alias);
     if (!text)
         return 0;
+    if (text->stock && !text->size) {
+        /* Apple's own word, in the iPod's language (as locale() reads it). */
+        const char *stock = stock_text(text->stock);
+        if (stock)
+            return stock;
+    }
     const struct cfw_ui_locale *language = text->size ? 0 : locale();
     for (uint32_t i = 0; language && i < language->count; i++)
         if (language->texts[i].id == text->id)
@@ -544,6 +554,30 @@ static uint32_t row_key(const struct cfw_ui_row *row)
     return level && level < LEVELS ? templates[level].key : OSOS_SETTINGS_KEY_LEGAL;
 }
 
+/* The stock Settings row with key `want`, or Legal's (0). */
+static const unsigned char *stock_item(const unsigned char *settings_menu, uint32_t want)
+{
+    for (uint32_t i = 0; i < word(settings_menu); i++) {
+        const unsigned char *item = settings_menu + 4 + ITEM * i;
+        if (want ? word(item + ITEM_KEY) == want
+                 : *(const uint16_t *)(item + ITEM_LABEL) == OSOS_SETTINGS_LABEL_LEGAL)
+            return item;
+    }
+    return 0;
+}
+
+/* A row's Menu item lent to a hold (cfw_ui_open_hold) and its own bytes,
+ * put back once the page it opens is there (reached). */
+static unsigned char *lent_item;
+static unsigned char lent_bytes[ITEM];
+
+static void return_item(void)
+{
+    if (lent_item)
+        copy(lent_item, lent_bytes, ITEM);
+    lent_item = 0;
+}
+
 /* Page `index`'s Menu: a copy of a stock Settings row per row not hidden. */
 static unsigned char *make_menu(unsigned int index)
 {
@@ -554,6 +588,8 @@ static unsigned char *make_menu(unsigned int index)
     if (!settings_menu || (!menu && !(menu = allocate(4 + ITEM * page->count))))
         return 0;
     UI.menus[index] = menu;
+    if (lent_item >= menu && lent_item < menu + 4 + ITEM * page->count)
+        lent_item = 0; /* made again: nothing to put back */
     unsigned int count = 0;
     for (unsigned int r = page->first; r < page->first + page->count; r++) {
         const struct cfw_ui_row *row = &UI.rows[r];
@@ -566,13 +602,7 @@ static unsigned char *make_menu(unsigned int index)
                             ? OSOS_SETTINGS_KEY_SOUND_CHECK : row_key(row);
         if (want == OSOS_SETTINGS_KEY_LEGAL)
             want = 0;
-        const unsigned char *template = 0;
-        for (uint32_t i = 0; !template && i < word(settings_menu); i++) {
-            const unsigned char *item = settings_menu + 4 + ITEM * i;
-            if (want ? word(item + ITEM_KEY) == want
-                     : *(const uint16_t *)(item + ITEM_LABEL) == OSOS_SETTINGS_LABEL_LEGAL)
-                template = item;
-        }
+        const unsigned char *template = stock_item(settings_menu, want);
         if (!template)
             continue;
         unsigned char *item = copy(menu + 4 + ITEM * count++, template, ITEM) - ITEM;
@@ -764,8 +794,13 @@ static unsigned int depth(const struct cfw_ui_page *page)
 
 /* Find gave our page `page`: its push, or OSOS going back to it (by its
  * stock screen's ID) from a page further down, which is left: its `back`. */
+static void hold_mode(const struct cfw_ui_page *page);
+
 static void reached(const struct cfw_ui_page *page)
 {
+    hold_mode(page);
+    if (page == pushing)
+        return_item();
     if (page == pushing) {
         top = page;
         pushing = 0;
@@ -946,6 +981,13 @@ static int set(void *self, uint32_t op, uint32_t key, void *value)
     if (action)
         cfw_ui_event(action, 0);
     cfw_ui_redraw(row->label);
+    if (row->back) {
+        /* back="true": then back to the page below, as a press of Menu
+         * (queued to this task, as the UI handler's remote Menu 0x49). */
+        void (*key)(uint32_t, int, int) = OSOS_CALL(OSOS_KEY_EVENT, void (*)(uint32_t, int, int));
+        key(OSOS_KEY_MENU, 1, 0);
+        key(OSOS_KEY_MENU, 0, 0);
+    }
     return 1;
 }
 #else
@@ -988,4 +1030,102 @@ static void rested(uint16_t list, int row)
         rest(page, r);
 }
 
-const struct cfw_ui_engine cfw_ui_engine = {resource, find, selected, get, set, rested};
+#if defined(CFW_UI_PAGES)
+/* The page a hold of Select was on (held), for cfw_ui_open_hold. */
+static const struct cfw_ui_page *held_on;
+
+/* The visible list of page `page`, or 0 (View flags & 0x1800 == 0x800,
+ * as the list's own event method tests it). */
+static void *shown_list(const struct cfw_ui_page *page)
+{
+    void *list = page_list(page);
+    return list && (*(uint32_t *)((char *)list + OSOS_LIST_FLAGS) & 0x1800) == 0x800 ? list : 0;
+}
+
+/* Select's hold mode: a hold while page `page` (one with a hold) shows,
+ * else what it was (OSOS_KEY_MODE_*). Set when such a page is reached, so
+ * the press gets OSOS's hold delay, and checked at each push of Select. */
+static void hold_mode(const struct cfw_ui_page *page)
+{
+    static int saved = -1;
+    int want = page && page->hold;
+    if (want && saved < 0) {
+        saved = OSOS_CALL(OSOS_KEY_MODE_GET, int (*)(int))(OSOS_KEY_SELECT) & 0xff;
+        OSOS_CALL(OSOS_KEY_MODE_SET, void (*)(int, int))(OSOS_KEY_SELECT, OSOS_KEY_MODE_HOLD);
+    } else if (!want && saved >= 0) {
+        OSOS_CALL(OSOS_KEY_MODE_SET, void (*)(int, int))(OSOS_KEY_SELECT, saved);
+        saved = -1;
+    }
+}
+
+static void key_down(void)
+{
+    hold_mode(top && shown_list(top) ? top : 0);
+}
+
+/* Select held on the page on top: as the Classic's hold, which says which
+ * row the cursor is on (rest) and then sends the page's hold; bt.c opens
+ * the hold's page for a device row (cfw_ui_open_hold), nothing on Search. */
+static void held(void)
+{
+    const struct cfw_ui_page *page = top;
+    void *list = page && page->hold ? shown_list(page) : 0;
+    if (!list)
+        return;
+    unsigned int r = page_row(page, list_cursor(list));
+    if (page->refresh && page->per_row && r < page->count && r < 9)
+        rest(page, r);
+    held_on = page;
+    cfw_ui_event(page->hold, 0);
+    held_on = 0;
+}
+
+/* Open the held page's hold page: OSOS pushes a screen only from a row whose
+ * item opens one, so the cursor's item becomes the hold page's level's
+ * opener (as make_menu makes a row that opens a page) and is activated;
+ * the item is put back once the page is there (reached). */
+void cfw_ui_open_hold(void)
+{
+    const struct cfw_ui_page *page = held_on;
+    if (!page || page->hold_page >= UI.page_count)
+        return;
+    const struct cfw_ui_page *target = &UI.pages[page->hold_page];
+    void *list = shown_list(page);
+    unsigned char *menu = UI.menus[page - UI.pages];
+    const unsigned char *settings_menu = OSOS_CALL(OSOS_RESOURCE_GLOBAL,
+        const unsigned char *(*)(uint32_t, uint32_t))(CFW_TYPE_MENU, OSOS_SETTINGS_MENU);
+    if (!list || !menu || !settings_menu || target->level < 1 || target->level >= LEVELS)
+        return;
+    int cursor = list_cursor(list);
+    const unsigned char *opener = stock_item(settings_menu, templates[target->level].key);
+    if (cursor < 0 || (uint32_t)cursor >= word(menu) || !opener)
+        return;
+    return_item();
+    unsigned char *item = menu + 4 + ITEM * (unsigned int)cursor;
+    copy(lent_bytes, item, ITEM);
+    lent_item = item;
+    copy(item, opener, ITEM);
+    *(uint16_t *)(item + ITEM_LABEL) = *(const uint16_t *)(lent_bytes + ITEM_LABEL);
+    *(uint16_t *)(item + ITEM_LABEL_AGAIN) = *(const uint16_t *)(lent_bytes + ITEM_LABEL_AGAIN);
+    bound[target->level].screen = 0;
+    bound[target->level].page = target;
+    pushing = target;
+    cfw_page_trace.matches++;
+    OSOS_CALL(OSOS_MENU_ACTIVATE, int (*)(void *, int))(list, cursor);
+}
+#else
+static void held(void)
+{
+}
+
+static void key_down(void)
+{
+}
+
+void cfw_ui_open_hold(void)
+{
+}
+#endif
+
+const struct cfw_ui_engine cfw_ui_engine = {resource, find, selected, get, set, rested, held,
+                                             key_down};

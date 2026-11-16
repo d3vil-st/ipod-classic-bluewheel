@@ -435,33 +435,14 @@ static void render_row(const struct cfw_ui_action *row, int (*listed)(const stru
  * otherwise switch Bluetooth off. */
 static uint8_t rendered_power = POWER_OFF;
 
-#if defined(OSOS_FIRMWARE_13)
-/* The iPod Video's Device page opens from each device row (it has no hold)
- * and starts with Connect, or Disconnect for the connected device
- * (bluetooth.ui video="true"). */
-enum { DEV_CONNECT, DEV_DISCONNECT };
-
-/* Under cfw_irq_save: device `slot` is the connected one (it reads
- * "Connected", not one being connected to), as for a Devices row. */
-static int is_linked(int slot)
-{
-    return bt.power_state == POWER_ON && slot >= 0 && bt.a2dp >= A2DP_CONNECTED &&
-           str_equal(bt.devices[slot].mac, bt.link_mac) &&
-           !str_equal(bt.devices[slot].mac, bt.connect_mac);
-}
-#endif
-
 /* Device page, opened by a hold on a Devices row: the device as its title,
- * Cancel, Forget This Device. */
+ * Forget This Device (Menu goes back). */
 static void render_device_page(void)
 {
     char name[NAME_LEN + 8]; /* a formatted MAC is 17 characters */
     uint32_t flags = cfw_irq_save();
     int slot = find_device(bt.selected_mac);
     int paired = slot >= 0 && bt.devices[slot].paired;
-#if defined(OSOS_FIRMWARE_13)
-    int linked = is_linked(slot);
-#endif
     device_label(name, sizeof(name), bt.selected_name, bt.selected_mac);
     cfw_irq_restore(flags);
 
@@ -472,9 +453,6 @@ static void render_device_page(void)
                           str_equal(bt.forget_mac, bt.selected_mac)
                       ? bt.forget_state
                       : paired ? FORGET_READY : FORGET_NOT_PAIRED);
-#if defined(OSOS_FIRMWARE_13)
-    cfw_ui_status(&cfw_bt_devconnect, linked ? DEV_DISCONNECT : DEV_CONNECT);
-#endif
 }
 
 /* Status-bar icon (src/core/statusbar.c): none while Off, grey while On,
@@ -718,6 +696,9 @@ static int queue_connect(int slot)
 }
 
 void *cfw_bt_action_controller;
+#ifndef OSOS_CONTROLLER_OPTIONAL
+#define OSOS_CONTROLLER_OPTIONAL 0 /* the Classic opens pages through its controller */
+#endif
 
 /* Devices: the row the cursor rests on (its rest event, CFW_BT_R<n>), -1 on
  * none or on Search. A hold is a layout event that doesn't say the row. */
@@ -787,16 +768,10 @@ int cfw_bt_action(const char *action, uint32_t argument)
     int open = cfw_string_equal(action, "CFW_BT_Open")
             || cfw_string_equal(action, "CFW_BT_Devices_Open") || rest;
     int hold = cfw_string_equal(action, "CFW_BT_Hold");
-    int dev_cancel = cfw_string_equal(action, "CFW_BT_DevCancel")
-                  || cfw_string_equal(action, "CFW_BT_DevBack");
+    int dev_cancel = cfw_string_equal(action, "CFW_BT_DevBack"); /* Menu */
     int search_back = cfw_string_equal(action, "CFW_BT_SearchBack");
     int devices_back = cfw_string_equal(action, "CFW_BT_DevicesBack");
     int dev_forget = cfw_string_equal(action, "CFW_BT_DevForget");
-#if defined(OSOS_FIRMWARE_13)
-    int dev_connect = cfw_string_equal(action, "CFW_BT_DevConnect");
-#else
-    const int dev_connect = 0;
-#endif
     int forget_all = cfw_string_equal(action, "CFW_BT_ForgetAll");
     int autoconn = cfw_string_equal(action, "CFW_BT_AutoConn_Toggle");
     int input = cfw_string_equal(action, "CFW_BT_Input_Toggle");
@@ -812,7 +787,7 @@ int cfw_bt_action(const char *action, uint32_t argument)
     int device = paired_row || found_row;
 
     if (!(open || power || search || device || hold || dev_cancel || search_back || dev_forget ||
-          dev_connect || devices_back ||
+          devices_back ||
           forget_all || autoconn || input || name
 #ifdef CFW_BT_COMPANION
           || ble
@@ -929,7 +904,7 @@ int cfw_bt_action(const char *action, uint32_t argument)
         }
         cfw_irq_restore(flags);
         log_event("hold", (uint32_t)hover_row, (uint32_t)slot);
-        if (slot >= 0 && cfw_bt_action_controller) {
+        if (slot >= 0 && (cfw_bt_action_controller || OSOS_CONTROLLER_OPTIONAL)) {
             hold_open = 1;
             devices_shown(0); /* the Device page covers it */
             osos_controller_post_event(cfw_bt_action_controller, "CFW_BT_Device");
@@ -937,20 +912,6 @@ int cfw_bt_action(const char *action, uint32_t argument)
     } else if (dev_cancel) {
         hold_open = 0;
         devices_shown(1); /* both go back to Devices */
-    } else if (dev_connect) {
-#if defined(OSOS_FIRMWARE_13)
-        /* The Device page's Connect: as a Devices row on the Classic. */
-        uint32_t flags = cfw_irq_save();
-        int slot = find_device(bt.selected_mac);
-        int disconnect = is_linked(slot);
-        int queued = !disconnect && queue_connect(slot);
-        cfw_irq_restore(flags);
-        log_event("dev connect", (uint32_t)slot, (uint32_t)disconnect);
-        if (disconnect)
-            request_set(REQ_DISCONNECT);
-        else if (queued)
-            request_set(REQ_CONNECT);
-#endif
     } else if (dev_forget) {
         hold_open = 0;
         devices_shown(1);

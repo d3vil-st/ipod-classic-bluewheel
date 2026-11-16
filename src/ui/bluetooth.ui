@@ -27,9 +27,9 @@
                           the connected one; its row reads Connecting...,
                           Connected or Couldn't Connect. Holding Select on
                           a device opens the Device page, titled with its
-                          name (CFW_BT_Device_Title): Cancel, then Forget
-                          This Device (both go back to the list, where a
-                          forgotten row then disappears). The hold is a
+                          name (CFW_BT_Device_Title): Forget This Device
+                          (back to the list, where the forgotten row then
+                          disappears; Menu goes back without it). The hold is a
                           layout event (no row has one), so each row's rest
                           event, CFW_BT_R1.., tells bt.c which row the
                           cursor is on; bt.c opens the page itself
@@ -126,15 +126,6 @@
   <values id="cfw_bt_found6_names"><value number="0" label="Found 6"/></values>
   <!-- Device page (a hold on a Devices row; bt.c tracks which device).
        Order matches enum dev_forget_label in bt.c. -->
-  <values id="cfw_bt_devcancel_states" classic="true">
-    <value number="0" label="Cancel"/>
-  </values>
-  <!-- The iPod Video's Device page (a device's row opens it there; no hold):
-       order matches bt_menu.c's DEV_CONNECT, DEV_DISCONNECT. -->
-  <values id="cfw_bt_devconnect_states" video="true">
-    <value number="0" label="Connect"/>
-    <value number="1" label="Disconnect"/>
-  </values>
   <values id="cfw_bt_forgetall_states">
     <value number="0" label="Forget All Devices"/>
     <value number="1" label="Forgetting..."/>
@@ -172,16 +163,12 @@
         <action id="CFW_BT_Found5" title="Found 5" values="cfw_bt_found5_names"/>
         <action id="CFW_BT_Found6" title="Found 6" values="cfw_bt_found6_names"/>
       </menu>
-      <!-- Cancel first, where the cursor starts, as in Settings > Reset
-           Settings. On the iPod Video every device row opens this page
-           (toolkit/pp_menus.py: a hold-opens page), which starts with
-           Connect instead. -->
+      <!-- No Cancel: Menu goes back (on-back). The iPod Video's hold of
+           Select opens it as the Classic's does (src/pp/ui_hooks.c,
+           toolkit/pp_menus.py hold-opens); there back="true" presses Menu
+           (screens.c set). -->
       <menu id="CFW_BT_Device" title="Device" style="list" hidden="true"
             refresh="CFW_BT_R" dynamic-title="true" on-back="CFW_BT_DevBack">
-        <action id="CFW_BT_DevCancel" title="Cancel" values="cfw_bt_devcancel_states"
-                back="true" classic="true"/>
-        <action id="CFW_BT_DevConnect" title="Connect" values="cfw_bt_devconnect_states"
-                video="true"/>
         <action id="CFW_BT_DevForget" title="Forget This Device"
                 values="cfw_bt_devforget_states" back="true"/>
       </menu>

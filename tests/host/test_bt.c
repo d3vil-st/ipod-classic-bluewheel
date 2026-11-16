@@ -1875,7 +1875,7 @@ static void test_hold_opens_forget_for_rested_row(void)
     CHECK_STR(fake_last_controller_event(), "controller.CFW_BT_Device");
     CHECK_STR(fake_device_title(), "Speaker");
     CHECK(fake_devforget_label() == 0); /* Forget This Device */
-    ui("CFW_BT_DevCancel");
+    ui("CFW_BT_DevBack"); /* Menu */
     fake_run(200);
     CHECK(fake_module.paired_count == 2);
     CHECK(fake_sent_prefix("AT+A2DPCONN") == 0);
@@ -1900,13 +1900,13 @@ static void test_hold_release_does_not_connect(void)
     fake_run(200);
     CHECK(fake_sent_prefix("AT+A2DPCONN") == 0);
     CHECK_STR(fake_row_name(0), "Headphones");
-    ui("CFW_BT_DevCancel");
+    ui("CFW_BT_DevBack"); /* Menu */
     ui("CFW_BT_Device1"); /* a real select */
     REQUIRE(fake_run_until(streaming, LONG) >= 0);
     CHECK(fake_sent("AT+A2DPCONN=112233445566") == 1);
 }
 
-/* Without a stray release, leaving the Device page (Cancel or Menu) leaves
+/* Without a stray release, leaving the Device page (Menu) leaves
  * the next select a connect. */
 static void test_select_after_hold_page_connects(void)
 {
@@ -1934,7 +1934,7 @@ static void test_hold_on_search_row_opens_nothing(void)
     ui("CFW_BT_Hold");
     CHECK(fake_controller_events() == 1);
     CHECK_STR(fake_device_title(), "Headphones");
-    ui("CFW_BT_DevCancel");
+    ui("CFW_BT_DevBack"); /* Menu */
     ui("CFW_BT_Search_Open");
     fake_run(100);
     ui("CFW_BT_Hold"); /* back on Devices, the cursor on Search */

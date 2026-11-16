@@ -74,7 +74,7 @@ PROFILES = {
     # Bluetooth code itself is CFW_EXTRA.BIN on the rsrc volume, loaded at
     # boot into RAM the heap push frees. Carries the resampler lock, gated
     # on an active Bluetooth link, and deep sleep 10 minutes after light sleep
-    # instead of 30 while Bluetooth is on (CFW_FEATURE_BT_DEEP_SLEEP, 2.0.4).
+    # instead of 30 while Bluetooth is on (CFW_FEATURE_BT_DEEP_SLEEP, the Classic).
     # On 1.3: the Classic's worker
     # (src/bt over src/pp/osos.h) and its Bluetooth menu (bluetooth.ui as
     # pages) in CFW_EXTRA with the page engine and the dock UART driver
@@ -82,8 +82,10 @@ PROFILES = {
     # interrupt hook (ser0.c), the database-loaded signal and the sleep hook.
     "bt": dict(
         firmwares=FIRMWARES,
-        pp_sources=PP_FRAMEWORK + ["pp/ser0.c", "pp/database.c", "pp/sleep.c"],
-        pp_defines=["CFW_FEATURE_BT"],
+        pp_sources=PP_FRAMEWORK + ["pp/ser0.c", "pp/database.c", "pp/sleep.c",
+                                   "pp/resampler.c"],
+        pp_defines=["CFW_FEATURE_BT", "CFW_FEATURE_RESAMPLER_LOCK",
+                    "CFW_FEATURE_RESAMPLER_LOCK_BT_GATED"],
         pp_ui=["bluetooth.ui"],
         pp_extra=PP_EXTRA + ["core/irq.c", "pp/osos13.c", "pp/uart.c", "bt/bt.c",
                              "bt/bt_menu.c", "bt/bt_devices.c", "bt/bt_power.c",
@@ -105,6 +107,8 @@ PROFILES = {
         sources=FRAMEWORK + ["core/ui.c", "features/album_year.c",
                              "features/now_playing_year.c"],
         hooks=["features/album_year_hooks.c"],
+        firmwares=FIRMWARES,
+        pp_sources=PP_FRAMEWORK + ["pp/album_year.c"],
     ),
     # Settings > Clicker cycles Off / Speaker / Headphones / Both (1.3: src/pp/clicker.c).
     "clicker": dict(sources=FRAMEWORK + ["core/ui.c", "features/clicker.c"],
@@ -116,7 +120,7 @@ PROFILES = {
                       defines=["CFW_FEATURE_RESAMPLER_LOCK"]),
     # The Now Playing idle clock follows Settings > Date & Time > 24 Hour Clock.
     "clock24": dict(sources=FRAMEWORK + ["core/ui.c", "features/clock24.c"],
-                    firmwares=["2.0.4"]),
+                    firmwares=CLASSIC),
     # SysInfoExtended (the device-info plist a PC reads over USB) names the
     # build: a Bluewheel key, its version and its features as a bitmask
     # (PROFILE_BITS; src/features/sysinfo.c, the same source on 1.3). Opt-in:
@@ -153,19 +157,25 @@ PROFILES = {
     "rating": dict(sources=None, firmwares=["1.3"],
                    pp_sources=PP_FRAMEWORK + ["pp/rating.c"],
                    pp_defines=["CFW_FEATURE_RATING"], pp_views=["rating"]),
+    # Now Playing's Select cycle without the album art page and the lyrics
+    # (1.3: the UI script's tests, src/pp/now_playing.c).
+    "nowplaying": dict(sources=None, firmwares=["1.3"],
+                       pp_sources=PP_FRAMEWORK + ["pp/now_playing.c"]),
     # Everything the firmware supports in one bundle: core framework, Bluetooth
     # (CFW_EXTRA) with its status-bar icon and the BLE companion, the resampler
-    # lock (BT-gated), Album Year, Clicker, FLAC playback, on 2.0.4 the 24-hour
-    # idle clock and on 1.1.2 the LBA48 patch. Needs the high section for its
+    # lock (BT-gated), Album Year, Clicker, FLAC playback, the 24-hour idle
+    # clock and on 1.1.2 the LBA48 patch. Needs the high section for its
     # menu resources and the FLAC player. On 1.3: everything its port offers,
-    # the opt-ins included (compose(["bt", "clicker", "flac", "rating",
-    # "sysinfo"], "1.3"); FULL_OPT_IN).
+    # the opt-ins included (compose(["albumyear", "bt", "clicker", "flac",
+    # "nowplaying", "rating", "sysinfo"], "1.3"); FULL_OPT_IN).
     "full": dict(
         firmwares=FIRMWARES,
-        pp_sources=PP_FRAMEWORK + ["pp/ser0.c", "pp/database.c", "pp/sleep.c", "pp/clicker.c",
-                                   "pp/flac_hooks.c", "pp/rating.c", "features/sysinfo.c"],
+        pp_sources=PP_FRAMEWORK + ["pp/album_year.c", "pp/ser0.c", "pp/database.c", "pp/sleep.c",
+                                   "pp/clicker.c", "pp/flac_hooks.c", "pp/rating.c",
+                                   "pp/now_playing.c", "pp/resampler.c", "features/sysinfo.c"],
         pp_defines=["CFW_FEATURE_BT", "CFW_FEATURE_CLICKER", "CFW_FEATURE_FLAC",
-                    "CFW_FEATURE_RATING", "CFW_FEATURE_SYSINFO"],
+                    "CFW_FEATURE_RATING", "CFW_FEATURE_SYSINFO", "CFW_FEATURE_RESAMPLER_LOCK",
+                    "CFW_FEATURE_RESAMPLER_LOCK_BT_GATED"],
         pp_ui=["bluetooth.ui"],
         pp_views=["rating"],
         pp_extra=PP_EXTRA + ["core/irq.c", "pp/osos13.c", "pp/uart.c", "bt/bt.c",
@@ -186,7 +196,7 @@ PROFILES = {
                "bt/bt_devices.c", "bt/bt_power.c", "bt/bt_debug.c",
                "bt/bt_uart.c", "core/ui.c", "core/irq.c"],
         firmware_addons={"1.1.2": ["lba48"]},
-        firmware_sources={"2.0.4": ["features/clock24.c"]},
+        firmware_sources={"2.0.4": ["features/clock24.c"], "1.1.2": ["features/clock24.c"]},
         ble=list(CLASSIC),  # the BLE companion, as in `ble`
         high=True,
     ),
@@ -219,10 +229,13 @@ DESCRIPTIONS = {
     "flac": "FLAC playback: .flac tracks play like the formats the iPod already knows.",
     "rating": "Now Playing shows the track's rating under the album, as on the iPod Classic "
               "(iPod Video).",
+    "nowplaying": "Select on Now Playing cycles the scrubber, seeking and the rating, without "
+                  "the album art page and the lyrics (iPod Video).",
     "full": "Everything for this firmware: Bluetooth with the BLE companion, Album "
-            "Year, Clicker, the resampler lock, FLAC, the 24-hour idle clock (2.0.4) and "
-            "disks above 128 GiB (1.1.2); on the iPod Video (1.3): Bluetooth, Clicker, FLAC, "
-            "the rating on Now Playing and the build name for the computer.",
+            "Year, Clicker, the resampler lock, FLAC, the 24-hour idle clock and disks above "
+            "128 GiB (1.1.2); on the iPod Video (1.3): Bluetooth with the resampler lock, Album "
+            "Year, Clicker, FLAC, the rating on Now Playing, a simpler Now Playing and the "
+            "build name for the computer.",
     "lba": "Stock firmware plus support for disks above 128 GiB (1.1.2).",
     "sysinfo": "The iPod tells a connected computer which build it runs: its device-info "
                "plist (SysInfoExtended) gets a Bluewheel key with the build's version and "
@@ -258,7 +271,7 @@ if missing:
 # A set is named by its features in alphabetical order joined by "+"
 # ("albumyear+bt+clicker"); the empty set is core.
 FEATURES = ("bt", "ble", "flac", "albumyear", "clicker", "clock24", "resampler", "lba48",
-            "sysinfo", "rating")
+            "sysinfo", "rating", "nowplaying")
 FEATURE_TITLES = {
     "bt": "Bluetooth audio",
     "ble": "Bluetooth audio + phone companion",
@@ -270,6 +283,7 @@ FEATURE_TITLES = {
     "lba48": "Disks above 128 GiB",
     "sysinfo": "Build name for the computer",
     "rating": "Rating on Now Playing",
+    "nowplaying": "Simpler Now Playing",
 }
 FEATURE_DESCRIPTIONS = dict(
     {f: DESCRIPTIONS[f] for f in FEATURES if f in DESCRIPTIONS},
@@ -303,6 +317,7 @@ PROFILE_BITS = {
     "bt": 0, "ble": 1, "flac": 2, "albumyear": 3, "clicker": 4, "clock24": 5,
     "resampler": 6, "lba48": 7, "sysinfo": 8,
     "high": 9, "debug": 10, "btlog": 11, "demo": 12, "rating": 13,
+    "nowplaying": 14,
 }
 # Bits 0..30, so the mask stays a positive 32-bit int.
 missing = sorted({*FEATURES, *FEATURE_VARIANTS, *NAME_FLAGS} - set(PROFILE_BITS))
@@ -341,7 +356,7 @@ def profile_name(mask):
 # Classic's Bluetooth (worker and menu); `ble` stays the Classic's. `full` there is
 # everything listed here, the opt-ins (FULL_OPT_IN) included. `flac` decodes in
 # CFW_EXTRA behind the file reads of a WAV track, a feature to choose as on the Classic.
-PP_FEATURES = {"1.3": ("bt", "clicker", "flac", "sysinfo", "rating")}
+PP_FEATURES = {"1.3": ("albumyear", "bt", "clicker", "flac", "sysinfo", "rating", "nowplaying")}
 # Every firmware installers combine features on.
 FEATURE_FIRMWARES = (*CLASSIC, *PP_FEATURES)
 

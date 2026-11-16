@@ -10,9 +10,41 @@
 struct cfw_boot_trace cfw_boot_trace;
 
 
+#if defined(CFW_UI_PAGES)
+/* Select held (0.5 s, type 6) since its last push: the hold the Classic's
+ * pages have (bluetooth.ui hold). 1.3's lists never see it (only the UI
+ * task's handler does), and do not activate on the release after it; the
+ * engine acts on the hold itself, and an activate until the next push is
+ * dropped. */
+static uint8_t select_held;
+
+PATCH_ARM int cfw_ui_handler(void *ui, void *event)
+{
+    int type = *(const int *)((const char *)event + 4);
+    uint8_t key = *((const uint8_t *)event + 0x12);
+    if (key == OSOS_KEY_SELECT && type == OSOS_EVENT_KEY_DOWN) {
+        select_held = 0;
+        const struct cfw_ui_engine *engine = cfw_engine();
+        if (engine)
+            engine->key_down();
+    } else if (key == OSOS_KEY_SELECT && type == OSOS_EVENT_KEY_HELD && !select_held) {
+        select_held = 1;
+        const struct cfw_ui_engine *engine = cfw_engine();
+        if (engine)
+            engine->held();
+    }
+    return OSOS_CALL(OSOS_UI_HANDLER, int (*)(void *, void *))(ui, event);
+}
+
+PATCH_POINTER(OSOS_UI_HANDLER_SLOT, OSOS_UI_HANDLER, cfw_ui_handler);
+#else
+enum { select_held = 0 };
+#endif
+
 /* A menu list's activate (the row the owner selected): the engine notes it,
- * then on to Apple's, which sends the row's 'MnuC' to the script. Rows are
- * told apart by their label, as in iPodFirm's album-artists. */
+ * then on to Apple's, which sends the row's 'MnuC' to the script; none
+ * after a hold. Rows are told apart by their label, as in iPodFirm's
+ * album-artists. */
 PATCH_ARM int cfw_menu_activate(void *list, int row)
 {
     const struct cfw_ui_engine *engine = cfw_engine();
@@ -20,6 +52,8 @@ PATCH_ARM int cfw_menu_activate(void *list, int row)
     char *item = engine && menu ? OSOS_CALL(OSOS_MENU_ITEM_AT, char *(*)(void *, int))(menu, row)
                                 : 0;
     const char *data = item ? *(const char **)(item + 0x10) : 0;
+    if (select_held)
+        return 1;
     if (engine)
         engine->selected(data ? *(const uint16_t *)(data + 0x14) : 0,
                          *(const uint16_t *)((char *)list + OSOS_MENU_LIST_ID));

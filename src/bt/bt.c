@@ -2412,6 +2412,7 @@ void cfw_bt_task(int argc, char **argv)
             continue;
         }
         hold_check();
+        osos_output_lock(cfw_bt_output_active());
         resync_check();
         uint32_t pending = request_latch();
         if (pm.held) /* these would reopen UART0 */

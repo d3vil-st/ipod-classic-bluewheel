@@ -3,8 +3,10 @@
 # fi_FI, fr_FR, hu_HU, it_IT, ja_JP, ko_KR, nl_NL, no_NO, pl_PL, pt_PT, ru_RU,
 # sv_SE, tr_TR, zh_CN, zh_TW). Lines are `English = translation`; the English
 # side must match a label or <phrase> exactly. Texts Apple already has (Settings,
-# Search, On, Off, Connected, Debug) use Apple's translations and need no line.
-# Missing lines show English. "Bluetooth" stays as is in every language.
+# Search, On, Off, Connected, Debug) use Apple's translations and need no line;
+# the Classic ignores one. 1.3 has no "Connected", so its lines below are the
+# Classic's own (2.0.4's language banks), for the iPod Video. Missing lines show
+# English. "Bluetooth" stays as is in every language.
 
 [de_DE]
 Devices = Geräte
@@ -28,6 +30,7 @@ Not Found = Nicht gefunden
 Docked = Im Dock
 Line Out = Line-Out
 Digital = Digital
+Connected = Verbunden
 
 [ru_RU]
 Devices = Устройства
@@ -51,6 +54,7 @@ Not Found = Не найден
 Docked = В доке
 Line Out = Линейный выход
 Digital = Цифровой
+Connected = Подключен
 
 [cs_CZ]
 Devices = Zařízení
@@ -74,6 +78,7 @@ Not Found = Nenalezeno
 Docked = V doku
 Line Out = Linkový výstup
 Digital = Digitální
+Connected = Připojeno
 
 [da_DK]
 Devices = Enheder
@@ -97,6 +102,7 @@ Not Found = Ikke fundet
 Docked = I dock
 Line Out = Line-udgang
 Digital = Digital
+Connected = Forbundet
 
 [el_GR]
 Devices = Συσκευές
@@ -120,6 +126,7 @@ Not Found = Δεν βρέθηκε
 Docked = Σε βάση
 Line Out = Έξοδος γραμμής
 Digital = Ψηφιακή
+Connected = Συνδεδεμένο
 
 [es_ES]
 Devices = Dispositivos
@@ -143,6 +150,7 @@ Not Found = No encontrado
 Docked = En la base
 Line Out = Salida de línea
 Digital = Digital
+Connected = Conectado
 
 [fi_FI]
 Devices = Laitteet
@@ -166,6 +174,7 @@ Not Found = Ei löytynyt
 Docked = Telakassa
 Line Out = Linjalähtö
 Digital = Digitaalinen
+Connected = Liitetty
 
 [fr_FR]
 Devices = Appareils
@@ -189,6 +198,7 @@ Not Found = Introuvable
 Docked = Sur la station
 Line Out = Sortie ligne
 Digital = Numérique
+Connected = Connecté
 
 [hu_HU]
 Devices = Eszközök
@@ -212,6 +222,7 @@ Not Found = Nem található
 Docked = Dokkolva
 Line Out = Vonalkimenet
 Digital = Digitális
+Connected = Csatlakoztatva
 
 [it_IT]
 Devices = Dispositivi
@@ -235,6 +246,7 @@ Not Found = Non trovato
 Docked = Nel dock
 Line Out = Uscita di linea
 Digital = Digitale
+Connected = Collegato
 
 [ja_JP]
 Devices = デバイス
@@ -258,6 +270,7 @@ Not Found = 見つかりません
 Docked = ドック接続中
 Line Out = ライン出力
 Digital = デジタル
+Connected = 接続されています
 
 [ko_KR]
 Devices = 기기
@@ -281,6 +294,7 @@ Not Found = 찾을 수 없음
 Docked = 도크 연결됨
 Line Out = 라인 출력
 Digital = 디지털
+Connected = 연결됨
 
 [nl_NL]
 Devices = Apparaten
@@ -304,6 +318,7 @@ Not Found = Niet gevonden
 Docked = In dock
 Line Out = Lijnuitgang
 Digital = Digitaal
+Connected = Verbonden
 
 [no_NO]
 Devices = Enheter
@@ -327,6 +342,7 @@ Not Found = Ikke funnet
 Docked = I dokk
 Line Out = Linjeutgang
 Digital = Digital
+Connected = Tilkoblet
 
 [pl_PL]
 Devices = Urządzenia
@@ -350,6 +366,7 @@ Not Found = Nie znaleziono
 Docked = W stacji dokującej
 Line Out = Wyjście liniowe
 Digital = Cyfrowe
+Connected = Podłączony
 
 [pt_PT]
 Devices = Dispositivos
@@ -373,6 +390,7 @@ Not Found = Não encontrado
 Docked = Na base
 Line Out = Saída de linha
 Digital = Digital
+Connected = Ligado
 
 [sv_SE]
 Devices = Enheter
@@ -396,6 +414,7 @@ Not Found = Hittades inte
 Docked = I docka
 Line Out = Linjeutgång
 Digital = Digital
+Connected = Anslutet
 
 [tr_TR]
 Devices = Aygıtlar
@@ -419,6 +438,7 @@ Not Found = Bulunamadı
 Docked = Yuvada
 Line Out = Hat Çıkışı
 Digital = Dijital
+Connected = Bağlı
 
 [zh_CN]
 Devices = 设备
@@ -442,6 +462,7 @@ Not Found = 未找到
 Docked = 已接入底座
 Line Out = 线路输出
 Digital = 数字
+Connected = 已连接
 
 [zh_TW]
 Devices = 裝置
@@ -465,3 +486,4 @@ Not Found = 找不到
 Docked = 已接上底座
 Line Out = 線路輸出
 Digital = 數位
+Connected = 已連接

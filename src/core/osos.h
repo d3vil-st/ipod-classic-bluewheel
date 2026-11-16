@@ -283,6 +283,13 @@ static inline void osos_volume_set(void *volume, uint32_t level, int notify)
 /* The media browser exists, i.e. the database is loaded: the test
  * DiskMode_ExitIfBrowserReady makes. Not yet early in a boot, nor through a
  * boot straight into disk mode (it is created after the cable comes out). */
+/* The resampler lock's gate where it needs telling (1.3, src/pp/osos.h); the
+ * Classic's lock asks cfw_bt_output_active itself. */
+static inline void osos_output_lock(int on)
+{
+    (void)on;
+}
+
 static inline int osos_media_browser_ready(void)
 {
     uintptr_t holder = *(volatile uintptr_t *)(OSOS_MEDIA_BROWSER_HOLDER + 0x14);

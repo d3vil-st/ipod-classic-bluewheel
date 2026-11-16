@@ -30,19 +30,28 @@ from .ui_file import parse
 STR_FIRST, KEY_FIRST, LIST_VIEWS, TEXT_VIEWS = 0x7C00, 0x7D00, 0x7E00, 0x7F00
 LIST_LEVELS = 3  # Settings > Main Menu, > Date & Time, > Contacts (src/pp/screens.c)
 # How the engine knows the iPod's language (src/pp/screens.c locale): the
-# FNV-1a hash of 1.3's Date & Time title ('Str ' -34) in each language block,
-# by <ui>.l10n locale. Only the hashes: the titles are Apple's.
+# Language setting's value, the key of its row, by <ui>.l10n locale (1.3's
+# language records at 0x2a9a74; tests/test_video.py
+# checks them against the image).
 LOCALE_KEYS = {
-    "cs_CZ": 0x7cb538ce, "da_DK": 0xb0b36bd4, "de_DE": 0x89ebe303,
-    "el_GR": 0xdb536684, "es_ES": 0xe5da6db7, "fi_FI": 0x739add25,
-    "fr_FR": 0x66594c99, "hu_HU": 0x0129d44d, "it_IT": 0xc4cf9f8b,
-    "ja_JP": 0x5d186185, "ko_KR": 0x69a81197, "nl_NL": 0x83717d08,
-    "no_NO": 0xd35f6d0e, "pl_PL": 0xf309816b, "pt_PT": 0x7a471f61,
-    "ru_RU": 0xb51560be, "sv_SE": 0xf0a6cc53, "tr_TR": 0x93344ef7,
-    "zh_CN": 0x7238037b, "zh_TW": 0x979950ee,
+    "cs_CZ": 0x6076, "da_DK": 0x6064, "de_DE": 0x6066, "el_GR": 0x6077,
+    "es_ES": 0x6067, "fi_FI": 0x6068, "fr_FR": 0x606B, "hu_HU": 0x6078,
+    "it_IT": 0x606C, "ja_JP": 0x606D, "ko_KR": 0x606E, "nl_NL": 0x6070,
+    "no_NO": 0x6071, "pl_PL": 0x6079, "pt_PT": 0x6072, "ru_RU": 0x607A,
+    "sv_SE": 0x6073, "tr_TR": 0x607B, "zh_CN": 0x6074, "zh_TW": 0x6075,
 }
+LANGUAGE_RECORDS = 0x2A9A74
 KINDS = {"toggle": "CFW_ROW_TOGGLE", "action": "CFW_ROW_ACTION", "menu": "CFW_ROW_MENU",
          "text": "CFW_ROW_TEXT"}
+
+
+# Apple's words the pages share with 1.3's own resources: the 'Str ' IDs of
+# their English text, which every language block translates (checked in all
+# 21 blocks, 2026-11-14). On the Classic menus.py finds such texts in the bank
+# itself; 1.3 builds also run without the firmware, so the IDs are fixed here
+# (tests/test_video.py checks them against the image when it is there).
+STOCK_TEXTS = {"On": 24622, "Off": 24623, "Search": 24459, "Settings": -32,
+               "Headphones": 24716}
 
 
 @dataclass
@@ -130,9 +139,9 @@ class _Generator:
             if page.kind != "CFW_PAGE_LIST":
                 continue
             page.first = len(self.rows)
-            # No hold on 1.3: a menu's hold-opens page opens from each of its
-            # action rows instead, and sends the menu's hold when it opens.
-            opened_by_rows = []
+            # A menu's hold and hold-opens page: its rows stay actions, as on
+            # the Classic; a hold of Select sends the hold, and the engine
+            # opens the page when bt.c asks (screens.c cfw_ui_open_hold).
             for node in page.node.items:
                 row = dict(node=node, kind=KINDS[node.kind], page=self.pages.index(page),
                            key=0, value=0, hidden=0)
@@ -157,18 +166,9 @@ class _Generator:
                     row["label"] = self.string(node.title, alias=labels[0])
                     self.actions[node.name] = (self.pages.index(page), len(self.rows),
                                                row["label"])
-                    if page.node.hold_opens:
-                        row["kind"] = KINDS["menu"]
-                        opened_by_rows.append(row)
-                    else:
-                        row["key"] = self.key()
-                        row["action"] = node.name
+                    row["key"] = self.key()
+                    row["action"] = node.name
                 self.rows.append(row)
-            if opened_by_rows:
-                target = next(p for p in self.pages if p.node.name == page.node.hold_opens)
-                target.open_action = page.node.hold
-                for row in opened_by_rows:
-                    row["value"] = self.pages.index(target)
             page.rows = self.rows[page.first:]
         if root.node.panel and root.node.panel[2]:
             self.ids[root.node.panel[2] + "_Value"] = 0  # no right panel on the 5.5G
@@ -229,17 +229,24 @@ class _Generator:
             back = _c(node.on_back) if node.on_back else "0"
             refresh = _c(node.refresh) if getattr(node, "refresh", "") else "0"
             per_row = int(bool(getattr(node, "refresh_per_row", False)))
+            hold, hold_page = "0", 0
+            if getattr(node, "hold", "") and getattr(node, "hold_opens", ""):
+                hold = _c(node.hold)
+                hold_page = next(i for i, p in enumerate(self.pages)
+                                 if p.node.name == node.hold_opens)
             lines.append(f"    {{{page.opener:#x}, {page.views:#x}, {page.title:#x}, {page.text:#x}, "
                          f"{page.kind}, {page.first}, {len(page.rows)}, {page.level}, {per_row}, "
-                         f"{open_}, {back}, {refresh}}}, /* {node.name} */")
+                         f"{open_}, {back}, {refresh}, {hold}, {hold_page}}}, /* {node.name} */")
         lines += ["};", "", "static const struct cfw_ui_row rows[] = {"]
         for row in self.rows:
             lines.append(f"    {{{row['label']:#x}, {row['value']:#x}, {row['key']:#x}, {row['kind']}, "
-                         f"{row['page']}}}, /* {row['node'].name} */")
+                         f"{row['page']}, {int(getattr(row['node'], 'back', False))}}}, "
+                         f"/* {row['node'].name} */")
         lines += ["};", "", "static const char *const actions[] = {"]
         lines += [f"    {_c(row['action']) if row.get('action') else '0'}," for row in self.rows]
         lines += ["};", "", "static struct cfw_ui_text texts[] = {"]
-        lines += [f"    {{{sid:#x}, {alias:#x}, 0, 0, {_c(text)}}}," for sid, text, alias in self.texts]
+        lines += [f"    {{{sid:#x}, {alias:#x}, 0, {STOCK_TEXTS.get(text, 0) & 0xFFFF:#x}, "
+                  f"{_c(text)}}}," for sid, text, alias in self.texts]
         lines += ["};", "", f"static uint8_t hidden[] = {{{', '.join(str(r['hidden']) for r in self.rows)}}};",
                   f"static unsigned char *menus[{len(self.pages)}];", ""]
         locales = self.locales()

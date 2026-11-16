@@ -15,30 +15,32 @@ One per build:
 
 | Profile | What it adds |
 |---|---|
-| `bt` | Settings › Bluetooth: power, Devices (paired devices, a Search page that scans on entry and lists audio devices only, per-device Connect / Forget), Settings (Name: "iPod Classic" or the iPod's iTunes name; Connect to Last Device; Audio Source line-out / I2S; Forget All Devices), iPod volume → headset, headset buttons → playback, wired headphones in the jack turn Bluetooth off (Power reads "Headphones" and still turns it on; unplugging brings it back), sleep and disk-mode handling (while Bluetooth is on, deep sleep comes 10 minutes after the iPod sleeps instead of 30; 2.0.4). The page has a Settings-style right panel (Bluetooth icon and live state, also shown when you rest on the row in Settings). A Bluetooth icon in the status bar, left of Play: grey On, blue Connected, crossed Missing. Output is held at 44.1 kHz while a Bluetooth link is up. Menus come in all 20 iPod languages (`src/ui/bluetooth.l10n`). |
+| `bt` | Settings › Bluetooth: power, Devices (paired devices, a Search page that scans on entry and lists audio devices only, per-device Connect / Forget), Settings (Name: "iPod Classic" or the iPod's iTunes name; Connect to Last Device; Audio Source line-out / I2S; Forget All Devices), iPod volume → headset, headset buttons → playback, wired headphones in the jack turn Bluetooth off (Power reads "Headphones" and still turns it on; unplugging brings it back), sleep and disk-mode handling (while Bluetooth is on, deep sleep comes 10 minutes after the iPod sleeps instead of 30; the Classic). The page has a Settings-style right panel (Bluetooth icon and live state, also shown when you rest on the row in Settings). A Bluetooth icon in the status bar, left of Play: grey On, blue Connected, crossed Missing. Output is held at 44.1 kHz while a Bluetooth link is up. Menus come in all 20 iPod languages (`src/ui/bluetooth.l10n`). |
 | `ble` | Experimental (1.1.2 since v0.2.1): `bt` plus Bluetooth › Settings › Enable BLE (off by default). On, the module's BLE GATT server lets a phone app (served over HTTPS; Chrome, or Bluefy on iPhone) show Now Playing (title, artist, album, position, battery, the headphones' name) and control play/pause, next, previous, seek and volume. There is no pairing on this link yet: anyone in range can connect while it is on. |
 | `core` | The framework alone |
 | `albumyear` | "{Year} - {Album}" in album lists, "{Album} ({Year})" on Now Playing |
 | `clicker` | Settings › Clicker cycles Off / Speaker / Headphones / Both |
 | `resampler` | Every track plays out at 44.1 kHz through OSOS's own resampler |
-| `clock24` | 2.0.4 only: the Now Playing idle clock (big digits and battery) follows Settings › Date & Time › 24 Hour Clock |
+| `clock24` | The Classic: the Now Playing idle clock (big digits and battery) follows Settings › Date & Time › 24 Hour Clock |
 | `lba` | 1.1.2 only: stock firmware plus the LBA48 patch for disks above 128 GiB |
 | `sysinfo` | Opt-in, not in `full` (but on 1.3): the iPod names its build to a connected computer. SysInfoExtended (the device-info plist hosts read with SCSI INQUIRY, VPD pages 0xC0 and 0xC2 on) gets one key, `Bluewheel`, a `<string>` fixed at build time with its fields joined by `+`: the version (see [Versions and releases](#versions-and-releases); `--revision` overrides it), the build's name as a bitmask in decimal (one bit per feature, variant and flag, e.g. `272` = `clicker+sysinfo`, `318` = `albumyear+ble+clicker+clock24+flac+sysinfo`; see `--features-json`) and, on a development build only, `dev-<commit>` (`dev-<commit>-dirty` with uncommitted changes to the build inputs): `v0.2.0+318` for a release, `v0.1.2+318+dev-1b4e264` for a development build. So a release build's bytes change only from one release to the next. `flash.py` prints it, the bitmask decoded to its name. |
-| `full` | Everything in one bundle: `bt`, `albumyear`, `clicker`, the resampler lock (only while a Bluetooth link is up), `flac`, `ble`'s companion and, on 2.0.4, `clock24`; on 1.1.2 also the LBA48 patch |
+| `full` | Everything in one bundle: `bt`, `albumyear`, `clicker`, the resampler lock (only while a Bluetooth link is up), `flac`, `ble`'s companion and `clock24`; on 1.1.2 also the LBA48 patch |
 | `flac` | `.flac` tracks play natively: Rockbox's FLAC decoder as an OSOS audio source, up to 48 kHz / 24-bit, seeking included. Copy them with `gpod-cp -L`. Verified on 2.0.4; the 1.1.2 port is not yet tried on a device. |
 | `rating` | 1.3 only, opt-in (in `full` there, which has everything): Now Playing shows the track's rating as blue stars under the album, as the Classic shows it (none for an unrated track). |
+| `nowplaying` | 1.3 only: Select on Now Playing cycles the scrubber, seeking and the rating, without the album art page and the lyrics. |
 
 On 1.1.2, `--with lba48` adds that disk patch to any profile.
 
 On 1.3 (the iPod Video 5G/5.5G, `--fw 1.3`) the profiles so far are `core`,
-`bt`, `clicker`, `flac`, `sysinfo`, `rating` and `full` (all five); see
+`albumyear`, `bt`, `clicker`, `flac`, `nowplaying`, `sysinfo`, `rating` and `full`
+(all seven); see
 [Feature sets](#feature-sets) for what `bt` does
 there so far.
 
 ### Feature sets
 
 Installers let users pick features, not profiles. Any valid set of `bt` or
-`ble`, `flac`, `albumyear`, `clicker`, `clock24` (2.0.4), `resampler`,
+`ble`, `flac`, `albumyear`, `clicker`, `clock24`, `resampler`,
 `lba48` (1.1.2) and `sysinfo` builds by name, features joined by `+`:
 
 ```sh
@@ -48,7 +50,7 @@ python3 build.py bt+clicker+flac --fw 2.0.4 --emit-recipe
 `build.py` merges the features' own profiles: the union of their sources,
 menus, hooks and defines (`compose`). One feature alone is exactly its
 profile. The set of everything but the opt-in `sysinfo` is byte-identical to `full`
-on the Classic; on 1.3 `full` is the set of all five features
+on the Classic; on 1.3 `full` is the set of all seven features
 (`tests/test_features.py`, plus `tests/golden.json`).
 
 The rules:
@@ -57,11 +59,12 @@ The rules:
   itself;
 - `+demo` only with Bluetooth.
 
-That makes 128 sets on each Classic firmware (half of them with `sysinfo`),
+That makes 128 sets on 2.0.4 and 256 on 1.1.2 (half of them with `sysinfo`),
 plus the demo variants. On 1.3 (the iPod Video 5.5G) the sets are what its
-port offers (`PP_FEATURES`): `bt`, `clicker`, `flac`, `sysinfo` and `rating`, so
-32 sets from `core` to `bt+clicker+flac+rating+sysinfo`, plus `+demo` for the `bt`
-sets; `full` there is all five, the opt-ins included (`FULL_OPT_IN`), and
+port offers (`PP_FEATURES`): `albumyear`, `bt`, `clicker`, `flac`, `nowplaying`,
+`sysinfo` and `rating`, so 128 sets from `core` to
+`albumyear+bt+clicker+flac+nowplaying+rating+sysinfo`, plus `+demo` for the `bt`
+sets; `full` there is all seven, the opt-ins included (`FULL_OPT_IN`), and
 names itself in sysinfo by those features. `flac` on 1.3 decodes in CFW_EXTRA
 behind the file reads of a WAV track. `rating` is
 1.3's own (the Classic shows the rating already): copies of Now Playing's

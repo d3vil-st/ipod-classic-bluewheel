@@ -72,6 +72,8 @@
  * vtable (0x6775b8) + 0x140, and select's, + 0x138. */
 #define OSOS_MENU_ACTIVATE_SLOT 0x006776f8
 #define OSOS_MENU_SELECT_SLOT   0x006776f0
+/* The UI task's handler slot (OSOS_UI_HANDLER), vtable 0x6701f0. */
+#define OSOS_UI_HANDLER_SLOT    0x006701f0
 /* The menu lists' reload method slot (OSOS_MENU_RELOAD). */
 #define OSOS_MENU_RELOAD_SLOT   0x00677680
 /* The display service's find slot (OSOS_VIEW_FIND), in both its classes'
@@ -137,5 +139,51 @@
  * 0x1e9818 sends the song lines and ('Cntl', OSOS_PROPERTY_RATING) through
  * it. src/pp/rating.c. */
 #define OSOS_PROVIDER_NOTIFY_SLOT 0x00670fa8
+
+/* Album year: the album list's row
+ * label (MainProvider_GetListItemProperty 0x1ec614, label 0x6421, 'Str ')
+ * calls Browser_GetAlbumName here (the quick-nav letter, 0x1eca08, is its
+ * own call); Browser_BuildFieldList 0xd080c takes each track of a list
+ * build here; Now Playing's album line (MainProvider_GetProperty 0x63bf)
+ * makes its string here. */
+#define OSOS_ALBUM_ROW_NAME_CALL   0x001eca00
+#define OSOS_FIELD_TRACK_CALL      0x000d0b30
+#define OSOS_NOW_PLAYING_ALBUM_CALL 0x001e87c4
+
+/* Now Playing's Select cycle: the UI script (TCmd 9088 at 0x4b441c) runs it. Seek mode's
+ * handler (function 0x10a8) opens the album art page (0x10af) when 0x10b7
+ * says so; at script 0x7852 `name 0x10b7` becomes `goto +0x15`, past that
+ * test, to the next pages. The rating's handlers (0x10c9, 0x10cb) open the
+ * lyrics (0x1024) when 0x13a4.0x17f says so; at script 0x8308 / 0x8396
+ * `name 0x13a4` becomes `goto +0x1b`, to the way back to the scrubber. Each
+ * goto replaces 3 bytes; the words around them, before and after. */
+#define OSOS_NP_ART_TEST_A        0x004bbc6c
+#define OSOS_NP_ART_TEST_A_STOCK  0x103b5000
+#define OSOS_NP_ART_TEST_A_SKIP   0x00065000
+#define OSOS_NP_ART_TEST_B        0x004bbc70
+#define OSOS_NP_ART_TEST_B_STOCK  0x003a39b7
+#define OSOS_NP_ART_TEST_B_SKIP   0x003a3915
+#define OSOS_NP_LYRICS_TEST_1     0x004bc724
+#define OSOS_NP_LYRICS_TEST_1_STOCK 0x35a4133b
+#define OSOS_NP_LYRICS_TEST_1_SKIP  0x351b0006
+#define OSOS_NP_LYRICS_TEST_2A    0x004bc7b0
+#define OSOS_NP_LYRICS_TEST_2A_STOCK 0x133b0201
+#define OSOS_NP_LYRICS_TEST_2A_SKIP  0x00060201
+#define OSOS_NP_LYRICS_TEST_2B    0x004bc7b4
+#define OSOS_NP_LYRICS_TEST_2B_STOCK 0x4b0135a4
+#define OSOS_NP_LYRICS_TEST_2B_SKIP  0x4b01351b
+
+/* The output rate: AudioEngine_RunDecoder
+ * 0x24a024 (COP) calls OSOS_MIXER_SET_OUTPUT_RATE on a new rate at 0x24a3ec
+ * (its result is the resampler's output) and on the same rate at 0x24a468.
+ * 0x24a324 `ldr r1, [fp, #8]` loads the last bind's source rate (0x149371ac),
+ * which the new one is compared with; fp is the table, lr free. */
+#define OSOS_RATE_NEW_CALL        0x0024a3ec
+#define OSOS_RATE_SAME_CALL       0x0024a468
+#define OSOS_RATE_LAST_LOAD       0x0024a324
+#define OSOS_RATE_LAST_LOAD_STOCK 0xe59b1008u
+
+/* The resampler's Process slot (vtable 0x67709c + 0x1c, OSOS_SRC_PROCESS). */
+#define OSOS_SRC_PROCESS_SLOT     0x006770b8
 
 #pragma GCC diagnostic pop

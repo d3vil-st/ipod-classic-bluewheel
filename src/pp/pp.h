@@ -113,6 +113,7 @@ struct cfw_ui_row {
     uint16_t key;     /* a toggle's or action's settings key, low half */
     uint8_t kind;
     uint8_t page;     /* the page it is on */
+    uint8_t back;     /* an action that then goes back (bluetooth.ui back="true") */
 };
 struct cfw_ui_page {
     uint16_t opener;  /* the label of the row that opens it */
@@ -124,12 +125,16 @@ struct cfw_ui_page {
     uint8_t per_row; /* the cursor resting on row n sends refresh + n (from 1) */
     const char *open, *back; /* actions sent when it opens / is left */
     const char *refresh; /* sent when the cursor rests on a row, or 0 */
+    const char *hold;    /* sent on a hold of Select (bluetooth.ui hold), or 0 */
+    uint8_t hold_page;   /* the page the hold may open (hold-opens) */
 };
 /* A 'Str ' of the pages: its text, or another 'Str ' it shows (a row's label
  * shows the label of its current status, cfw_ui_status). `size` > 0: `text`
- * is a buffer of ours that big (cfw_ui_set_text). */
+ * is a buffer of ours that big (cfw_ui_set_text). `stock` > 0: Apple's 'Str '
+ * with this English text (its low half; screens.c sign-extends it for the
+ * lookup), which shows in the iPod's language instead. */
 struct cfw_ui_text {
-    uint16_t id, alias, size, unused;
+    uint16_t id, alias, size, stock;
     const char *text;
 };
 /* A translation of a text of ours, and a language's (<ui>.l10n): `key` is
@@ -159,7 +164,8 @@ extern const struct cfw_ui cfw_ui; /* generated; screens.c has an empty one */
 /* The page engine (screens.c), as the payload's hooks call it: what the
  * lookup answers for (provider, type, id) or 0; the ID find should search
  * for instead of `id`; the row the owner selected (its label, and its list's
- * Menu ID); the
+ * Menu ID); Select held on the page on top (its hold); Select pressed (the
+ * hold mode it should have, key_down); the
  * settings object's get / set for a key, or -1 when the key is not ours.
  * It is CFW_EXTRA's (CFW_SCREENS: pages do not fit the payload's area),
  * which publishes it in its ABI (src/bt/extra_abi.h) when it starts; the
@@ -171,6 +177,8 @@ struct cfw_ui_engine {
     int (*get)(void *self, uint32_t op, uint32_t key, void *out);
     int (*set)(void *self, uint32_t op, uint32_t key, void *value);
     void (*rested)(uint16_t list, int row);
+    void (*held)(void);
+    void (*key_down)(void);
 };
 #if defined(CFW_SCREENS)
 extern const struct cfw_ui_engine cfw_ui_engine; /* screens.c, for extra.c */
@@ -192,6 +200,9 @@ extern int (*volatile cfw_extra_radio_on)(void);
  * Classic's resources are: a new text for a 'Str ' (copied), a row redrawn,
  * and the actions the pages send, which the Bluetooth code defines. */
 void cfw_ui_set_text(uint16_t id, const char *text);
+/* The page the last hold may open (cfw_ui_page hold_page) opens now, over
+ * the page the hold was on: the Classic's controller event (osos.h). */
+void cfw_ui_open_hold(void);
 const char *cfw_ui_text(uint16_t id);
 char *cfw_ui_text_room(uint16_t id, unsigned int size);
 void cfw_ui_redraw(uint16_t label);

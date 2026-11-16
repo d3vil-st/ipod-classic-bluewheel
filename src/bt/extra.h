@@ -40,12 +40,12 @@
  * one page below the extra, inside the same window. */
 /* 1.3, the iPod Video: no heap push. OSOS runs its
  * image at 0 and nothing uses the RAM after it up to 8 MiB, where its RW
- * data copy starts (0x10800004); the osos image may end at 0x737800
+ * data copy starts (0x10800004); the osos image may end at 0x738800
  * (firmware.json image_limit; past 0x736800 flash.py moves rsrc), the
  * ABI page follows, then the extra (src/pp/loader.c reads it there). */
 #if defined(OSOS_FIRMWARE_13)
-#define CFW_EXTRA_LOAD_ADDR        0x00738000
-#define CFW_EXTRA_ABI_ADDR         0x00737800
+#define CFW_EXTRA_LOAD_ADDR        0x00739000
+#define CFW_EXTRA_ABI_ADDR         0x00738800
 #define CFW_EXTRA_LIMIT            0x007f0000
 #endif
 /* build.py passes LOAD_ADDR and LIMIT when the payload has a high section

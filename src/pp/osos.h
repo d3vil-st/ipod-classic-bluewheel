@@ -89,12 +89,16 @@ static inline void osos_menu_item_changed(uint32_t item)
     cfw_ui_redraw((uint16_t)item);
 }
 
-/* A screen controller's event: the Device page the Classic opens on a hold
- * (plan B3); nothing yet. */
+/* A screen controller's event: the page the Classic opens on a hold
+ * (bt_menu.c, controller.CFW_BT_Device). 1.3 has no controller: the engine
+ * opens the hold's page (screens.c cfw_ui_open_hold). */
+#define OSOS_CONTROLLER_OPTIONAL 1
+void cfw_ui_open_hold(void); /* screens.c */
 static inline void osos_controller_post_event(void *controller, const char *name)
 {
     (void)controller;
     (void)name;
+    cfw_ui_open_hold();
 }
 
 /* --- Tasks and messages --------------------------------------------------- */
@@ -206,6 +210,20 @@ static inline uint32_t osos_player_state(void *player)
 extern volatile uint8_t cfw_database_ready;
 
 /* --- Media ------------------------------------------------------------------ */
+
+/* The resampler lock's gate, for the COP (src/pp/resampler.c): written
+ * through the uncached view; nothing without the lock. */
+#if defined(CFW_FEATURE_RESAMPLER_LOCK_BT_GATED)
+extern volatile uint8_t cfw_rate_gate[]; /* its first byte (resampler.c) */
+#endif
+static inline void osos_output_lock(int on)
+{
+#if defined(CFW_FEATURE_RESAMPLER_LOCK_BT_GATED)
+    *(volatile uint8_t *)((uintptr_t)cfw_rate_gate | OSOS_UNCACHED) = (uint8_t)(on != 0);
+#else
+    (void)on;
+#endif
+}
 
 static inline int osos_media_browser_ready(void)
 {

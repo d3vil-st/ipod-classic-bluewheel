@@ -116,7 +116,7 @@ class StatusBarIcons(unittest.TestCase):
 
 class PageTranslations(unittest.TestCase):
     """toolkit/pp_menus.py: bluetooth.l10n as the engine's locales, keyed by
-    1.3's Date & Time title in each language."""
+    1.3's Language setting (its row's key)."""
 
     def test_locales_from_l10n(self):
         ui = Path(__file__).resolve().parents[1] / "src/ui/bluetooth.ui"
@@ -130,24 +130,71 @@ class PageTranslations(unittest.TestCase):
         count = source.split("const struct cfw_ui cfw_ui = {")[1].splitlines()[1]
         self.assertTrue(count.strip().endswith(f"{len(sections)},"), count)
 
+    def test_stock_texts_are_apples(self):
+        """STOCK_TEXTS names 1.3 'Str ' IDs whose English is that text (the
+        firmware's pinned osos, when it is under inputs/)."""
+        import hashlib
+        import json
+        root = Path(__file__).resolve().parents[1]
+        pin = json.loads((root / "firmware/1.3/firmware.json").read_text())
+        osos = next((p.read_bytes() for p in sorted((root / "inputs").glob("*/*"))
+                     if p.is_file() and p.stat().st_size == pin["osos"]["bytes"]
+                     and hashlib.sha256(p.read_bytes()).hexdigest() == pin["osos"]["sha256"]),
+                    None)
+        if osos is None:
+            self.skipTest("the 1.3 osos is not under inputs/")
+        table, data = pp502x.resources(osos, pin["resource_block"])
+        for text, sid in pp_menus.STOCK_TEXTS.items():
+            _, _, offset, size = struct.unpack_from("<hHII", osos, table[("Str ", sid)])
+            self.assertEqual(osos[data + offset:data + offset + size].split(b"\0")[0],
+                             text.encode(), text)
+
+    def test_locale_keys_are_the_language_records(self):
+        """LOCALE_KEYS are 1.3's language records (key, then the locale name
+        with or without a hyphen), when the pinned osos is under inputs/."""
+        import hashlib
+        import json
+        root = Path(__file__).resolve().parents[1]
+        pin = json.loads((root / "firmware/1.3/firmware.json").read_text())
+        osos = next((p.read_bytes() for p in sorted((root / "inputs").glob("*/*"))
+                     if p.is_file() and p.stat().st_size == pin["osos"]["bytes"]
+                     and hashlib.sha256(p.read_bytes()).hexdigest() == pin["osos"]["sha256"]),
+                    None)
+        if osos is None:
+            self.skipTest("the 1.3 osos is not under inputs/")
+        records, at = {}, pp_menus.LANGUAGE_RECORDS
+        while True:
+            key, _, name, _ = struct.unpack_from("<hHII", osos, at)
+            if not key:
+                break
+            records[osos[name:name + 8].split(b"\0")[0].decode().replace("-", "")] = key & 0xFFFF
+            at += 12
+        for locale, key in pp_menus.LOCALE_KEYS.items():
+            self.assertEqual(records[locale.replace("_", "")], key, locale)
+
     def test_locale_keys_are_distinct(self):
         self.assertEqual(len(set(pp_menus.LOCALE_KEYS.values())), len(pp_menus.LOCALE_KEYS))
 
     def test_device_rows_open_the_device_page(self):
-        """No hold on 1.3: each device row opens the Device page, which asks
-        bt.c for the device (CFW_BT_Hold) and offers Connect, not Cancel."""
+        """As on the Classic: device rows are actions (a press connects), and
+        Devices has the hold (CFW_BT_Hold), which may open the Device page
+        (hold-opens; screens.c cfw_ui_open_hold): Forget only, Menu goes back."""
         ui = Path(__file__).resolve().parents[1] / "src/ui/bluetooth.ui"
         with tempfile.TemporaryDirectory() as out:
             _, pages = pp_menus.generate(ui, Path(out), {})
             source = pages.read_text()
         tables = source.split("static const struct cfw_ui_page pages[] = {")[1].split("};")[0]
-        index = next(i for i, line in enumerate(tables.strip().splitlines())
-                     if line.rstrip().endswith("/* CFW_BT_Device */"))
-        self.assertIn('"CFW_BT_Hold", "CFW_BT_DevBack"', tables.strip().splitlines()[index])
+        lines = tables.strip().splitlines()
+        device = next(i for i, line in enumerate(lines)
+                      if line.rstrip().endswith("/* CFW_BT_Device */"))
+        devices = next(line for line in lines if line.rstrip().endswith("/* CFW_BT_Devices */"))
+        self.assertIn(f'"CFW_BT_Hold", {device}}}', devices)
+        self.assertIn('0, "CFW_BT_DevBack"', lines[device])
         rows = source.split("static const struct cfw_ui_row rows[] = {")[1].split("};")[0]
         for n in range(1, 7):
             line = next(l for l in rows.splitlines() if l.rstrip().endswith(f"/* CFW_BT_Device{n} */"))
-            self.assertIn(f"{index:#x}, 0x0, CFW_ROW_MENU", line)
-        self.assertIn("CFW_BT_DevConnect", rows)
+            self.assertIn("CFW_ROW_ACTION", line)
+        self.assertIn("CFW_BT_DevForget", rows)
         self.assertNotIn("CFW_BT_DevCancel", rows)
+        self.assertNotIn("CFW_BT_DevConnect", rows)
 

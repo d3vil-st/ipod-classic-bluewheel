@@ -282,7 +282,7 @@ static void headphone_check(void)
 #if defined(OSOS_HEADPHONE_GPIO)
     uint8_t plugged = (*(volatile uint32_t *)OSOS_HEADPHONE_GPIO & OSOS_HEADPHONE_BIT) != 0;
 #else
-    uint8_t plugged = 0; /* the jack's pin is not mapped (1.3): never held */
+    uint8_t plugged = 0; /* no jack pin bound for this firmware: never held */
 #endif
     uint32_t now = clock_ms();
     if (plugged != jack.sample) {

@@ -86,15 +86,16 @@ class Features(unittest.TestCase):
                     self.assertFalse({"bt", "ble"} & set(s), s)
                 name = build.feature_set_name(s)
                 self.assertEqual(build.resolve_profile(name, fw)[0], name)
-        self.assertEqual(counts, {"2.0.4": 128, "1.1.2": 128})
+        self.assertEqual(counts, {"2.0.4": 128, "1.1.2": 256})  # 1.1.2: lba48 and clock24
 
     def test_ipod_video_sets(self):
         """1.3 offers the features its port has (build.PP_FEATURES); each
         set builds as its own profile there, and core is the framework."""
         sets = [build.feature_set_name(s) for s in build.feature_sets("1.3")]
-        self.assertEqual(len(sets), 32)  # every subset of the five features
-        self.assertEqual(sets[:6], ["core", "bt", "flac", "clicker", "sysinfo", "rating"])
-        self.assertEqual(sets[-1], "bt+clicker+flac+rating+sysinfo")
+        self.assertEqual(len(sets), 128)  # every subset of the seven features
+        self.assertEqual(sets[:7], ["core", "bt", "flac", "albumyear", "clicker", "sysinfo",
+                                    "rating"])
+        self.assertEqual(sets[-1], "albumyear+bt+clicker+flac+nowplaying+rating+sysinfo")
         for f in ("bt", "clicker", "flac", "sysinfo", "rating"):
             self.assertEqual(effective_pp(build.compose([f], "1.3")),
                              effective_pp(build.PROFILES[f]), f)
@@ -113,10 +114,11 @@ class Features(unittest.TestCase):
         for name in sets:
             self.assertEqual(build.resolve_profile(name, "1.3")[0], name)
         # ble (the companion) stays the Classic's.
-        for bad in (["ble"], ["albumyear"], ["clicker", "resampler"]):
+        for bad in (["ble"], ["clock24"], ["clicker", "resampler"]):
             self.assertIsNotNone(build.valid_features(bad, "1.3"), bad)
         self.assertEqual(build.features_manifest()["presets"]["full"]["1.3"],
-                         ["bt", "clicker", "flac", "rating", "sysinfo"])
+                         ["albumyear", "bt", "clicker", "flac", "nowplaying", "rating",
+                          "sysinfo"])
         self.assertIn("1.3", build.feature_firmwares("bt"))
         self.assertNotIn("1.3", build.feature_firmwares("ble"))
 
@@ -124,8 +126,8 @@ class Features(unittest.TestCase):
         name, _, description = build.resolve_profile("flac+bt+clicker", "2.0.4")
         self.assertEqual(name, "bt+clicker+flac")
         self.assertIn("FLAC", description)
-        for bad in ("bt+ble", "bt+resampler", "clock24+flac", "lba48+ble", "nope"):
-            fw = "1.1.2" if bad == "clock24+flac" else "2.0.4"
+        for bad in ("bt+ble", "bt+resampler", "rating+flac", "lba48+ble", "nope"):
+            fw = "1.1.2" if bad == "rating+flac" else "2.0.4"
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 build.resolve_profile(bad, fw)
 
@@ -180,8 +182,9 @@ class ProfileBits(unittest.TestCase):
         self.assertEqual(build.sysinfo_defines(args, "2.0.4"),
                          ['-DCFW_SYSINFO_VALUE="v0.1.2+318+dev-1b4e264"'])
         # full on 1.3 has sysinfo (FULL_OPT_IN): named by its features,
-        # bt+clicker+flac+rating+sysinfo = 1 + 4 + 16 + 256 + 8192, + debug.
-        for name, mask in (("full", 8469), ("full+debug", 9493)):
+        # albumyear+bt+clicker+flac+nowplaying+rating+sysinfo
+        # = 8 + 1 + 4 + 16 + 16384 + 256 + 8192, + debug.
+        for name, mask in (("full", 24861), ("full+debug", 25885)):
             args = argparse.Namespace(revision="v1.2.3", build_name=name)
             self.assertEqual(build.sysinfo_defines(args, "1.3"),
                              [f'-DCFW_SYSINFO_VALUE="v1.2.3+{mask}"'])
