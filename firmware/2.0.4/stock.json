@@ -7,7 +7,9 @@
   "VCvs:0x3d0",
   "VCvs:0x3d1",
   "VCvs:0x3e2",
-  "VCvs:0x3e3"
+  "VCvs:0x3e3",
+  "VCvs:0x433",
+  "VCvs:0x435"
  ],
  "firmware": "2.0.4",
  "note": "What a recipe build needs to know about the stock firmware (toolkit/stock.py). Written by build.py --describe-stock; no Apple content beyond the few words the menu generator reads (block counts, sizes, kinds, IDs).",
@@ -61,7 +63,8 @@
     "0x099c": "3e0cad0d",
     "0x0a04": "9800000000000000",
     "0x0a3c": "3f0cad0d",
-    "0x0aa4": "9800000000000000"
+    "0x0aa4": "9800000000000000",
+    "0x0adc": "400cad0d"
    },
    "offset": 7694160,
    "size": 2884
@@ -95,6 +98,11 @@
    "known": {},
    "offset": 8276100,
    "size": 4
+  },
+  "SEVT:0xdad0de0": {
+   "known": {},
+   "offset": 8281612,
+   "size": 332
   },
   "SLst:0xdad0c2e": {
    "known": {
@@ -161,6 +169,13 @@
     "0x0000": "010000000800000000000000a1010000"
    },
    "offset": 8297344,
+   "size": 20
+  },
+  "SLyt:0xdad0de0": {
+   "known": {
+    "0x0000": "010000000800000000000000bf010000"
+   },
+   "offset": 8297884,
    "size": 20
   },
   "SORC:0x2e": {
@@ -270,6 +285,15 @@
    "offset": 8369600,
    "size": 88
   },
+  "SSin:0x1bf": {
+   "known": {
+    "0x0000": "03000000140000000000000033040000a401ad0da501ad0d",
+    "0x0020": "140000000000000034040000d801ad0dd901ad0d",
+    "0x003c": "140000000000000035040000d30dad0ddb0dad0d"
+   },
+   "offset": 8372004,
+   "size": 88
+  },
   "TEVT:0xdad0bfd": {
    "known": {},
    "offset": 8402692,
@@ -278,6 +302,16 @@
   "TMLT:0xdad0041": {
    "known": {},
    "offset": 8402872,
+   "size": 184
+  },
+  "TMLT:0xdad01d8": {
+   "known": {},
+   "offset": 8406920,
+   "size": 184
+  },
+  "TMLT:0xdad0dd3": {
+   "known": {},
+   "offset": 8429736,
    "size": 184
   },
   "VCrv:0x2ed": {
@@ -345,6 +379,21 @@
    "offset": 8489928,
    "size": 60
   },
+  "VCrv:0x433": {
+   "known": {},
+   "offset": 8494728,
+   "size": 60
+  },
+  "VCrv:0x434": {
+   "known": {},
+   "offset": 8494788,
+   "size": 60
+  },
+  "VCrv:0x435": {
+   "known": {},
+   "offset": 8494848,
+   "size": 60
+  },
   "VCvs:0x2ed": {
    "known": {
     "0x0000": "01000000100000007201ad0d"
@@ -376,6 +425,13 @@
     "0x0000": "01000000100000007201ad0d"
    },
    "offset": 8510676,
+   "size": 28
+  },
+  "VCvs:0x434": {
+   "known": {
+    "0x0000": "0100000010000000da01ad0d"
+   },
+   "offset": 8511628,
    "size": 28
   },
   "VLyt:0xdad0bfd": {
@@ -479,6 +535,8 @@
     "0x01c8": "020000009e08ad0d",
     "0x0210": "b7040000",
     "0x0228": "8c00000074786574",
+    "0x0260": "da01ad0d",
+    "0x028c": "85000000",
     "0x02bc": "8c00000067616d69",
     "0x02f0": "07000000",
     "0x0338": "b9040000"
@@ -502,6 +560,19 @@
    },
    "offset": 8564496,
    "size": 700
+  },
+  "View:0xdad0dd3": {
+   "known": {
+    "0x0000": "070000008c00000067616d69",
+    "0x0098": "8c00000067616d69",
+    "0x012c": "8c00000067616d69",
+    "0x01c0": "8c00000067616d69",
+    "0x0254": "8c00000074786574",
+    "0x02e8": "8c00000074786574",
+    "0x037c": "70000000676f6770"
+   },
+   "offset": 8621780,
+   "size": 1012
   }
  },
  "schema": "bluewheel-stock-v1",

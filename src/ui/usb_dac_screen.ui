@@ -1,0 +1,20 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- The USB DAC screen (src/features/usb_dac.c): disk mode's look (its
+     background, grey status bar and connected icon), shown when the iPod
+     connects as a DAC and taken away when the cable comes out; like disk
+     mode it holds the iPod meanwhile (Menu does nothing). The wheel sets the
+     volume, Select mutes.
+       Status  "Connected" / "Playing" / "Muted"   (large; the title says USB DAC)
+       Format  "16-bit / 48 kHz"
+       Volume  the iPod volume as a bar
+       Debug   the stream counters (debug builds only)
+     A font draws only the glyphs the boot-time font preflight baked (cfw_next_screen); a line's text here lists every character
+     the payload writes into it, and the generator seeds its font with it. -->
+<ui>
+  <splash id="CFW_DAC" title="USB DAC">
+    <line id="CFW_DAC_Status" text="Connected Playing Muted" large="true"/>
+    <line id="CFW_DAC_Format" text="16-bit / 0123456789. kHz"/>
+    <bar id="CFW_DAC_Volume"/>
+    <line id="CFW_DAC_Debug" text="pRUzLd/ 0123456789" debug="true"/>
+  </splash>
+</ui>

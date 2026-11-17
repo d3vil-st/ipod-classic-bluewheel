@@ -1,0 +1,16 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Settings > USB Mode (src/features/usb_dac.c): one Clicker-style row in
+     Settings itself with a blue Disk / Audio value, after Bluetooth when the
+     build has it, else after About. Resting on it shows the Settings right
+     panel: "USB Mode", usb-icon.png (make_usb_icon.py: Font Awesome's USB
+     trident, CC BY 4.0) and the value. Audio: the next time a computer
+     enumerates the iPod it is a USB sound card (the accessory configuration
+     alone: headphone output, the volume both ways, media keys) instead of a
+     disk. Translations: usb_dac.l10n ("Audio" is Apple's). -->
+<ui>
+  <toggle id="CFW_DAC_Enabled" title="USB Mode" icon="usb-icon.png"/>
+  <settings-entry menu="CFW_DAC_Enabled" after="CFW_BT|SettingsMenu_ListItem_About"/>
+  <!-- The row's value, written by usb_dac.c render() in the current language. -->
+  <phrase id="CFW_DAC_T_Disk" text="Disk"/>
+  <phrase id="CFW_DAC_T_Audio" text="Audio"/>
+</ui>

@@ -117,6 +117,13 @@ static backlight_action_fn original_backlight_action;
 static int cfw_backlight_action_hook(void *controller, const char *action,
                                      uint32_t argument)
 {
+    /* CFW_DAC_* (the USB DAC screen, src/features/usb_dac.c) belong to the
+     * payload's hook of these same slots, which this patch found there and
+     * keeps as the original: pass them on. */
+    if (action && action[0] == 'C' && action[1] == 'F' && action[2] == 'W'
+        && action[3] == '_' && action[4] == 'D' && action[5] == 'A'
+        && action[6] == 'C' && action[7] == '_' && original_backlight_action)
+        return original_backlight_action(controller, action, argument);
     if (action && action[0] == 'C' && action[1] == 'F'
         && action[2] == 'W' && action[3] == '_') {
         if (argument == OSOS_ACTION_SUPPORT_QUERY)

@@ -35,9 +35,25 @@ CLASSIC_CPU = "arm926ej-s"  # S5L8702; the iPod Video's PP502x is an arm7tdmi (f
 # them unchanged: that object. A set's own work directory (.work/<fw>/<name>,
 # its generated headers) is written as "<set>" in both, so sets share
 # manifests; listing the include directories' headers in the key keeps a
-# header that would shadow a recorded one from being missed.
+# header that would shadow a recorded one from being missed. A git worktree
+# uses its main checkout's cache (_main_checkout), as release.py's does.
 ROOT = Path(__file__).resolve().parent.parent
-CACHE = os.environ.get("BLUEWHEEL_OBJCACHE", str(ROOT / ".work" / "objcache"))
+
+
+def _main_checkout():
+    """The checkout whose .work holds the cache: a git worktree's (release.py
+    builds in one) is its main checkout's, so the objects carry over."""
+    try:
+        gitdir = (ROOT / ".git").read_text().split("gitdir:", 1)[1].strip()
+    except (OSError, IndexError):
+        return ROOT  # a plain checkout (.git is a directory), or no git
+    common = Path(gitdir)
+    common = common if common.is_absolute() else ROOT / common
+    common = common.resolve().parent.parent  # .git/worktrees/<name> -> .git
+    return common.parent if common.name == ".git" else ROOT
+
+
+CACHE = os.environ.get("BLUEWHEEL_OBJCACHE", str(_main_checkout() / ".work" / "objcache"))
 WORK = str(ROOT / ".work") + os.sep
 _compilers = {}
 _file_hashes = {}

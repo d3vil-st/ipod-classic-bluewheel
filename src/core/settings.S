@@ -27,6 +27,13 @@ routine cfw_preferences_hook
     str r0, [r1]
     str r2, [r1, #4]
 #endif
+#if defined(CFW_FEATURE_USBDAC)
+    @ Settings > USB DAC (src/features/usb_dac.c): clear its state (.high.bss
+    @ is not zeroed) and keep the record. r4 is saved above.
+    mov r4, r0
+    bl cfw_usbdac_boot
+    mov r0, r4
+#endif
     ldr r12, =OSOS_PREFERENCES_LOAD
     blx r12
 #if defined(CFW_LOAD_EXTRA)

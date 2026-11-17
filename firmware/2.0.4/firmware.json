@@ -45,7 +45,14 @@
     "Notes_List_Layout": 229444034,
     "SettingsMenus_Backlight_Layout": 229444679,
     "NowPlaying_StatusBarWhite_Template": 229443002,
-    "NowPlaying_StatusBar_Template": 229442008
+    "NowPlaying_StatusBar_Template": 229442008,
+    "Settings_SmallFontPlain": 229441568,
+    "SettingsLegal_Color_Gray": 229441605,
+    "DiskModeLargeFont": 229441589,
+    "DiskMode_ScreenLayout_Connected": 229445088,
+    "DiskMode_View": 229445075,
+    "DiskMode_View_Connected": 229445083,
+    "NowPlaying_StatusBar_Text_View": 229442010
   },
   "osos_encrypted": {
     "bytes": 10603091,

@@ -114,8 +114,21 @@ void cfw_x_push_to_bank(void)
 }
 #endif
 
+#if defined(CFW_FEATURE_USBDAC)
+int cfw_usbdac_action(const char *action, uint32_t argument);
+void cfw_usbdac_settings_init(void *model);
+int cfw_usbdac_property(uint32_t type, uint32_t property, uintptr_t *out);
+#endif
+
 PATCH_ARM int cfw_settings_action(void *screen, const char *action, uint32_t argument)
 {
+#if defined(CFW_FEATURE_USBDAC)
+    /* Settings > USB DAC. */
+    if (action && action[0] == 'C' && action[1] == 'F' && action[2] == 'W' &&
+        action[3] == '_' && action[4] == 'D' && action[5] == 'A' && action[6] == 'C' &&
+        action[7] == '_')
+        return cfw_usbdac_action(action, argument);
+#endif
 #if defined(CFW_LOAD_EXTRA)
     /* CFW_* actions go to cfw_bt_action in CFW_EXTRA through the ABI struct.
      * Claim them even before CFW_EXTRA is up: the support query can come
@@ -150,6 +163,11 @@ PATCH_ARM int cfw_settings_property(void *model, uint32_t kind, uint32_t id, uin
 #if defined(CFW_FEATURE_CLICKER)
     /* Needs the resource bank live; idempotent. */
     cfw_clicker_init();
+#endif
+#if defined(CFW_FEATURE_USBDAC)
+    cfw_usbdac_settings_init(model);
+    if (cfw_usbdac_property(kind, id, value))
+        return 1;
 #endif
 #if defined(CFW_LOAD_EXTRA)
     volatile uintptr_t *slot = (volatile uintptr_t *)CFW_SETTINGS_MODEL_ADDR;

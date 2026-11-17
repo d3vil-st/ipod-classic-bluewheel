@@ -24,7 +24,8 @@ One per build:
 | `clock24` | The Classic: the Now Playing idle clock (big digits and battery) follows Settings › Date & Time › 24 Hour Clock |
 | `lba` | 1.1.2 only: stock firmware plus the LBA48 patch for disks above 128 GiB |
 | `sysinfo` | Opt-in, not in `full` (but on 1.3): the iPod names its build to a connected computer. SysInfoExtended (the device-info plist hosts read with SCSI INQUIRY, VPD pages 0xC0 and 0xC2 on) gets one key, `Bluewheel`, a `<string>` fixed at build time with its fields joined by `+`: the version (see [Versions and releases](#versions-and-releases); `--revision` overrides it), the build's name as a bitmask in decimal (one bit per feature, variant and flag, e.g. `272` = `clicker+sysinfo`, `318` = `albumyear+ble+clicker+clock24+flac+sysinfo`; see `--features-json`) and, on a development build only, `dev-<commit>` (`dev-<commit>-dirty` with uncommitted changes to the build inputs): `v0.2.0+318` for a release, `v0.1.2+318+dev-1b4e264` for a development build. So a release build's bytes change only from one release to the next. `flash.py` prints it, the bitmask decoded to its name. |
-| `full` | Everything in one bundle: `bt`, `albumyear`, `clicker`, the resampler lock (only while a Bluetooth link is up), `flac`, `ble`'s companion and `clock24`; on 1.1.2 also the LBA48 patch |
+| `usbdac` | Settings › USB Mode, Disk or Audio (after Bluetooth, else after About; resting on it shows a USB panel; in all 20 iPod languages, `src/ui/usb_dac.l10n`). Audio: the iPod connects to a computer as a USB sound card instead of a disk: 16-bit stereo up to 48 kHz to the headphone output; the computer's volume and the wheel share the iPod volume both ways; Select or the computer mutes; Play/Pause, Next and Previous are the computer's media keys. A screen like disk mode's (status, format, a volume bar) holds the iPod while connected; Menu does nothing until the cable comes out. Disk (or switched back and the cable replugged): disk mode as usual. The DAC connects at USB full speed (Audio Class 1 as the class defines it) as 05ac:1361 (provisional ID). Tested on 2.0.4 with Linux and macOS; the 1.1.2 port builds but has not run on a device. |
+| `full` | Everything in one bundle: `bt`, `albumyear`, `clicker`, the resampler lock (only while a Bluetooth link is up), `flac`, `ble`'s companion, `clock24` and `usbdac`; on 1.1.2 also the LBA48 patch |
 | `flac` | `.flac` tracks play natively: Rockbox's FLAC decoder as an OSOS audio source, up to 48 kHz / 24-bit, seeking included. Copy them with `gpod-cp -L`. Verified on 2.0.4; the 1.1.2 port is not yet tried on a device. |
 | `rating` | 1.3 only, opt-in (in `full` there, which has everything): Now Playing shows the track's rating as blue stars under the album, as the Classic shows it (none for an unrated track). |
 | `nowplaying` | 1.3 only: Select on Now Playing cycles the scrubber, seeking and the rating, without the album art page and the lyrics. |
@@ -41,7 +42,7 @@ there so far.
 
 Installers let users pick features, not profiles. Any valid set of `bt` or
 `ble`, `flac`, `albumyear`, `clicker`, `clock24`, `resampler`,
-`lba48` (1.1.2) and `sysinfo` builds by name, features joined by `+`:
+`usbdac`, `lba48` (1.1.2) and `sysinfo` builds by name, features joined by `+`:
 
 ```sh
 python3 build.py bt+clicker+flac --fw 2.0.4 --emit-recipe
@@ -59,7 +60,7 @@ The rules:
   itself;
 - `+demo` only with Bluetooth.
 
-That makes 128 sets on 2.0.4 and 256 on 1.1.2 (half of them with `sysinfo`),
+That makes 256 sets on 2.0.4 and 512 on 1.1.2 (half of them with `sysinfo`),
 plus the demo variants. On 1.3 (the iPod Video 5.5G) the sets are what its
 port offers (`PP_FEATURES`): `albumyear`, `bt`, `clicker`, `flac`, `nowplaying`,
 `sysinfo` and `rating`, so 128 sets from `core` to
@@ -285,6 +286,14 @@ python3 -m unittest discover -s tests -v
   class builds with `--debug`'s defines (the Debug and Log pages). `--demo`'s
   pretend module is checked on its own (its lines and their times) and with
   the worker through the whole workflow. This needs only gcc.
+- `tests/test_usb_dac.py` checks the USB DAC: its media keys' HID report
+  descriptor (Consumer Control, one byte), `full` having it on both Classic
+  firmwares, and, from the user's osos.bin of each, the generated UI: the Settings row's place (after
+  Bluetooth, else About) and preview, and the DAC screen (no transition, the
+  grey bar without the title/clock swapper, both pictures of the connected
+  icon, the button events, font seeds that cover every line, the debug line
+  only with `--debug`, and every element an instance's bindings name present
+  in its View).
 - `tests/test_flac_host.py` decodes FLAC test streams with the `flac` profile's
   decoder built for the host and compares the PCM.
 - `tests/test_flac_arm.py` runs that decoder as the iPod builds it (ARM, with
@@ -305,11 +314,13 @@ python3 -m unittest discover -s tests -v
   after a change to the images it fails until the next release records
   them; review the change before releasing.
 - `tests/test_pp_recipe.py` builds the 1.3 recipes with and without the
-  firmware, replays them on the stock osos and rsrc (`toolkit/recipe.py`
-  `apply_pp`, the reference for installers) and checks the result is the
-  build's own `osos.bin` / `rsrc.bin`, that both recipes are the same, and
-  that no recipe file carries a run of Apple's bytes. Needs the toolchain and
-  `inputs/1.3`.
+  firmware (core, each 1.3 feature on its own, `full`, and the `--demo` /
+  `--debug` builds; every set is covered by a release's goldens steps),
+  replays them on the stock osos and rsrc (`toolkit/recipe.py` `apply_pp`, the
+  reference for installers) and checks the result is the build's own
+  `osos.bin` / `rsrc.bin`, that both recipes are the same, and that no recipe
+  file carries a run of Apple's bytes (through an index of the stock images).
+  Needs the toolchain and `inputs/1.3`.
 - `tests/test_pp_sysinfo.py` runs the end of 1.3's SysInfoExtended builder in
   an ARM emulator on the stock osos and on `sysinfo` builds, and checks the
   plist text they write: our `Bluewheel` key, with the version and the
@@ -348,8 +359,10 @@ python3 release.py v0.2.0     # about 20 min on 8 cores
 
 It records every set's goldens with the firmware at `v0.2.0`, re-records
 `tests/golden.json`, rebuilds every set without the firmware to check they
-take their goldens (what CI does on the tag), runs the test suite, and makes
-one commit, `release v0.2.0`. It tags and pushes nothing; it prints the
+take their goldens (what CI does on the tag), runs the test suite (all but
+`tests/test_images.py`, which the second step ran), and makes one commit,
+`release v0.2.0`. Objects come from the object cache (`toolkit/compile.py`),
+which a git worktree shares with its main checkout. It tags and pushes nothing; it prints the
 command that does, e.g.:
 
 ```sh
@@ -375,3 +388,7 @@ attribution lives in the file header.
 
 The board photos in `hardware/images/` are CC BY-SA 4.0 (Raimond Spekking, via
 Wikimedia Commons); see [hardware/WIRING.md](hardware/WIRING.md#photo-credits).
+
+The USB DAC's Settings icon (`src/ui/usb-icon.png`, drawn by
+`src/ui/make_usb_icon.py`) is the USB glyph from Font Awesome Free 5.15.4
+(Fonticons, Inc., https://fontawesome.com), CC BY 4.0.

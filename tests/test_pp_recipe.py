@@ -4,10 +4,13 @@ emit_pp): replayed on Apple's osos and rsrc images, a recipe gives exactly
 the osos.bin and rsrc.bin build.py writes, and a build without the firmware
 writes the same recipe.
 
-Builds the 1.3 feature sets (build.feature_sets("1.3"): core, bt, clicker,
-sysinfo and their combinations), bt --demo, and the --debug builds (core
---debug, bt --debug) three ways: with the firmware (osos.bin, rsrc.bin and
-the recipe), --recipe-only, and --without-firmware. Then:
+Builds core, each 1.3 feature on its own, full (every feature), bt --demo
+and the --debug builds (core, bt, full) three ways: with the firmware
+(osos.bin, rsrc.bin and the recipe), --recipe-only, and --without-firmware,
+as tests/test_images.py picks the Classic's. Every set is built both ways and
+checked against firmware/goldens.json by a release (release.py: build.py
+--record-goldens, then --verify-goldens --without-firmware), so this does
+not build all of them again. Then:
 
 - toolkit/recipe.apply_pp on the stock images gives the built osos.bin and
   rsrc.bin (rsrc: the stock image when the build adds nothing), and the
@@ -21,6 +24,7 @@ a 5.5G's firmware partition, or of Apple's iPod_25.1.3.ipsw); skips without.
 
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -34,8 +38,9 @@ sys.path.insert(0, str(ROOT))
 import build  # noqa: E402
 from toolkit import goldens, recipe  # noqa: E402
 
-BUILDS = ([(build.feature_set_name(s), []) for s in build.feature_sets("1.3")]
-          + [("bt", ["--demo"]), ("core", ["--debug"]), ("bt", ["--debug"])])
+BUILDS = ([("core", []), *((f, []) for f in build.PP_FEATURES["1.3"]), ("full", [])]
+          + [("bt", ["--demo"]), ("core", ["--debug"]), ("bt", ["--debug"]),
+             ("full", ["--debug"])])
 DESCRIPTOR = json.loads((ROOT / "firmware" / "1.3" / "firmware.json").read_text())
 
 
@@ -50,6 +55,37 @@ def _find(pin):
 
 
 OSOS, RSRC = _find(DESCRIPTOR["osos"]), _find(DESCRIPTOR["rsrc"])
+
+
+class StockIndex:
+    """Where a 64-byte run of the stock images is, without scanning them: the
+    images' 16-byte chunks at every 8-byte-aligned offset. A run at offset s
+    holds, for its alignment k = -s mod 8, the chunks at k, k + 8, .. k + 48;
+    the one with the fewest places is looked up and each place compared.
+    Built once per test run (1.5 s)."""
+    KEY, STEP, RUN = 16, 8, 64
+    _built = None
+
+    def __new__(cls, images):
+        if cls._built is None or cls._built.images is not images:
+            self = super().__new__(cls)
+            self.images, self.places = images, {}
+            for n, data in enumerate(images):
+                for at in range(0, len(data) - cls.KEY + 1, cls.STEP):
+                    self.places.setdefault(data[at : at + cls.KEY], []).append((n, at))
+            cls._built = self
+        return cls._built
+
+    def find(self, run):
+        """(image, offset) of `run` (RUN bytes) in the images, or None."""
+        for k in range(self.STEP):
+            offsets = range(k, self.RUN - self.KEY + 1, self.STEP)
+            at = min(offsets, key=lambda o: len(self.places.get(run[o : o + self.KEY], ())))
+            for n, place in self.places.get(run[at : at + self.KEY], ()):
+                start = place - at
+                if start >= 0 and self.images[n][start : start + self.RUN] == run:
+                    return n, start
+        return None
 
 
 @unittest.skipUnless(OSOS is not None and RSRC is not None,
@@ -74,7 +110,7 @@ class PPRecipes(unittest.TestCase):
         jobs = [(mode, b) for mode in ("with", "recipe-only", "without") for b in BUILDS]
         # One build at a time per output name: .work/1.3/<name> is shared.
         for mode in ("with", "recipe-only", "without"):
-            with ThreadPoolExecutor(len(BUILDS)) as pool:
+            with ThreadPoolExecutor(os.cpu_count()) as pool:
                 mine = [j for j in jobs if j[0] == mode]
                 for job, result in zip(mine, pool.map(build, mine)):
                     if result.returncode:
@@ -113,18 +149,33 @@ class PPRecipes(unittest.TestCase):
 
     def test_recipe_carries_no_stock_bytes(self):
         """No 64-byte run of a recipe file is in Apple's osos or rsrc (the
-        rows the menu splice adds are copied from the user's osos)."""
+        rows the menu splice adds are copied from the user's osos). Each
+        file once, however many builds carry it; the stock images through
+        an index (StockIndex), not a scan of 12 MB per window."""
+        stock = StockIndex((OSOS, RSRC))
+        seen = set()
         for profile, flags in BUILDS:
             folder = self.folder("without", profile, flags)
             for path in sorted(folder.iterdir()):
                 data = path.read_bytes()
+                digest = hashlib.sha256(data).digest()
+                if digest in seen:
+                    continue
+                seen.add(digest)
                 with self.subTest(file=f"{folder.name}/{path.name}"):
                     for at in range(0, max(0, len(data) - 63), 16):
                         window = data[at : at + 64]
                         if len(set(window)) < 16:
                             continue
-                        self.assertNotIn(window, OSOS, f"at {at:#x}")
-                        self.assertNotIn(window, RSRC, f"at {at:#x}")
+                        self.assertIsNone(stock.find(window), f"at {at:#x}")
+
+    def test_stock_index_finds_stock_runs(self):
+        """StockIndex finds a 64-byte run at any offset of either image."""
+        stock = StockIndex((OSOS, RSRC))
+        for n, image in enumerate((OSOS, RSRC)):
+            for at in range(0, len(image) - 64, len(image) // 97 + 1):
+                with self.subTest(image=n, at=at):
+                    self.assertIsNotNone(stock.find(image[at : at + 64]))
 
     def test_sysinfo_names_the_build(self):
         """A sysinfo build carries its Bluewheel key, the version and the
@@ -135,14 +186,17 @@ class PPRecipes(unittest.TestCase):
             built = self.folder("with", profile, flags)
             osos = (built / "osos.bin").read_bytes()
             stamp = json.loads((built / "recipe.json").read_text())["goldens"].get("bundle_stamp", "")
-            name = profile + "".join("+" + f.lstrip("-") for f in flags)
+            # full names itself by its features (build.sysinfo_defines).
+            features = (build.full_preset("1.3") if profile == "full"
+                        else profile.split("+"))
+            name = "+".join([*features, *(f.lstrip("-") for f in flags)])
             with self.subTest(profile=profile, flags=flags):
                 self.assertNotIn(b"@@BUILD-HASH-16@", osos)
                 self.assertEqual(stamp != "", "--debug" in flags)
                 self.assertNotIn(b"BluewheelBuild", osos)
                 self.assertNotIn(b"BluewheelVersion", osos)
                 self.assertNotIn(b"BluewheelFeatures", osos)
-                if "sysinfo" not in profile.split("+"):
+                if "sysinfo" not in features:
                     self.assertNotIn(b"Bluewheel\0", osos)
                     continue
                 value = f"pp-recipe-test+{build.profile_mask(name)}"

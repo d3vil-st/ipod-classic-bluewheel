@@ -1,0 +1,85 @@
+# Translations for usb_dac.ui (toolkit/menus.py read_l10n): `English = translation`
+# per language bank ([locale]: cs_CZ, da_DK, de_DE, el_GR, es_ES, fi_FI, fr_FR, hu_HU,
+# it_IT, ja_JP, ko_KR, nl_NL, no_NO, pl_PL, pt_PT, ru_RU, sv_SE, tr_TR, zh_CN, zh_TW).
+# "Audio" is Apple's own text (translated by OSOS) and needs no line. "Disk" is the
+# mode in which the iPod is a disk for the computer.
+
+[cs_CZ]
+USB Mode = Režim USB
+Disk = Disk
+
+[da_DK]
+USB Mode = USB-tilstand
+Disk = Disk
+
+[de_DE]
+USB Mode = USB-Modus
+Disk = Festplatte
+
+[el_GR]
+USB Mode = Λειτουργία USB
+Disk = Δίσκος
+
+[es_ES]
+USB Mode = Modo USB
+Disk = Disco
+
+[fi_FI]
+USB Mode = USB-tila
+Disk = Levy
+
+[fr_FR]
+USB Mode = Mode USB
+Disk = Disque
+
+[hu_HU]
+USB Mode = USB-mód
+Disk = Lemez
+
+[it_IT]
+USB Mode = Modalità USB
+Disk = Disco
+
+[ja_JP]
+USB Mode = USBモード
+Disk = ディスク
+
+[ko_KR]
+USB Mode = USB 모드
+Disk = 디스크
+
+[nl_NL]
+USB Mode = USB-modus
+Disk = Schijf
+
+[no_NO]
+USB Mode = USB-modus
+Disk = Disk
+
+[pl_PL]
+USB Mode = Tryb USB
+Disk = Dysk
+
+[pt_PT]
+USB Mode = Modo USB
+Disk = Disco
+
+[ru_RU]
+USB Mode = Режим USB
+Disk = Диск
+
+[sv_SE]
+USB Mode = USB-läge
+Disk = Disk
+
+[tr_TR]
+USB Mode = USB modu
+Disk = Disk
+
+[zh_CN]
+USB Mode = USB 模式
+Disk = 磁盘
+
+[zh_TW]
+USB Mode = USB 模式
+Disk = 磁碟

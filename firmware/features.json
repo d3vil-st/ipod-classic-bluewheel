@@ -112,6 +112,16 @@
         "1.3"
       ],
       "bit": 14
+    },
+    {
+      "name": "usbdac",
+      "title": "USB DAC",
+      "description": "Settings > USB DAC: the iPod is a USB sound card for a computer, which plays through its headphone output, with the volume shared both ways, mute, and Play/Pause, Next and Previous as the computer's media keys.",
+      "firmwares": [
+        "2.0.4",
+        "1.1.2"
+      ],
+      "bit": 15
     }
   ],
   "groups": {
@@ -157,7 +167,8 @@
         "ble",
         "clicker",
         "clock24",
-        "flac"
+        "flac",
+        "usbdac"
       ],
       "1.1.2": [
         "albumyear",
@@ -165,7 +176,8 @@
         "clicker",
         "clock24",
         "flac",
-        "lba48"
+        "lba48",
+        "usbdac"
       ],
       "1.3": [
         "albumyear",

@@ -80,6 +80,8 @@ def _sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
 
 
+@unittest.skipIf(os.environ.get("BLUEWHEEL_IMAGES_CHECKED") == "1",
+                 "release.py ran it already (step 2, UPDATE_GOLDEN)")
 @unittest.skipUnless((ROOT / "inputs").is_dir() and _inputs_present(),
                      "Apple inputs not under inputs/ (see prepare.py)")
 @unittest.skipUnless(_toolchain_present(), "ARM toolchain not found")

@@ -128,6 +128,18 @@ PROFILES = {
     "sysinfo": dict(sources=FRAMEWORK + ["features/sysinfo.c"], defines=["CFW_FEATURE_SYSINFO"],
                     firmwares=FIRMWARES, pp_sources=PP_FRAMEWORK + ["features/sysinfo.c"],
                     pp_defines=["CFW_FEATURE_SYSINFO"]),
+    # USB DAC: Settings > USB DAC turns the accessory
+    # configuration's USB Audio microphone into a headphone output. PCM from
+    # the host arrives on an iso OUT endpoint that src/features/usb_dac.c runs
+    # itself (the DWC interrupt wrapper). 2.0.4 only; opt-in while it is a
+    # proof of concept.
+    "usbdac": dict(sources=FRAMEWORK + ["core/ui.c"],
+                   high_sources=["features/usb_dac.c"],
+                   hooks=["features/usb_dac_hooks.c"],
+                   ui=["usb_dac.ui", "usb_dac_screen.ui"],
+                   high=True,
+                   defines=["CFW_HEAP_PUSH_ONLY", "CFW_FEATURE_USBDAC"],
+                   firmwares=list(CLASSIC)),
     # Stock 1.1.2 plus the LBA48 disk patch, no payload.
     "lba": dict(sources=None, firmwares=["1.1.2"], addons=["lba48"]),
     # FLAC playback (Rockbox's libffmpegFLAC, src/flac/): ".flac" tracks get
@@ -164,7 +176,7 @@ PROFILES = {
     # Everything the firmware supports in one bundle: core framework, Bluetooth
     # (CFW_EXTRA) with its status-bar icon and the BLE companion, the resampler
     # lock (BT-gated), Album Year, Clicker, FLAC playback, the 24-hour idle
-    # clock and on 1.1.2 the LBA48 patch. Needs the high section for its
+    # clock, the USB DAC and on 1.1.2 the LBA48 patch. Needs the high section for its
     # menu resources and the FLAC player. On 1.3: everything its port offers,
     # the opt-ins included (compose(["albumyear", "bt", "clicker", "flac",
     # "nowplaying", "rating", "sysinfo"], "1.3"); FULL_OPT_IN).
@@ -186,12 +198,14 @@ PROFILES = {
                              "features/album_year.c", "features/clicker.c",
                              "features/now_playing_year.c", "features/resampler_lock.c"],
         high_sources=["flac/flac.c", "flac/flac_decoder.c", "flac/flac_arm.S",
-                      "flac/flac_source.c"],
-        ui=["bluetooth.ui"],
-        hooks=["bt/bt_hooks.c", "features/album_year_hooks.c", "flac/flac_hooks.c"],
+                      "flac/flac_source.c", "features/usb_dac.c"],
+        ui=["bluetooth.ui", "usb_dac.ui", "usb_dac_screen.ui"],
+        hooks=["bt/bt_hooks.c", "features/album_year_hooks.c", "flac/flac_hooks.c",
+               "features/usb_dac_hooks.c"],
         defines=["CFW_HEAP_PUSH_ONLY", "CFW_LOAD_EXTRA", "CFW_FEATURE_RESAMPLER_LOCK",
                  "CFW_FEATURE_RESAMPLER_LOCK_BT_GATED", "CFW_FEATURE_CLICKER",
-                 "CFW_FEATURE_BT_STATUSBAR", "CFW_FEATURE_BT_DEEP_SLEEP"],
+                 "CFW_FEATURE_BT_STATUSBAR", "CFW_FEATURE_BT_DEEP_SLEEP",
+                 "CFW_FEATURE_USBDAC"],
         extra=["bt/extra_entry.S", "bt/extra_main.c", "bt/bt.c", "bt/bt_menu.c",
                "bt/bt_devices.c", "bt/bt_power.c", "bt/bt_debug.c",
                "bt/bt_uart.c", "core/ui.c", "core/irq.c"],
@@ -201,6 +215,7 @@ PROFILES = {
         high=True,
     ),
 }
+
 # bt plus the BLE companion (companion_ble.py),
 # also in full:
 # Bluetooth > Settings > Enable BLE turns on the module's GATT server (profile
@@ -232,11 +247,14 @@ DESCRIPTIONS = {
     "nowplaying": "Select on Now Playing cycles the scrubber, seeking and the rating, without "
                   "the album art page and the lyrics (iPod Video).",
     "full": "Everything for this firmware: Bluetooth with the BLE companion, Album "
-            "Year, Clicker, the resampler lock, FLAC, the 24-hour idle clock and disks above "
-            "128 GiB (1.1.2); on the iPod Video (1.3): Bluetooth with the resampler lock, Album "
+            "Year, Clicker, the resampler lock, FLAC, the 24-hour idle clock, the USB DAC "
+            "and disks above 128 GiB (1.1.2); on the iPod Video (1.3): Bluetooth with the resampler lock, Album "
             "Year, Clicker, FLAC, the rating on Now Playing, a simpler Now Playing and the "
             "build name for the computer.",
     "lba": "Stock firmware plus support for disks above 128 GiB (1.1.2).",
+    "usbdac": "Settings > USB DAC: the iPod is a USB sound card for a computer, which plays "
+              "through its headphone output, with the volume shared both ways, mute, and "
+              "Play/Pause, Next and Previous as the computer's media keys.",
     "sysinfo": "The iPod tells a connected computer which build it runs: its device-info "
                "plist (SysInfoExtended) gets a Bluewheel key with the build's version and "
                "features, so an installer can tell whether an update is available.",
@@ -271,7 +289,7 @@ if missing:
 # A set is named by its features in alphabetical order joined by "+"
 # ("albumyear+bt+clicker"); the empty set is core.
 FEATURES = ("bt", "ble", "flac", "albumyear", "clicker", "clock24", "resampler", "lba48",
-            "sysinfo", "rating", "nowplaying")
+            "sysinfo", "rating", "nowplaying", "usbdac")
 FEATURE_TITLES = {
     "bt": "Bluetooth audio",
     "ble": "Bluetooth audio + phone companion",
@@ -284,6 +302,7 @@ FEATURE_TITLES = {
     "sysinfo": "Build name for the computer",
     "rating": "Rating on Now Playing",
     "nowplaying": "Simpler Now Playing",
+    "usbdac": "USB DAC",
 }
 FEATURE_DESCRIPTIONS = dict(
     {f: DESCRIPTIONS[f] for f in FEATURES if f in DESCRIPTIONS},
@@ -317,7 +336,7 @@ PROFILE_BITS = {
     "bt": 0, "ble": 1, "flac": 2, "albumyear": 3, "clicker": 4, "clock24": 5,
     "resampler": 6, "lba48": 7, "sysinfo": 8,
     "high": 9, "debug": 10, "btlog": 11, "demo": 12, "rating": 13,
-    "nowplaying": 14,
+    "nowplaying": 14, "usbdac": 15,
 }
 # Bits 0..30, so the mask stays a positive 32-bit int.
 missing = sorted({*FEATURES, *FEATURE_VARIANTS, *NAME_FLAGS} - set(PROFILE_BITS))

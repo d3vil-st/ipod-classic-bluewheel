@@ -110,7 +110,10 @@ def main():
     if args.skip_tests:
         print("== the test suite: skipped (--skip-tests)")
     else:
-        step("the test suite", [python, "-m", "unittest", "discover", "-s", "tests"])
+        # tests.test_images ran in step 2 (it wrote tests/golden.json and
+        # checked every image against it): not again.
+        step("the test suite", [python, "-m", "unittest", "discover", "-s", "tests"],
+             env={**os.environ, "BLUEWHEEL_IMAGES_CHECKED": "1"})
     git("add", "--", *GOLDEN_FILES)
     changed = git("diff", "--cached", "--name-only").split()
     git("commit", "-q", "-m", f"release {version}", "-m",
