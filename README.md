@@ -374,21 +374,71 @@ firmware (`build.py --verify-goldens --without-firmware`) and fails if any
 differs from the committed goldens. Installers then move their bluewheel
 submodule to the tag.
 
+## Project scope
+
+bluewheel recombines ideas and techniques from
+[osos-lab](https://github.com/lgreitis/osos-lab) and its RepriseOS firmware
+into a clean, separate add-on for the iPod's own firmware (OSOS): it extends
+what the original firmware can do with features such as Bluetooth audio, FLAC
+playback and a USB DAC mode, while keeping Apple's user interface and
+behaviour. It is a hobbyist project; it ships no Apple code, firmware or
+artwork, and the stock firmware it patches is staged by the user from their
+own device or Apple's public update server.
+
 ## License
 
 GPL-3.0-only (`COPYING`). This grew out of work in
-[lgreitis/osos-lab](https://github.com/lgreitis/osos-lab) (RepriseOS). The framework here is this project's own.
+[lgreitis/osos-lab](https://github.com/lgreitis/osos-lab) (RepriseOS,
+GPL-3.0). The framework here is this project's own.
 
-`toolkit/osos_export.py` is a Python port of the DFU-mode OSOS-export
-routines from the [freemyipod](https://github.com/freemyipod/wInd3x)
-project, by q3k, user890104, zizzy and d42 (GPL-2.0-or-later).
-`prepare.py` uses it to stage Apple's firmware over HTTPS and produce the
-plaintext OSOS on-device, with no external tool required. Full
-attribution lives in the file header.
+Third-party code and assets:
 
-The board photos in `hardware/images/` are CC BY-SA 4.0 (Raimond Spekking, via
-Wikimedia Commons); see [hardware/WIRING.md](hardware/WIRING.md#photo-credits).
+- `src/flac/ffmpeg/` — Rockbox's libffmpegFLAC: the FFmpeg FLAC decoder by
+  Alex Beregszaszi and Michael Niedermayer (LGPL-2.1-or-later, see
+  `src/flac/ffmpeg/COPYING`) with Rockbox's ARM routines (`arm.S`, Thom
+  Johansen, GPL-2.0-or-later), adapted for a freestanding build.
+- `toolkit/osos_export.py` — a Python port of the DFU-mode OSOS-export
+  routines from [freemyipod/wInd3x](https://github.com/freemyipod/wInd3x),
+  by Serge "q3k" Bazanski, user890104, zizzy and d42 (GPL-2.0-or-later),
+  including that project's device-side payloads. `prepare.py` uses it to
+  stage Apple's firmware over HTTPS and produce the plaintext OSOS on-device,
+  with no external tool required. Full attribution lives in the file header.
+- iPod Video (firmware 1.3) addresses and formats draw on
+  [iPodFirm](https://github.com/TheFauxDreamer/iPod5.5Firm) by TheFauxDreamer
+  (GPL-2.0-or-later) and Rockbox's `ipodpatcher`.
+- The board photos in `hardware/images/` are CC BY-SA 4.0 (Raimond Spekking,
+  via Wikimedia Commons); see
+  [hardware/WIRING.md](hardware/WIRING.md#photo-credits).
+- The USB DAC's Settings icon (`src/ui/usb-icon.png`, drawn by
+  `src/ui/make_usb_icon.py`) is the USB glyph from Font Awesome Free 5.15.4
+  (Fonticons, Inc., https://fontawesome.com), CC BY 4.0. The Bluetooth tile
+  (`src/ui/make_bluetooth_icon.py`) is drawn from the rune in Wikimedia
+  Commons' `File:Bluetooth.svg`.
 
-The USB DAC's Settings icon (`src/ui/usb-icon.png`, drawn by
-`src/ui/make_usb_icon.py`) is the USB glyph from Font Awesome Free 5.15.4
-(Fonticons, Inc., https://fontawesome.com), CC BY 4.0.
+## Acknowledgements
+
+- **osos-lab / RepriseOS** — the original OSOS hook and resource framework
+  and much of the groundwork this project builds on.
+- **Rockbox** and its contributors — the FLAC decoder and `ipodpatcher`.
+- **freemyipod** and **wInd3x** (Serge "q3k" Bazanski and contributors) — the
+  DFU tooling and years of public iPod documentation.
+- **[iPodFirm](https://github.com/TheFauxDreamer/iPod5.5Firm)**
+  (TheFauxDreamer) — the iPod Video firmware notes and patch addresses.
+- **freeboot** — the companion installer that lets the Classic boot a
+  patched OSOS.
+
+## AI disclosure
+
+Parts of this project (code, scripts and documentation) were written with
+the help of an AI coding assistant, Anthropic's Claude (Claude Code), under
+the direction and review of the human maintainer; features are tested on real
+iPods before release. Commits with AI-assisted work carry a
+`Co-Authored-By: Claude` trailer.
+
+## Trademark notice
+
+iPod, iPod Classic and iPod Video are trademarks of Apple Inc. Bluetooth® is
+a registered trademark of Bluetooth SIG, Inc. These names are used only to
+describe the hardware and features this project works with; the project is
+not affiliated with, endorsed by, or sponsored by Apple Inc. or Bluetooth
+SIG, Inc.
