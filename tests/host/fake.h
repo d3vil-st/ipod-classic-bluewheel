@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Host-test harness for src/bt/bt*.c: fake OSOS, UART, UI rows and a
  * scripted FSC-BT1036. The test body runs as the UI task; the BT worker
  * runs on its own thread in lock-step, one kernel tick per fake_run step. */

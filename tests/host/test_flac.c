@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Host driver for src/flac (tests/test_flac_host.py):
  *
  *   test_flac FILE [PCM16_OUT]

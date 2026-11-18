@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Album year on 1.3, as the Classic's
  * src/features/album_year.c and now_playing_year.c: album lists read
  * "{Year} - {Album}", Now Playing's album line "{Album} ({Year})". Albums

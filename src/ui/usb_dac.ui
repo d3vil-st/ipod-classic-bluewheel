@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Settings > USB Mode (src/features/usb_dac.c): one Clicker-style row in
      Settings itself with a blue Disk / Audio value, after Bluetooth when the
      build has it, else after About. Resting on it shows the Settings right

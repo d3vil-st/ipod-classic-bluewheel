@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """toolkit/glyphs.py's signal meter in the CJK fonts, and toolkit/bundle.py's
 in-place rsrc file patch that carries it.
 

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """bluewheel's version: the release a build was made at, or a development
 build. recipe.json's bluewheel_version, and the first and last fields of
 sysinfo's Bluewheel key (sysinfo_value).

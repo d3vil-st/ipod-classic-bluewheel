@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The page engine's hooks (pp.h, struct cfw_ui_engine): the row the owner
  * selects and the display service's find, handed to the engine, which is
  * linked in (CFW Info) or in CFW_EXTRA (the generated pages), published in

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* USB DAC hooks (usb_dac.c): the accessory
  * configuration's USB Audio handler slots, the DWC interrupt handler's
  * registration and the string-descriptor call. Every wrapper passes through

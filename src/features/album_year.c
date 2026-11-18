@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* "{Year} - {Album}" in the album lists. Albums whose tracks have no year
  * stay as they are.
  *

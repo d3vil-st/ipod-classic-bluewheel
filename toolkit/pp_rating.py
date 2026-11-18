@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The Now Playing rating's star for 1.3 (src/pp/rating.c): one anti-aliased five-pointed star in the blue of 1.3's own
 rating stars, and a blank, as 1.3 BMaps (pp_statusbar.bmap: opaque RGB565,
 composited onto Now Playing's white) in a C file for the payload.

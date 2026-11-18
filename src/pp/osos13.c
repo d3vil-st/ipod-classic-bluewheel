@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The parts of the 1.3 osos.h that are not inline: the Classic's resources
  * as the page engine's texts and messages to the UI task. In CFW_EXTRA, with
  * the engine. */

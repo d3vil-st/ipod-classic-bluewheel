@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* FLAC on 1.3: what CFW_EXTRA's
  * FLAC code (flac_media.c) offers the payload's hooks (flac_hooks.c), through
  * the ABI (src/bt/extra_abi.h `flac`). All three are called on the CPU, from

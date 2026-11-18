@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Host build: the 2.0.4 patch sites bt_menu.c tests for. */
 #pragma once
 

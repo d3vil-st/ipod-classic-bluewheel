@@ -387,7 +387,7 @@ own device or Apple's public update server.
 
 ## License
 
-GPL-3.0-only (`COPYING`). This grew out of work in
+GPL-3.0-or-later (`COPYING`). This grew out of work in
 [lgreitis/osos-lab](https://github.com/lgreitis/osos-lab) (RepriseOS,
 GPL-3.0). The framework here is this project's own.
 

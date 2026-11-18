@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* FLAC on 1.3: the payload's side.
  * OSOS knows a track's format by its extension and drops one it does not
  * know before it is queued. These hooks hand ".flac" to CFW_EXTRA's FLAC code

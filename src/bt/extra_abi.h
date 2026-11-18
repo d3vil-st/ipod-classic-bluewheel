@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /*
  * Fixed-address ABI handoff between the main CFW payload and
  * CFW_EXTRA.BIN on 2.0.4.

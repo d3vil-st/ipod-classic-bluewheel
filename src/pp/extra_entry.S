@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /*
  * CFW_EXTRA entry stub on 1.3, src/bt/extra_entry.S's counterpart.
  *

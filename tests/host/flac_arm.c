@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The iPod's FLAC decoder as the iPod runs it, for tests/test_flac_arm.py:
  * src/flac built for the ARM926 with the payload's flags (this driver Thumb,
  * the decoder ARM, Rockbox's arm.S kernels) and run in an emulator. The same

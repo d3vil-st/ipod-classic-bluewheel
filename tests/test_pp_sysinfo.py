@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """sysinfo on 1.3, run: the end of OSOS 1.3's SysInfoExtended builder
 (0x175c74, firmware/1.3/sites.h) in an ARM emulator, on the stock osos and
 on a sysinfo build of it.

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Built images against tests/golden.json: no unintended change.
 
 Builds every profile on both firmwares (plus 1.1.2 `bt --with lba48`) with a

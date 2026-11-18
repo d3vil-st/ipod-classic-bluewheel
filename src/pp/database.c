@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The music database and USB disk mode on 1.3 (iPodFirm
  * docs/firmware-functions.md):
  *

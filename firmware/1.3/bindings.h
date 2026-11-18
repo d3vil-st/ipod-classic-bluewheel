@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* OSOS 1.3 (iPod Video 5G/5.5G, iPod_25.1.3) native function bindings.
  *
  * Addresses are where OSOS runs the code: the image offset (it runs its

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Stream header, decoder state and PCM output around libffmpegFLAC; see
  * flac.h. */
 #include "flac_build.h"

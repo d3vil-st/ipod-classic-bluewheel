@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* What the FLAC audio source (flac_source.c) uses of OSOS, in one place so the
  * host tests can stand in for it (tests/host/test_flac_source.c defines
  * CFW_HOST_TEST and provides these three functions).

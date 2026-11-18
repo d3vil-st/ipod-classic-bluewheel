@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """PNG -> OSOS bitmap (BMap resource), in pure Python.
 
 OSOS BMap layout (2.0.4 and 1.1.2 resource banks):

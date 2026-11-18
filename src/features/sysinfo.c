@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The sysinfo feature: the iPod tells a connected computer which build it
  * runs. SysInfoExtended, the device-info plist a host reads with INQUIRY VPD
  * 0xC0 and then 0xC2.., gets one more key:

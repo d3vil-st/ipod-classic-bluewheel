@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The dock UART on the iPod Video, SER0,
  * behind src/bt/bt_uart.h, the interface the Classic's bt_uart.c gives the
  * Bluetooth worker.

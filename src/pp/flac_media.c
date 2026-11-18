@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* FLAC on 1.3, CFW_EXTRA's side (the payload's hooks are flac_hooks.c).
  *
  * 1.3 decodes on the COP, from FSbuf's ring, which the FSbuf task (CPU)

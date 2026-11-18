@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Bluetooth worker (src/bt/bt*.c) behaviour, compiled for the host against tests/host/fake.c.
 
 Builds tests/host/test_bt.c with the host gcc and runs every scenario in its

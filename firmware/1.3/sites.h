@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* OSOS 1.3 patch sites, with the stock word each one holds (iPodFirm
  * patches/something-comforting, checked against the image). */
 

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* build.py --demo: a pretend FSC-BT1036 behind bt_uart.h, in place of the
  * dock UART, so the whole Bluetooth workflow runs on an iPod with no module
  * wired: Bluetooth on, Search, connect (which pairs), a device's page,

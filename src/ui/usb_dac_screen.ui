@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- The USB DAC screen (src/features/usb_dac.c): disk mode's look (its
      background, grey status bar and connected icon), shown when the iPod
      connects as a DAC and taken away when the cable comes out; like disk

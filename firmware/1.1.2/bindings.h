@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* OSOS 1.1.2 (build 24.1.1.2) native function bindings.
  *
  * Ported from 2.0.4 by signature match and

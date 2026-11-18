@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """src/flac (libffmpegFLAC, its wrapper and the OSOS audio source), compiled
 for the host.
 

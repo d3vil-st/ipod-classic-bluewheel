@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The iPod Video's recipes (build.py --fw 1.3 --emit-recipe, toolkit/recipe.py
 emit_pp): replayed on Apple's osos and rsrc images, a recipe gives exactly
 the osos.bin and rsrc.bin build.py writes, and a build without the firmware

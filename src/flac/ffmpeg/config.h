@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Stand-in for Rockbox's config.h: the CPU switches libffmpegFLAC's C
  * (through codeclib.h) and arm.S read. Only the iPod's ARM build sets them.
  * ARM_ARCH follows the compiler's -mcpu: 5 on the Classic (ARM926EJ-S), 4 on

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 
 /* Clicker tri-state toggle. Replaces Apple's 0x081e21e4 so tapping
  * the Clicker row cycles Off -> Clicker -> Both -> Off instead of the

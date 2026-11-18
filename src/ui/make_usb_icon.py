@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """usb-icon.png: the USB DAC row's Settings tile (its right panel), in the
 style of the stock tiles and bluetooth-icon.png, on transparent, 320 x 320.
 

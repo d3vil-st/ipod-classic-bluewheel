@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Framework hooks every 1.3 profile installs: the resource lookup (our
  * rows' texts) and the settings object's get / set (our rows' values and
  * actions). With no rows they only pass through. */

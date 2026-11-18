@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The build version (toolkit/version.py): the release tag at a release
 commit, else a development build. Plain git in a scratch repository; no
 toolchain or Apple inputs needed."""

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The Bluetooth status-bar icons for 1.3:
 the Classic's sprites (src/ui/statusbar-bluetooth-*.png) as 1.3 BMaps, in a C
 file for CFW_EXTRA (src/pp/screens.c answers the status bar slot's lookups).

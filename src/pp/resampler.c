@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The resampler lock on 1.3: the output
  * held at 44.1 kHz and OSOS's own resampler converting each track to it,
  * always (`resampler`) or while a Bluetooth link takes the I2S output

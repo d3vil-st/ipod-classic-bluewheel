@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The Bluetooth icon in the status bar. toolkit/statusbar.py
  * adds a slot next to Play to the status-bar templates, bound to
  * (Power model, CFW_STATUSBAR_PROPERTY) on the white bars and

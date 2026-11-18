@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Bluetooth worker: talks to the FSC-BT1036 module over AT commands on the
  * dock UART0 (bt_uart.c). The UI thread records requests (bt_menu.c) and the
  * CFW BT task applies them so the Settings dispatcher never blocks on serial.

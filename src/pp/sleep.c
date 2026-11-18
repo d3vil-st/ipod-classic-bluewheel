@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Sleep on 1.3: 0x1ee8d0
  * saves the settings and calls the power controller's sleep method (vtable
  * 0x670720 + 0x70 = 0x1dfdd4), which turns the display off, enters the

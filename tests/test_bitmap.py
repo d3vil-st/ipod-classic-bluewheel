@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """toolkit/bitmap.py: PNG decoding and the OSOS BMap it writes."""
 
 import struct

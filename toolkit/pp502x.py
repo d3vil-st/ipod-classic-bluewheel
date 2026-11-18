@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The iPod Video (5G/5.5G, PortalPlayer PP502x) firmware 1.3: the firmware
 partition with its images and checksums, and the Settings menu that the 1.3
 rows (src/pp/pp.h PATCH_SETTINGS_ITEM) are spliced into.

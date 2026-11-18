@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Disk mode signal for the BT worker. The single
  * call site of DiskMode_Enter (the disk-mode screen's enter) and both of
  * DiskMode_Exit (DiskMode_ExitIfBrowserReady, and the database load when the

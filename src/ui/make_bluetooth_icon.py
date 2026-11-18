@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """bluetooth-icon.png: the Bluetooth page's Settings tile, in the style of the
 stock tiles (shuffle, repeat...), on transparent, 320 x 320.
 

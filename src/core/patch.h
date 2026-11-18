@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Changes to the stock image, declared next to the code they are for:
  *
  *     PATCH_CALL(OSOS_SOME_CALL, OSOS_SOMETHING, cfw_something);

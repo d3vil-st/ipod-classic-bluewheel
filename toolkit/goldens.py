@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Committed goldens: what a build without the stock firmware can't compute.
 
 A recipe's goldens are the sha256 of the patched osos.bin and of the final

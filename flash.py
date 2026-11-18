@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Flash a bundle built by build.py onto the iPod, over USB through libusb.
 
     python3 flash.py bt                            # autodetects --fw

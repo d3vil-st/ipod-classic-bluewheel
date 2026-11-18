@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Our UI resources as toolkit/menus.py writes them (ui_resources.c), for the
  * payload (resources.c) and the plugins (plugin_ui.c). bank.h puts them into
  * OSOS's bank. The generator fills the structs by position. */

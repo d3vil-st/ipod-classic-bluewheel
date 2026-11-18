@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* CFW_EXTRA on 1.3: the page engine (screens.c) with our pages and, with
  * Bluetooth, the Classic's worker (src/bt). extra_entry.S zeroes the BSS and
  * calls here when the payload's loader (loader.c) has read the body, at the

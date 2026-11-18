@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The iPod Video (1.3) firmware partition: toolkit/pp502x.py and
 flash.py's video_plan, on a small synthetic partition laid out like the
 iPod's (images one 2 KiB sector past devOffset, a data sector at each

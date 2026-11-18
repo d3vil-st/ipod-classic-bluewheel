@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Emit a recipe.json + blobs for wheelhouse's OSOS applier.
 
 Writes everything wheelhouse's `internal/bundle.LoadRecipeDir` needs to run

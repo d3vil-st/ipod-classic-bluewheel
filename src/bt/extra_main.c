@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /*
  * CFW_EXTRA body entry (C). Called by the ARM entry stub in entry.S
  * after the main loader has placed the body at CFW_EXTRA_LOAD_ADDR,

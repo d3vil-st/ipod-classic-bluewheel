@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The NowPlaying_Idle clock (the black-and-white screen with the big digits
  * and the battery) ignores Settings > Date & Time > 24 Hour Clock: it formats
  * the time with the LanguageProvider's format 0x12, and 24-hour only ever

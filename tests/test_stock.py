@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """firmware/<fw>/stock.json, what a recipe build knows of the stock firmware
 without it (toolkit/stock.py, build.py --without-firmware):
 

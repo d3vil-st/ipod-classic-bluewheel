@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Settings > Clicker cycles Off, Speaker, Headphones, On (both): the 1.3
  * side of src/features/clicker.c.
  *

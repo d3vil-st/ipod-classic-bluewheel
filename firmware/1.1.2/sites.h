@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* OSOS 1.1.2 patch sites.
  *
  * Core framework sites are ported and verified against the 1.1.2 image:

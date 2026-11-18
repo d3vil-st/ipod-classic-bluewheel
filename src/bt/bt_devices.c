@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The device list: paired devices, this search's results and the linked one. */
 
 #include "bt_internal.h"

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Which year each album is from, kept while OSOS's browser goes through the
  * tracks, and a year as text: for the album lists and Now Playing, on the
  * Classic (album_year.c, now_playing_year.c) and on 1.3 (src/pp/album_year.c).

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Now Playing without the album art page and the lyrics (1.3, `nowplaying`): Select cycles the
  * scrubber, seeking, the rating and back, the pages the Classic has there.
  * Three tests in the UI script become jumps past them (sites.h). No code. */

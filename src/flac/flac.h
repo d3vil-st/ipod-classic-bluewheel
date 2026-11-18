@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* FLAC decoding on top of Rockbox's libffmpegFLAC (src/flac/ffmpeg/,
  * LGPL-2.1+). A cfw_flac_decoder holds libffmpegFLAC's context and the decoded
  * block (cfw_flac_decoder_bytes(), ~130 KB); streams that can decode at the

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Patch a plaintext osos.bin: drop the payload into its dead zone and
 rewrite the hook sites the C sources declare."""
 

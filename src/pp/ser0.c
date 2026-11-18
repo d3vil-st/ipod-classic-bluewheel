@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The dock UART's interrupt (SER0):
  * DispatchIrqSources's `bl HandleSer0Interrupt` (sites.h) lands here, and
  * goes to the UART driver's handler while it has the port (uart.c, in the

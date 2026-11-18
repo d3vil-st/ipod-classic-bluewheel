@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Cross-compile and link freestanding ARM blobs (the payload and CFW_EXTRA)."""
 
 import hashlib

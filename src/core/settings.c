@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Settings hooks: action and property dispatch (hooks.c), the CFW_EXTRA
  * load (settings.S cfw_boot_test) and the CFW Info "Boot:" status line. */
 #include "osos.h"

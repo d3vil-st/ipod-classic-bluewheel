@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 
 #ifndef CFW_EXTRA_H
 #define CFW_EXTRA_H

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Deep sleep 10 minutes after light sleep instead of 30 while Bluetooth is on
  * (main payload, CFW_FEATURE_BT_DEEP_SLEEP). In light sleep the dock rail
  * stays up and the module keeps its A2DP link (connected standby), so a module that is on drains the battery until deep sleep cuts the

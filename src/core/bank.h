@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* OSOS's resource bank: putting our resources (resources.h) in, and OSOS's
  * walks over it going on through them. Shared by the payload's table
  * (resources.c) and the plugins' (plugin_ui.c). */

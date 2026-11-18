@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Feature sets (build.py FEATURES, compose): any set an installer may
 choose merges into a profile, and merging changes nothing that exists:
 

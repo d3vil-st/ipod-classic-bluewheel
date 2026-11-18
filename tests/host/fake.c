@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Fakes for the host build of src/bt/bt*.c; see fake.h. */
 #include "fake.h"
 

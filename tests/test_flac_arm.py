@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The iPod's FLAC decoder as ARM code: Rockbox's arm.S kernels (LPC filters,
 Rice reader, stereo decorrelation) and the decoder's ARM paths, which the
 host tests (test_flac_host.py, portable C) never run.

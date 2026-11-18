@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Pages of our own on 1.3 (pp.h): text pages and list pages.
  *
  * OSOS makes every screen at start-up from the deck View, one container

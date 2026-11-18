@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Signal-strength glyphs for the Bluetooth Devices row and right panel,
 drawn into the CJK16.ttf and CJK11.ttf bitmap strikes on the rsrc volume.
 

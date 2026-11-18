@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Album year: capture (album, year) as the browser builds its album
  * vector, prefix album-list rows with the year, and append " (Year)" to
  * every media item's album text (Now Playing). CoverFlow stays stock. */

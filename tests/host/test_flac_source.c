@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Host driver for src/flac/flac_source.c (tests/test_flac_host.py): calls the
  * source's vtable slots the way OSOS's track loader does, over a fake of Apple's buffered file stream.
  *

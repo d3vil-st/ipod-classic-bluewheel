@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The few libusb-1.0 calls flash.py needs, through ctypes (no pyusb).
 
 Only synchronous transfers on an opened device. The kernel's usb-storage

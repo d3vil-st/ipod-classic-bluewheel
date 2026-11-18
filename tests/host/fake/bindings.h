@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Host-test stand-in for firmware/<fw>/bindings.h. Every OSOS address is a
  * host function or variable from tests/host/fake.c, so src/core/osos.h's
  * inline wrappers compile and run unchanged. */

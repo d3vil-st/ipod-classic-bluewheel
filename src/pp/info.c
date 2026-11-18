@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Settings > CFW Info (--debug), the 1.3 side of the Classic's page
  * (src/ui/cfw_info.ui, a clone of Legal after Legal), the payload's part: a
  * copy of the Legal row, its label, and the build's revision and hash,

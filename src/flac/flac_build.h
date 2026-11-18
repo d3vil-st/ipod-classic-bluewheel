@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Included first by every decoder translation unit. On the iPod, payload C is
  * Thumb at -Os; the decoder's bit reader and filters are built as ARM at -O2
  * instead (Thumb-1 on the ARM926 has no CLZ and half the registers). The host

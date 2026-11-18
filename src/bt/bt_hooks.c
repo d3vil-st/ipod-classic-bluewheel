@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Bluetooth: disk mode enter/exit through src/bt/disk_mode.c. The enter call
  * is a blne on both firmwares (the screen only enters with a browser). */
 #include "patch.h"

@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Bluetooth menu, anchored under Settings right after the About row,
      laid out like the iPhone Bluetooth screen:
        Bluetooth  On      inline toggle cloned from Clicker; bt.c's

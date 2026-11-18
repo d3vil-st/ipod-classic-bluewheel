@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The 1.3 (iPod Video) back end of the menus: the same .ui files as the
 Classic's (toolkit/menus.py parses them), turned into the tables of
 src/pp/screens.c instead of MSE resources.

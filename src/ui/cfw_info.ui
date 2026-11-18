@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- skip-preview trims the preview-pane VLyt clone (~400 B of resources
      on 2.0.4). The payload reservation (dead-zone, 17,312 B cap) is
      already crowded by coreextra: Settings ITEM/CEVT + Extras ITEM/CEVT

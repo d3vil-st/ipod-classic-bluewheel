@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Firmware-partition bundle (MSE) for flash.py to write to the iPod.
 
 The stock MSE keeps a banner and a directory of '!ATA' entries up to 0x6000,

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Settings > CFW Info's page (info.c has its row): a text page of the
  * engine's (screens.c), with the Classic's cfw_info.txt (build, hash and
  * what became of CFW_EXTRA) and, last, what the page machinery saw (pp.h):

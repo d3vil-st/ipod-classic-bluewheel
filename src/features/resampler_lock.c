@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 
 /* Force the OSOS audio pipeline to resample every track to 44.1 kHz
  * via three one-word patches inside 0x0818c530 (music channel

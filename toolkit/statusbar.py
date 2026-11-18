@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """A Bluetooth slot in the status bar.
 
 Each status-bar template is a View whose `imag` children draw a bitmap from a

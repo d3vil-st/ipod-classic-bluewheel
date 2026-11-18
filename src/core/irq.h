@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Short stretches no interrupt may cut into (irq.c). They nest:
  *     uint32_t flags = cfw_irq_save();
  *     ...

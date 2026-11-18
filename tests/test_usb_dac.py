@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """USB DAC (src/features/usb_dac.c, src/ui/usb_dac*.ui).
 
 - The media keys' HID report descriptor (usb_dac.c) is well formed: Consumer

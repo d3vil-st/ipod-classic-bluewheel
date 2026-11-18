@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The payload runs where it sits in the file: OSOS's start-up relocator
  * copies the body flat to 0x08000000, so a zero gap inside Apple's image
  * (layout.h) is RAM nothing else uses. toolkit/image.py checks the gap is

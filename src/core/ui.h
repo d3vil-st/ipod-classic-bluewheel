@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Menu rows the payload changes while they are on the screen. UI task. */
 #ifndef CFW_UI_H
 #define CFW_UI_H

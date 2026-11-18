@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The stock resource lookup behind cfw_lookup: hooks.c put `b cfw_lookup`
  * over its first instruction, so run that instruction here and go on at the
  * second one. */

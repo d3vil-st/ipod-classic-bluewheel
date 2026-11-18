@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """flash.py: the clock bytes, --sync-clock and where it runs in the flash."""
 
 import contextlib

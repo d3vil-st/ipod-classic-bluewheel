@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Settings rows. The settings object asks get() for a row's value text and
  * calls set() when the row is selected; for our keys these answer, the rest
  * go to the stock methods. Same protocol as iPodFirm's settings items

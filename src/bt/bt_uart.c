@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 
 #include "bt_uart.h"
 #include "bindings.h" /* OSOS_POWER_MODE, OSOS_UART_IRQ_STUB */

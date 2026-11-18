@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Framework hooks every profile installs. Feature hooks live with the
  * feature code. */
 #include "patch.h"

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* src/bt/bt_demo.c (build.py --demo) on the host: the pretend module answers
  * the worker's commands with the module's lines, at their times. */
 #include <stdio.h>

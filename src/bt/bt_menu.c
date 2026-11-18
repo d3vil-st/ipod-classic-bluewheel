@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* UI task side: the 'CFWR' refresh message, render() and the menu actions. */
 
 #include "bt_internal.h"

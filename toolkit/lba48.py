@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """1.1.2 add-on: 2.0.4's PATA LBA48 path, for disks above 128 GiB.
 
 1.1.2's PATA driver keeps IDENTIFY words 60-61 as the capacity and sends

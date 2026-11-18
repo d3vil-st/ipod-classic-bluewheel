@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* build.py --demo on the Classic, on the host: the real worker (src/bt, as
  * the Classic compiles it) against src/bt/bt_demo.c's pretend module, through
  * the whole workflow: on, search, connect, a failed connect, the Device page

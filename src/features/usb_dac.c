@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* USB DAC, proof of concept.
  *
  * Plugged into a computer, OSOS offers two USB configurations: 1 = mass

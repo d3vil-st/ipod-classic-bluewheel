@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Host-test stand-in for the bluetooth_ui.h the build generates from
  * src/ui/bluetooth.ui (toolkit/menus.py). IDs are arbitrary; keep the names in
  * step with what bt.c uses. */

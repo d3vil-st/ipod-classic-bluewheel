@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The general resource lookup, wrapped: the page engine answers what is its
  * (our pages' texts, Menus and Views, and the deck with our pages,
  * screens.c), our rows their label and value texts; everything else goes to

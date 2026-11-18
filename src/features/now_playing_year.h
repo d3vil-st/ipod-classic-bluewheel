@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 #ifndef CFW_NOW_PLAYING_YEAR_H
 #define CFW_NOW_PLAYING_YEAR_H
 #include "osos.h"

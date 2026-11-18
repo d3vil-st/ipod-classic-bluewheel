@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The parts of Rockbox's codeclib.h / platform.h / system.h / config.h that
  * libffmpegFLAC uses, for a freestanding build (payload and host tests).
  * On the iPod (S5L8702, an ARM926EJ-S: ARMv5TE) the decoder takes Rockbox's

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Read a src/ui/*.ui file into a Document of Nodes, for the Classic's
 generator (toolkit/menus.py, which describes the elements) and the iPod
 Video's (toolkit/pp_menus.py).

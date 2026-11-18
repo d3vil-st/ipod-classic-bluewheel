@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* CFW_EXTRA.BIN: one image for a fixed place in RAM (extra.h), read there
  * from the rsrc volume at boot (settings.S; on 1.3 src/pp/loader.c). Its first
  * instruction is the entry stub's (extra_entry.S), so the file header's

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Committed goldens (toolkit/goldens.py): a build without the firmware
 takes the goldens a build with it recorded, for exactly the same build, and
 nothing otherwise. No toolchain or Apple inputs needed."""

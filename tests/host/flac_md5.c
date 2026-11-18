@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* MD5 (RFC 1321), for checking decoded audio against STREAMINFO's digest. */
 #include "flac_build.h"
 #include "flac_md5.h"

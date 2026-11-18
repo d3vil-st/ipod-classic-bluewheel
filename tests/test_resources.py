@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Segmented UI resources replay to the bytes they stand for.
 
 For every heap-push profile (segmented resources, src/core/resources.c)

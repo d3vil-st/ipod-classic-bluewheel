@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* FLAC tracks: both calls to OSOS's audio source factory go through
  * cfw_flac_source_factory (flac_source.c, in the high section), which builds a
  * FLAC source for ".flac" paths and calls the factory for everything else.

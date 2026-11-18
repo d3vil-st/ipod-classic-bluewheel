@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Turn src/ui/*.ui menu files into Apple UI resources for the payload.
 
 New menus are clones of stock ones (the Settings > Backlight sub-menu, the

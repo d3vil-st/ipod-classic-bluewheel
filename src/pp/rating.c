@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The track's rating on Now Playing, under the album, as the Classic shows it. The build gives the song-line Views
  * five picture elements in a row under the album (toolkit/pp502x.py
  * splice_rating_views), 'BMap' CFW_RATING_COVER.. beside the cover and

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The FLAC reader both front ends share: the input buffer, frame decoding,
  * sample-exact seeking and the metadata walk. Included by a front end after
  * it defines struct cfw_flac_source (with at least the fields below use:

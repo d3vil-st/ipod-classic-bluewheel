@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """What a recipe build needs to know about the stock firmware, so it can run
 without it: firmware/<fw>/stock.json.
 

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Behaviour tests for the Bluetooth worker (src/bt/bt*.c) on the host, against tests/host/fake.c.
  *
  *   test_bt --list      names, one per line

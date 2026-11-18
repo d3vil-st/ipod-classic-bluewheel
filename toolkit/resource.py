@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """OSOS's UI resources as the menu generator (toolkit/menus.py) handles them:
 their bytes, with a note of which are Apple's; the block lists most of them
 are; the events of screens and layouts; and Apple's resource bank.

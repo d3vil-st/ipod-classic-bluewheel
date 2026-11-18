@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Host-test stand-in for the generated bluetooth_bindings.c. Label k of row r
  * is SORC 0x1000 + r * 0x10 + k; fake.c resolves it to Str 0x2000 + the same.
  * Rows: 0 Scan, 1-6 Device1-6, 7 Forget All, 10 Device page's Forget, 11-16 Found1-6. */

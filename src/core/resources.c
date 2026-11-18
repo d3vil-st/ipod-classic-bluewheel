@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The payload's own UI resources, all in one table it is built with. A
  * plugins' base has plugin_ui.c in this file's place. */
 #include "bank.h"

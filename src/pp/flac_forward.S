@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The FLAC wrapper's (flac_media.c) media-file slots it does not implement:
  * slot N calls Apple's file (the wrapper's word +4) at its own slot N with
  * every argument as given, so whatever a slot takes passes through. */

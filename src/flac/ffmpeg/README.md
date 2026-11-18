@@ -11,7 +11,7 @@ decoder:
 - `arm.S`, `arm.h` — Rockbox's ARM routines (Copyright (C) 2006 Thom
   Johansen), GPL-2.0-or-later.
 
-Local changes for bluewheel (GPL-3.0-only, like the rest of the project):
+Local changes for bluewheel (GPL-3.0-or-later, like the rest of the project):
 `codeclib.h`, `codecs.h`, `config.h`, `inttypes.h` and `platform.h` are
 stand-ins for the Rockbox headers the decoder includes, so it builds
 freestanding.

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* FLAC tracks as an OSOS audio source.
  *
  * OSOS picks a source class by file extension and has none for ".flac", so the

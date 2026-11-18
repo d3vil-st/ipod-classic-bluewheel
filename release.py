@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Make a release commit: every set's goldens at the new version.
 
     python3 release.py v0.2.0 [--jobs N]

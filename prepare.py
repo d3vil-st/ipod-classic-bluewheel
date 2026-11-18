@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Stage the build inputs for one firmware in inputs/<fw>/.
 
     python3 prepare.py --fw 2.0.4

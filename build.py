@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Build a patched firmware bundle (MSE) for the freeboot iPod Classic, or a
 patched osos image for the iPod Video (firmware 1.3).
 

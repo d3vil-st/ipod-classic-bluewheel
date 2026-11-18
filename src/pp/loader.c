@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: GPL-3.0-only */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* CFW_EXTRA.BIN, once per boot: the 1.3 side of src/core/settings.S's
  * cfw_boot_test. The same file in the same place (the root of the rsrc
  * volume, OSOS volume 4; build.py writes it there), the same v1 header
