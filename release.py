@@ -31,6 +31,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from toolkit import version as bw_version
@@ -47,14 +48,26 @@ def git(*args, check=True):
 
 
 def step(title, command, env=None):
+    """Run one step, its output passed through line by line as it comes (a
+    log being followed shows the builds as they finish), and return it."""
     print(f"\n== {title}\n$ {' '.join(command)}", flush=True)
-    run = subprocess.run(command, cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE,
-                         stderr=subprocess.STDOUT)
-    sys.stdout.write(run.stdout)
+    start = time.monotonic()
+    # A Python child block-buffers into a pipe: unbuffered, its lines come at once.
+    env = {**(os.environ if env is None else env), "PYTHONUNBUFFERED": "1"}
+    lines = []
+    with subprocess.Popen(command, cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, bufsize=1) as run:
+        for line in run.stdout:
+            sys.stdout.write(line)
+            sys.stdout.flush()
+            lines.append(line)
+    minutes, seconds = divmod(round(time.monotonic() - start), 60)
+    print(f"-- {title}: {'failed' if run.returncode else 'done'} in {minutes}m{seconds:02d}s",
+          flush=True)
     if run.returncode:
         raise SystemExit(f"release: {title} failed; nothing committed "
                          f"(git checkout -- {' '.join(GOLDEN_FILES)} undoes the files)")
-    return run.stdout
+    return "".join(lines)
 
 
 def preflight(version):
