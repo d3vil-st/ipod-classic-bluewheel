@@ -18,6 +18,13 @@
 #define OSOS_NATIVE_HEAP_BASE             0x08ae18b8u /* native heap base variable */
 #define OSOS_RESOURCE_INIT_CALL           0x081a38a8u /* BL to ResourceBank_InitOverrides */
 #define OSOS_RESOURCE_NEXT_TEMPLATE_CALL  0x0818b6bcu /* BL to ResourceBank_NextResource */
+/* FontPreflight_Step's BL to Resource_Next (0x0818b284 +0xe0, = 2.0.4
+ * 0x081aea80): the walk over every SLst screen that tells each font which
+ * characters to bake (UI.md). The function, its screen visitor, both bakes
+ * and the phase-progress setter match 2.0.4 instruction for instruction (the
+ * first screen's ID is 0x0dad0d57 here, 0x0dad0ddf on 2.0.4); the three
+ * BLs to Resource_Next sit where 2.0.4's do. */
+#define OSOS_FONT_PREFLIGHT_SCREEN_NEXT_CALL 0x0818b364u
 #define OSOS_SETTINGS_PROPERTY_SLOT       0x088da984u /* fnptr slot in Settings vtable */
 #define OSOS_PREFERENCES_LOAD_CALL        0x08040e6cu /* BL to Preferences_LoadFile */
 #define OSOS_SETTINGS_ACTION_SLOT         0x088e5a98u /* primary action fnptr slot */

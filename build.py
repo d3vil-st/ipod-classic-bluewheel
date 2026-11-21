@@ -51,6 +51,9 @@ ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
 CLASSIC = ("2.0.4", "1.1.2")
 FIRMWARES = (*CLASSIC, "1.3")
+# Bluetooth's signal meter: the CJK fonts get its glyphs where the font
+# preflight hook (OSOS_FONT_PREFLIGHT_SCREEN_NEXT_CALL) hands them our screens.
+SIGNAL_METER_FIRMWARES = CLASSIC
 FRAMEWORK = ["core/irq.c", "core/bank.c", "core/resources.c", "core/settings.S",
              "core/settings.c"]
 # The iPod Video's framework (src/pp/): another UI, so other sources; a
@@ -1166,9 +1169,9 @@ def main(argv=None):
     mse = bundle.assemble(stock_mse, bytes(patched.data))
     if extra is not None:
         bundle.add_rsrc_file(mse, "CFW_EXTRA.BIN", extra)
-    if "bluetooth.ui" in profile.get("ui", []) and fw == "2.0.4":
-        # The signal meter (Devices rows, right panel); only 2.0.4 bakes it
-        # (the font preflight hook, cfw_next_screen).
+    if "bluetooth.ui" in profile.get("ui", []) and fw in SIGNAL_METER_FIRMWARES:
+        # The signal meter (Devices rows, right panel), baked by the font
+        # preflight hook (cfw_next_screen).
         for ppem in (16, 11):
             bundle.patch_rsrc_file(mse, f"Resources/Fonts/CJK{ppem}.ttf",
                                    lambda font, ppem=ppem: glyphs.patch_cjk(font, ppem))
@@ -1214,7 +1217,7 @@ def emit_recipe(args, fw, name, out, descriptor, profile, blob, hooks, extra, lb
     }
     if extra is not None:
         mse_ops["rsrc_add"] = {"name": "CFW_EXTRA.BIN", "blob": "CFW_EXTRA.BIN"}
-    if "bluetooth.ui" in profile.get("ui", []) and fw == "2.0.4":
+    if "bluetooth.ui" in profile.get("ui", []) and fw in SIGNAL_METER_FIRMWARES:
         mse_ops["cjk_glyphs"] = {
             "font": "Resources/Fonts/CJK{ppem}.ttf",
             "ppems": [16, 11],
