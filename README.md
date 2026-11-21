@@ -176,9 +176,8 @@ python3 prepare.py --fw 1.1.2 --mse Firmware-24.9.1.2   # MSE from the 1.1.2 IPS
 The osos step reads the plaintext back from the iPod itself, so it must be connected
 in DFU mode.
 `build.py` finds the files by hash in any directory under `inputs/`, or in the
-directories you pass with `--inputs`. Symlinks to existing copies are fine; the
-original checkout's `inputs/` are symlinks into a sibling `../osos-lab` tree, so
-without that tree run `prepare.py` (the directory is git-ignored).
+directories you pass with `--inputs`. Symlinks to copies you already have are
+fine; otherwise run `prepare.py` (the directory is git-ignored).
 
 ## Build and flash
 

@@ -3,8 +3,8 @@
 """Build a patched firmware bundle (MSE) for the freeboot iPod Classic, or a
 patched osos image for the iPod Video (firmware 1.3).
 
-    python3 build.py bt --fw 2.0.4 --inputs ~/ipod/2.0.4
-    python3 build.py bt --fw 1.1.2 --inputs ~/ipod/1.1.2 --inputs ~/ipod/2.0.4 --with lba48
+    python3 build.py bt --fw 2.0.4 --inputs <dir>
+    python3 build.py bt --fw 1.1.2 --inputs <dir> --inputs <2.0.4 dir> --with lba48
     python3 build.py core --fw 1.3 --debug
 
 --inputs directories are searched (by size and SHA-256) for the stock MSE
