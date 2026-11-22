@@ -41,6 +41,9 @@
 #include "sites.h"
 #include "usb_dac_ui.h"
 #include "usb_dac_screen_ui.h"
+#if defined(CFW_LOAD_EXTRA)
+#include "extra_abi.h"
+#endif
 
 #define ARM_CODE __attribute__((target("arm")))
 
@@ -110,7 +113,14 @@ enum {
     STATUS_EP_BYTES = 9,
     CTL_DAC_BYTES = CTL_STOCK_BYTES + FU_BYTES + STATUS_EP_BYTES,
     AS_LINK = 0x15,       /* AS_GENERAL bTerminalLink: 2, the USB OT */
+    AS_FORMAT = 0x19,     /* Type I format: 8 bytes, then 9 rates x 3 */
+    AS_FORMAT_BYTES = 0x23,
     AS_EP = 0x3c,         /* endpoint descriptor */
+    AS_STOCK_BYTES = 0x4c,
+    /* The 44.1 kHz table (Bluetooth): the format with one rate. */
+    AS_ONE_RATE_FORMAT_BYTES = 8 + 3,
+    AS_ONE_RATE_BYTES = AS_STOCK_BYTES - AS_FORMAT_BYTES + AS_ONE_RATE_FORMAT_BYTES,
+    BT_RATE = 44100,
 };
 
 static uint8_t dac_buffers[2][BUF_BYTES] __attribute__((aligned(32)));
@@ -136,6 +146,8 @@ static uint8_t dac_blocks[BLOCKS][BLOCK_BYTES] __attribute__((aligned(32)));
 static void *volatile usbdac_stock_fill;
 /* The DAC's Audio Control descriptors: the stock ones plus the Feature Unit. */
 static uint8_t dac_ctl_table[CTL_DAC_BYTES];
+/* The Audio Streaming descriptors with 44.1 kHz alone (dac.bt_rate). */
+static uint8_t dac_stream_table[AS_ONE_RATE_BYTES];
 
 /* All state is in .high.bss, which nothing zeroes (payload.lds.S):
  * cfw_usbdac_boot clears it from the Preferences hook and sets `magic`;
@@ -147,6 +159,7 @@ static struct {
     volatile uint8_t *record;    /* the Preferences record */
     volatile uint8_t rendered;   /* the toggle's value was written once */
     volatile uint8_t active;     /* latched on connect */
+    volatile uint8_t bt_rate;    /* latched on connect: Bluetooth on, 44.1 kHz only */
     volatile uint8_t configured; /* EP1 OUT set up (SET_CONFIGURATION) */
     volatile uint8_t streaming;  /* alt 1 */
     volatile uint8_t hs;
@@ -250,6 +263,32 @@ static void set_enabled(int on)
     }
 }
 
+/* Bluetooth on (CFW_EXTRA's worker): the I2S output feeds the module, a
+ * 44.1 kHz slave (as the resampler lock holds the player there), so the DAC
+ * offers that rate alone. Asked once per connect: the descriptors cannot
+ * change without the host enumerating the iPod again. */
+static int bluetooth_on(void)
+{
+#if defined(CFW_LOAD_EXTRA)
+    const volatile struct cfw_extra_abi *abi =
+        (const volatile struct cfw_extra_abi *)CFW_EXTRA_ABI_RAM_ADDR;
+    if (abi->magic != CFW_EXTRA_ABI_MAGIC)
+        return 0;
+    return (abi->bt_radio_on && abi->bt_radio_on()) ||
+           (abi->bt_output_active && abi->bt_output_active());
+#else
+    return 0;
+#endif
+}
+
+/* The stream's rate: the host's SET_CUR, else the default it starts at. */
+static uint32_t stream_rate(void)
+{
+    if (dac.rate)
+        return dac.rate;
+    return dac.bt_rate ? BT_RATE : 48000;
+}
+
 static uint32_t text_length(const char *text)
 {
     uint32_t n = 0;
@@ -336,7 +375,7 @@ static void screen_refresh(void)
     set_text(CFW_DAC_Status_Value,
              dac.muted ? "Muted" : dac.streaming ? "Playing" : "Connected");
     char format[32], *at = format;
-    uint32_t rate = dac.rate ? dac.rate : 48000;
+    uint32_t rate = stream_rate();
     at = put_text(at, "16-bit / ");
     at = put_number(at, rate / 1000);
     if (rate % 1000) {
@@ -459,11 +498,30 @@ static void screen_hide(void)
         ((void (*)(void *))osos_method(app, 0x08))(app);
 }
 
+/* UI task, on connecting as a DAC: pause the iPod's own playback, as disk
+ * mode stops it (the host's stream takes the output). HandleAudioPlayPause
+ * toggles loaded audio only (stopped or video, it opens Now Playing), so
+ * only while audio plays: the same test as bt.c's audio_key. */
+static void pause_playback(void)
+{
+#if defined(OSOS_HANDLE_AUDIO_PLAYPAUSE) && defined(OSOS_PLAYER_INSTANCE)
+    void *player = osos_player_peek();
+    if (!player || osos_player_state(player) != 1)
+        return;
+    if (((uint32_t (*)(void *))osos_method(player, OSOS_PLAYER_VT_MEDIA_KIND))(player) != 0)
+        return;
+    ((void (*)(void *))OSOS_HANDLE_AUDIO_PLAYPAUSE)(0);
+#endif
+}
+
 static int screen_handler(uint32_t *message, void *arg)
 {
     (void)arg;
-    if (message[1] == SCREEN_SHOW)
+    if (message[1] == SCREEN_SHOW) {
+        if (dac.screen_wanted)
+            pause_playback();
         screen_show();
+    }
     else if (message[1] == SCREEN_HIDE)
         screen_hide();
     else if (dac.screen)
@@ -844,7 +902,7 @@ static void sink_start(void)
     dac.primed = 0;
     dac.own_device = (uint8_t)engine_idle();
     dac.sink = 1;
-    device_restart(i2s_device(), dac.rate ? dac.rate : 48000, !dac.own_device);
+    device_restart(i2s_device(), stream_rate(), !dac.own_device);
 }
 
 static void sink_stop(void)
@@ -1224,6 +1282,8 @@ PATCH_ARM int cfw_usbdac_setup_configurations(void *device, uint32_t accessory_o
         dac.setups++;
         dac.ep = pick_endpoint();
         dac.active = (uint8_t)(cfw_usbdac_enabled() && dac.ep);
+        dac.bt_rate = (uint8_t)(dac.active && bluetooth_on());
+        dac.rate = 0;   /* the host sets it again; until then, the default */
         set_device_ids(dac.active);
         dac.screen_wanted = dac.active;
         if (dac.active)
@@ -1286,6 +1346,25 @@ PATCH_ARM uint8_t *cfw_usbdac_stream_descriptor(void *self, uint32_t *length, ui
         /* The stream links to its USB streaming terminal: the input
          * terminal (1) for playback, the stock output terminal (2). */
         table[AS_LINK] = dac.active ? 1 : 2;
+        if (dac.active && dac.bt_rate && *length == AS_STOCK_BYTES &&
+            table[AS_FORMAT] == AS_FORMAT_BYTES && table[AS_FORMAT + 7] == 9) {
+            /* Bluetooth on: our copy, the format with 44.1 kHz alone (the
+             * stock table stays as it is for disk mode's microphone). */
+            uint8_t *copy = dac_stream_table;
+            for (uint32_t i = 0; i < AS_FORMAT + 7; i++)
+                copy[i] = table[i];
+            copy[AS_FORMAT] = AS_ONE_RATE_FORMAT_BYTES;
+            copy[AS_FORMAT + 7] = 1;   /* bSamFreqType: one rate */
+            copy[AS_FORMAT + 8] = (uint8_t)BT_RATE;
+            copy[AS_FORMAT + 9] = (uint8_t)(BT_RATE >> 8);
+            copy[AS_FORMAT + 10] = (uint8_t)(BT_RATE >> 16);
+            uint32_t at = AS_FORMAT + AS_ONE_RATE_FORMAT_BYTES;
+            for (uint32_t i = AS_EP; i < AS_STOCK_BYTES; i++)
+                copy[at + i - AS_EP] = table[i];
+            table = copy;
+            ep = table + at;
+            *length = AS_ONE_RATE_BYTES;
+        }
         if (dac.active) {
             ep[2] = dac.ep;
             ep[3] = 0x09; /* isochronous, adaptive */
@@ -1390,7 +1469,7 @@ PATCH_ARM int cfw_usbdac_endpoint_request(void *self, const uint8_t *setup, uint
         return -1;
     const uint8_t *data = *(const uint8_t *const *)((const uint8_t *)self + 0x18);
     uint32_t rate = data[0] | (data[1] << 8) | ((uint32_t)data[2] << 16);
-    if (!rate_supported(rate))
+    if (!rate_supported(rate) || (dac.bt_rate && rate != BT_RATE))
         return -1;
     volatile uint32_t *state = (volatile uint32_t *)OSOS_USBDAC_STREAM_STATE;
     state[0x10 / 4] = rate;
@@ -1584,7 +1663,7 @@ PATCH_ARM uint8_t *cfw_usbdac_stream_in_request(void *self, const uint8_t *setup
 {
     if (ready() && dac.active && setup[0] == 0xa2 && setup[1] == REQ_GET_CUR &&
         setup[3] == 1 && setup[4] == dac.ep) {
-        uint32_t rate = dac.rate ? dac.rate : 48000;
+        uint32_t rate = stream_rate();
         reply[0] = (uint8_t)rate;
         reply[1] = (uint8_t)(rate >> 8);
         reply[2] = (uint8_t)(rate >> 16);

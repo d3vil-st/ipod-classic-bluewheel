@@ -49,7 +49,7 @@ def _source(menus, sorc):
 
 def add_slot(menus, template, view, source):
     """Insert the Bluetooth slot into one stock template (View) as an override."""
-    blocks = split_blocks(menus.bank.get("View", template))
+    blocks = split_blocks(menus.current("View", template))
     plays = [i for i, (kind, block) in enumerate(blocks)
              if kind == IMAG and _source(menus, _word(block, SOURCE))[0] == PLAYBACK]
     if len(plays) != 1:
@@ -100,6 +100,9 @@ def generate(menus, icons, out):
     view = menus.allocate()
     for name, bar in TEMPLATES.items():
         add_slot(menus, menus.native(name), view, sources[bar])
+    # Our copies of them (the USB DAC screen's grey bar, menus.py splash).
+    for copy, name in menus.statusbar_copies.items():
+        add_slot(menus, copy, view, sources[TEMPLATES[name]])
     lines = ["#ifndef STATUSBAR_UI_GENERATED_H", "#define STATUSBAR_UI_GENERATED_H", ""]
     lines += [f"#define CFW_STATUSBAR_{name.upper().replace('-', '_')}_BMAP {rid:#x}u"
               for name, rid in ids.items()]
