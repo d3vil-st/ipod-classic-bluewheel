@@ -30,10 +30,12 @@ CLASSIC_CPU = "arm926ej-s"  # S5L8702; the iPod Video's PP502x is an arm7tdmi (f
 # BLUEWHEEL_OBJCACHE=0 turns it off, or names another directory.
 #
 # Direct lookups skip even the preprocessor on a hit (ccache's direct mode):
-# a manifest keyed by the compiler, every flag (-D and -I too), the source's
-# bytes and the headers in each include directory lists the files the
-# preprocessor read (gcc -MD) with their sha256 and names the object. All of
-# them unchanged: that object. A set's own work directory (.work/<fw>/<name>,
+# a manifest keyed by the compiler, the flags but -D (-I too), the source's
+# bytes and the headers in each include directory holds results, each with
+# the files the preprocessor read (gcc -MD) and their sha256, the -D macros
+# the source used (gcc -dU) and their values, and the object. All of them as
+# now: that object. A set's other -D (its other features, its layout) don't
+# miss an object that doesn't use them. A set's own work directory (.work/<fw>/<name>,
 # its generated headers) is written as "<set>" in both, and the checkout's
 # own files as "<root>", so sets and checkouts (a worktree, an installer's
 # submodule) share manifests; every dependency's sha256 is still checked.
@@ -97,8 +99,27 @@ def _file_sha256(path):
 _store = cache.store
 
 
+# A direct-mode manifest keeps this many results (newest first): one per
+# combination of the used macros' values and the headers' contents seen.
+DIRECT_ENTRIES = 32
+
+
+def _defines(flags):
+    """The command line's -D macros: name -> value ("1" for -DNAME)."""
+    out = {}
+    for flag in map(str, flags):
+        if flag.startswith("-D"):
+            name, _, value = flag[2:].partition("=")
+            out[name] = value if _ else "1"
+    return out
+
+
 def _direct_key(gcc, flags, source, set_dir):
-    key = hashlib.sha256()
+    """The direct-mode key: compiler, source, include directories (with the
+    headers in each) and the flags but -D. The -D macros a source uses are
+    matched per manifest entry (compile_cached), so a set's other feature
+    macros don't make every object miss."""
+    key = hashlib.sha256(b"direct-v2\0")
     parts = [_compiler_id(gcc), _portable(source, set_dir), _file_sha256(str(source)) or ""]
     for flag in flags:
         flag = str(flag)
@@ -107,11 +128,22 @@ def _direct_key(gcc, flags, source, set_dir):
             headers = sorted(n for n in os.listdir(directory) if n.endswith(".h")) \
                 if os.path.isdir(directory) else []
             parts += ["-I" + _portable(directory, set_dir), *headers]
-        else:
+        elif not flag.startswith("-D"):
             parts.append(flag)
     for part in parts:
         key.update(part.encode() + b"\0")
     return key.hexdigest()
+
+
+def _used_macros(preprocessed):
+    """The macros a source expanded or tested (gcc -dU's #define / #undef
+    lines in the preprocessed output)."""
+    used = set()
+    for line in preprocessed.splitlines():
+        if line.startswith((b"#define ", b"#undef ")):
+            name = line.split(None, 2)[1].split(b"(", 1)[0]
+            used.add(name.decode())
+    return used
 
 
 def compile_cached(command):
@@ -123,19 +155,25 @@ def compile_cached(command):
     flags = command[1:out - 2]  # between gcc and "-c source"
     gcc = str(command[0])
     set_dir = _set_dir(obj)
+    defines = _defines(flags)
     direct = Path(CACHE) / "direct" / (_direct_key(gcc, flags, source, set_dir) + ".json")
     try:
-        manifest = json.loads(direct.read_text())
-        entry = Path(CACHE) / manifest["object"][:2] / (manifest["object"] + ".o")
-        if entry.is_file() and all(_file_sha256(_local(p, set_dir)) == h
-                                   for p, h in manifest["deps"]):
-            shutil.copyfile(entry, obj)
-            return ""
+        entries = json.loads(direct.read_text())["entries"]
     except (OSError, ValueError, KeyError, TypeError):
-        pass
+        entries = []
+    for found in entries:
+        try:
+            entry = Path(CACHE) / found["object"][:2] / (found["object"] + ".o")
+            if (all(defines.get(n) == v for n, v in found["macros"].items())
+                    and all(_file_sha256(_local(p, set_dir)) == h for p, h in found["deps"])
+                    and entry.is_file()):
+                shutil.copyfile(entry, obj)
+                return ""
+        except (OSError, KeyError, TypeError, AttributeError):
+            continue
 
     depfile = obj.with_name(obj.name + ".d")
-    pre = subprocess.run([str(c) for c in [gcc, *flags, "-E", "-P", "-MD", "-MF", depfile,
+    pre = subprocess.run([str(c) for c in [gcc, *flags, "-E", "-P", "-dU", "-MD", "-MF", depfile,
                                            "-MT", "x", source]],
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if pre.returncode:
@@ -144,7 +182,7 @@ def compile_cached(command):
     for part in (_compiler_id(gcc), source.name,
                  *(str(f) for f in flags if not str(f).startswith(("-I", "-D")))):
         key.update(part.encode() + b"\0")
-    key.update(pre.stdout)
+    key.update(pre.stdout)  # the used macros' values included (-dU)
     name = key.hexdigest()
     entry = Path(CACHE) / name[:2] / (name + ".o")
     if entry.is_file():
@@ -158,8 +196,13 @@ def compile_cached(command):
         listed = [str(Path(d).resolve()) for d in deps]
         hashes = [_file_sha256(d) for d in listed]
         if all(hashes):
-            _store(direct, json.dumps({"object": name, "deps": [
-                [_portable(d, set_dir), h] for d, h in zip(listed, hashes)]}).encode())
+            # The used macros as the command line had them (None: not on it,
+            # so a later -D of it misses); the rest of the -D are irrelevant.
+            macros = {n: defines.get(n) for n in sorted(_used_macros(pre.stdout))}
+            new = {"object": name, "macros": macros,
+                   "deps": [[_portable(d, set_dir), h] for d, h in zip(listed, hashes)]}
+            kept = [e for e in entries if e != new][: DIRECT_ENTRIES - 1]
+            _store(direct, json.dumps({"entries": [new, *kept]}).encode())
     except (OSError, IndexError):
         pass
     return result
@@ -221,9 +264,9 @@ def build(prefix, sources, linker_script, defines, includes, work, name, high=()
         for _ in compilers.map(compile_cached, objects.values()):
             pass
     for target in (work / f"{Path(source).name}.o" for source in high):
-        if ".cfw.hook" in run([prefix + "objdump", "-h", target]):
+        if ".cfw.hook" in _elf_sections(target.read_bytes()):
             raise SystemExit(f"{target.stem}: hooks can't be declared in a high source")
-        run([objcopy, "--prefix-alloc-sections=.high", target])
+        _prefix_high(prefix, target)
 
     script, elf = work / f"{name}.lds", work / f"{name}.elf"
     script.write_text(run([gcc, "-x", "c", "-P", "-E", *settings, linker_script]))
@@ -233,9 +276,8 @@ def build(prefix, sources, linker_script, defines, includes, work, name, high=()
     run([gcc, "-nostdlib", f"-mcpu={cpu}", "-mthumb-interwork",
          *(part for word in linker for part in ("-Xlinker", word)),
          *objects, "-lgcc", "-o", elf])
-    missing = run([prefix + "nm", "-u", elf]).strip()
-    if missing:
-        raise SystemExit(f"undefined symbols in {name}:\n{missing}")
+    if _elf_undefined(elf.read_bytes()):
+        raise SystemExit(f"undefined symbols in {name}:\n" + run([prefix + "nm", "-u", elf]).strip())
 
     def flat(suffix, *sections):
         out = work / (name + suffix)
@@ -248,14 +290,74 @@ def build(prefix, sources, linker_script, defines, includes, work, name, high=()
 
 
 def symbols(prefix, elf):
-    """Linked symbol values; Thumb functions keep bit 0, which nm drops."""
+    """Linked symbol values; Thumb functions keep bit 0 (readelf -sW's named,
+    defined symbols, in table order, read here without a process)."""
     table = {}
-    listing = run([prefix + "readelf", "--wide", "--symbols", elf])
-    # Num: Value Size Type Bind Vis Ndx Name
-    for number, value, *_, index, name in filter(lambda row: len(row) == 8, map(str.split, listing.splitlines())):
-        if number != "Num:" and index != "UND":
-            table[name] = int(value, 16)
+    for name, value, shndx in _elf_symbols(Path(elf).read_bytes()):
+        if name and shndx != 0:
+            table[name] = value
     return table
+
+
+# --- ELF32 (little-endian) reading, in place of a binutils process each ------
+
+def _elf_sections(data):
+    """name -> (offset, size, type) of a little-endian ELF32 file's sections."""
+    if data[:6] != b"\x7fELF\x01\x01":
+        raise SystemExit("not a little-endian ELF32 file")
+    shoff, = struct.unpack_from("<I", data, 0x20)
+    shentsize, shnum, shstrndx = struct.unpack_from("<HHH", data, 0x2E)
+    headers = [struct.unpack_from("<10I", data, shoff + i * shentsize) for i in range(shnum)]
+    strtab = headers[shstrndx]
+    names = data[strtab[4] : strtab[4] + strtab[5]]
+    out = {}
+    for h in headers:
+        name = names[h[0] : names.index(b"\0", h[0])].decode()
+        out.setdefault(name, (h[4], h[5], h[1]))
+    return out
+
+
+def _elf_symbols(data):
+    """(name, value, section index) of each .symtab entry, in order."""
+    sections = _elf_sections(data)
+    if ".symtab" not in sections:
+        return []
+    offset, size, _ = sections[".symtab"]
+    stroff, strsize, _ = sections[".strtab"]
+    strtab = data[stroff : stroff + strsize]
+    out = []
+    for at in range(offset, offset + size, 16):
+        name, value, _, _, _, shndx = struct.unpack_from("<IIIBBH", data, at)
+        out.append((strtab[name : strtab.index(b"\0", name)].decode(), value, shndx))
+    return out
+
+
+def _elf_undefined(data):
+    """Whether a linked ELF has undefined symbols (as nm -u lists them)."""
+    return any(name and shndx == 0 for name, _, shndx in _elf_symbols(data))
+
+
+def _elf_section_bytes(data, name):
+    """A section's bytes as objcopy -O binary -j <name> writes them: empty
+    when absent or without contents (NOBITS)."""
+    offset, size, kind = _elf_sections(data).get(name, (0, 0, 8))
+    return b"" if kind == 8 else data[offset : offset + size]
+
+
+def _prefix_high(prefix, obj):
+    """objcopy --prefix-alloc-sections=.high on obj, through the object cache:
+    a cached object's prefixed copy is the same every time."""
+    data = obj.read_bytes()
+    if CACHE == "0":
+        run([prefix + "objcopy", "--prefix-alloc-sections=.high", obj])
+        return
+    key = hashlib.sha256(b"prefix-high\0" + _compiler_id(prefix + "gcc").encode() + b"\0" + data)
+    entry = Path(CACHE) / "high" / (key.hexdigest() + ".o")
+    if entry.is_file():
+        shutil.copyfile(entry, obj)
+        return
+    run([prefix + "objcopy", "--prefix-alloc-sections=.high", obj])
+    _store(entry, obj.read_bytes())
 
 
 # --- hook records (src/core/patch.h) ------------------------------------------
@@ -291,9 +393,7 @@ def hooks(prefix, objects, work):
     """The hooks the C objects declare, in link order (the linker drops their records)."""
     found = []
     for path in (path for path in objects if path.name.endswith(".c.o")):
-        section = work / f"{path.name}.hooks"
-        run([prefix + "objcopy", "--only-section=.cfw.hook", "-O", "binary", path, section])
-        records = section.read_bytes()
+        records = _elf_section_bytes(path.read_bytes(), ".cfw.hook")
         if len(records) % RECORD.size == 0:
             found += map(_hook, RECORD.iter_unpack(records))
         else:

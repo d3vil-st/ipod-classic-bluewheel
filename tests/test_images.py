@@ -113,7 +113,7 @@ class Images(unittest.TestCase):
                 continue
             elf = ROOT / ".work" / fw / name / "payload" / "payload.elf"
             if elf.exists():
-                cls.symbols[f"{fw}/{name}"] = compile.symbols(compile.find_toolchain("arm-none-eabi-"), elf)
+                cls.symbols[f"{fw}/{name}"] = compile.symbols(None, elf)
 
     @classmethod
     def tearDownClass(cls):
