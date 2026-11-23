@@ -252,3 +252,14 @@
 #define OSOS_SIMPLEIAP_EI_BR3        0x0819ea54u
 #define OSOS_SIMPLEIAP_EI_BR3_BEFORE 0x1a0000a2u
 #define OSOS_SIMPLEIAP_NOP           0xe1a00000u
+
+/* Simple iAP, USB path (see firmware/2.0.4/sites.h for the full account): the
+ * NAK seen over USB comes from the incoming-packet router
+ * CIapIncomingProcess_RouteCommand, which calls the access check
+ *   Iap_CheckCommandAccess(state, transport, lingo, cmd)  0x0812dd50
+ * at the BL below before dispatching. Lingo 0x04 fails the check (status 4)
+ * before IapExtInterface_HandleCommand runs. Retarget that single BL to
+ * cfw_iap_access_shim. Structurally identical to 2.0.4. PATCH_CALL
+ * byte-verifies the stock bl (0xebfd8491). */
+#define OSOS_SIMPLEIAP_ROUTER_ACCESS_CALL 0x081ccb04u
+#define OSOS_IAP_CHECK_COMMAND_ACCESS     0x0812dd50u

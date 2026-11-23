@@ -251,3 +251,16 @@
 #define OSOS_SIMPLEIAP_EI_BR3        0x0819e190u
 #define OSOS_SIMPLEIAP_EI_BR3_BEFORE 0x1a0000a2u
 #define OSOS_SIMPLEIAP_NOP           0xe1a00000u
+
+/* Simple iAP, USB path: the NAK seen over USB comes one level above the
+ * dispatcher, in the incoming-packet router CIapIncomingProcess_RouteCommand.
+ * For each packet it calls the access check
+ *   Iap_CheckCommandAccess(state, transport, lingo, cmd)  0x0812d820
+ * at the BL below, and on a nonzero result ACKs the lingo itself (status 4)
+ * instead of dispatching. Lingo 0x04 is never in the per-transport identified
+ * set without the iAP auth handshake, so the check returns 1 (status 4) before
+ * IapExtInterface_HandleCommand (and its three NOPs) ever runs. Retarget that
+ * single BL to cfw_iap_access_shim, which returns 0 for lingo 0x04 and tail-calls
+ * the real check otherwise. PATCH_CALL byte-verifies the stock bl (0xebfd86c7). */
+#define OSOS_SIMPLEIAP_ROUTER_ACCESS_CALL 0x081cbcfcu
+#define OSOS_IAP_CHECK_COMMAND_ACCESS     0x0812d820u

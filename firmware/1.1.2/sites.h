@@ -200,3 +200,17 @@
 #define OSOS_SIMPLEIAP_EI_BR3        0x0817c350u
 #define OSOS_SIMPLEIAP_EI_BR3_BEFORE 0x1a0000a2u
 #define OSOS_SIMPLEIAP_NOP           0xe1a00000u
+
+/* Simple iAP, USB path (see firmware/2.0.4/sites.h for the full account): the
+ * NAK seen over USB comes from the incoming-packet router
+ * CIapIncomingProcess_RouteCommand, which calls the access check
+ *   Iap_CheckCommandAccess(state, transport, lingo, cmd)  0x081113ac
+ * at the BL below before dispatching. Lingo 0x04 fails the check (status 4)
+ * before the EI dispatcher runs. Retarget that single BL to cfw_iap_access_shim.
+ * Structurally identical to the access check in the study image
+ * (osos-body 0x0811c1f4); as with the EI_BR sites above, these addresses are in
+ * the shipped (pinned retailos.bin.dec) image, found by the version-independent
+ * identify signature (cmp Rn,#1; cmpne Rn,#0x13 after the lingo-mask test) and
+ * byte-verified -- PATCH_CALL checks the stock bl (0xebfda487). */
+#define OSOS_SIMPLEIAP_ROUTER_ACCESS_CALL 0x081a8188u
+#define OSOS_IAP_CHECK_COMMAND_ACCESS     0x081113acu
