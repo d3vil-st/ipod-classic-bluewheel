@@ -184,7 +184,7 @@ PROFILES = {
     # Everything the firmware supports in one bundle: core framework, Bluetooth
     # (CFW_EXTRA) with its status-bar icon and the BLE companion, the resampler
     # lock (BT-gated), Album Year, Clicker, FLAC playback, the 24-hour idle
-    # clock, the USB DAC and on 1.1.2 the LBA48 patch. Needs the high section for its
+    # clock, the USB DAC, Simple iAP and on 1.1.2 the LBA48 patch. Needs the high section for its
     # menu resources and the FLAC player. On 1.3: everything its port offers,
     # the opt-ins included (compose(["albumyear", "bt", "clicker", "flac",
     # "nowplaying", "rating", "sysinfo"], "1.3"); FULL_OPT_IN).
@@ -204,7 +204,8 @@ PROFILES = {
                              "flac/flac.c", "flac/flac_decoder.c", "flac/flac_arm.S"],
         sources=FRAMEWORK + ["bt/deep_sleep.c", "bt/disk_mode.c", "core/statusbar.c", "core/ui.c",
                              "features/album_year.c", "features/clicker.c",
-                             "features/now_playing_year.c", "features/resampler_lock.c"],
+                             "features/now_playing_year.c", "features/resampler_lock.c",
+                             "features/simple_iap.c"],
         high_sources=["flac/flac.c", "flac/flac_decoder.c", "flac/flac_arm.S",
                       "flac/flac_source.c", "features/usb_dac.c"],
         ui=["bluetooth.ui", "usb_dac.ui", "usb_dac_screen.ui"],
@@ -213,7 +214,7 @@ PROFILES = {
         defines=["CFW_HEAP_PUSH_ONLY", "CFW_LOAD_EXTRA", "CFW_FEATURE_RESAMPLER_LOCK",
                  "CFW_FEATURE_RESAMPLER_LOCK_BT_GATED", "CFW_FEATURE_CLICKER",
                  "CFW_FEATURE_BT_STATUSBAR", "CFW_FEATURE_BT_DEEP_SLEEP",
-                 "CFW_FEATURE_USBDAC"],
+                 "CFW_FEATURE_USBDAC", "CFW_FEATURE_SIMPLEIAP"],
         extra=["bt/extra_entry.S", "bt/extra_main.c", "bt/bt.c", "bt/bt_menu.c",
                "bt/bt_devices.c", "bt/bt_power.c", "bt/bt_debug.c",
                "bt/bt_uart.c", "core/ui.c", "core/irq.c"],
@@ -256,10 +257,13 @@ DESCRIPTIONS = {
     "nowplaying": "Select on Now Playing cycles the scrubber, seeking and the rating, without "
                   "the album art page and the lyrics (iPod Video).",
     "full": "Everything for this firmware: Bluetooth with the BLE companion, Album "
-            "Year, Clicker, the resampler lock, FLAC, the 24-hour idle clock, the USB DAC "
-            "and disks above 128 GiB (1.1.2); on the iPod Video (1.3): Bluetooth with the resampler lock, Album "
+            "Year, Clicker, the resampler lock, FLAC, the 24-hour idle clock, the USB DAC, "
+            "Simple iAP and disks above 128 GiB (1.1.2); on the iPod Video (1.3): Bluetooth with the resampler lock, Album "
             "Year, Clicker, FLAC, the rating on Now Playing, a simpler Now Playing and the "
             "build name for the computer.",
+    "default": "A lean build for the Classic: Bluetooth (no BLE companion), Clicker, the "
+               "24-hour idle clock, Simple iAP and, on 1.1.2, disks above 128 GiB -- `full` "
+               "without the BLE companion, Album Year, the USB DAC or FLAC.",
     "lba": "Stock firmware plus support for disks above 128 GiB (1.1.2).",
     "usbdac": "Settings > USB DAC: the iPod is a USB sound card for a computer, which plays "
               "through its headphone output, with the volume shared both ways, mute, and "
@@ -329,7 +333,7 @@ FEATURE_GROUPS = {"bluetooth": ("bt", "ble")}
 # lock itself, gated on an active link.
 FEATURE_EXCLUDES = {"resampler": ("bt", "ble")}
 # Opt-in: never part of full (the presets), only chosen on their own.
-FEATURE_OPT_IN = ("sysinfo", "rating", "simpleiap")
+FEATURE_OPT_IN = ("sysinfo", "rating")
 # ...except where full is everything the firmware offers: on 1.3 (the iPod
 # Video port), full is every feature of PP_FEATURES.
 FULL_OPT_IN = {"1.3": ("sysinfo", "rating")}
@@ -501,6 +505,24 @@ def full_preset(fw):
                key=lambda s: (len(s), "ble" in s))
 
 
+# The `default` preset (the Classic firmwares): `full` with plain Bluetooth
+# instead of the BLE companion, and without Album Year, the USB DAC or FLAC --
+# a lean build, wired iAP and Bluetooth, for the iPod the project is usually run
+# on. It stays a valid feature set (bt in, so the resampler lock stays out).
+DEFAULT_DROP = ("ble", "albumyear", "usbdac", "flac")
+
+
+def default_preset(fw):
+    """The features the `default` preset is on fw (Classic only)."""
+    if fw not in CLASSIC:
+        raise ValueError(f"the 'default' preset is for the Classic firmwares, not {fw}")
+    features = tuple(sorted((set(full_preset(fw)) - set(DEFAULT_DROP)) | {"bt"}))
+    why = valid_features(features, fw)
+    if why:
+        raise SystemExit(f"build.py: the 'default' preset for {fw} is invalid: {why}")
+    return features
+
+
 def features_manifest():
     """What installers need to offer the features (build.py --features-json)."""
     full = {fw: full_preset(fw) for fw in FEATURE_FIRMWARES}
@@ -517,7 +539,8 @@ def features_manifest():
         # Name parts that are neither (developer builds), for decoding
         # the bitmask in sysinfo's Bluewheel key; installers don't offer them.
         "flags": {f: {"description": FLAG_NOTES[f], "bit": PROFILE_BITS[f]} for f in NAME_FLAGS},
-        "presets": {"full": {fw: list(s) for fw, s in full.items()}},
+        "presets": {"full": {fw: list(s) for fw, s in full.items()},
+                    "default": {fw: list(default_preset(fw)) for fw in CLASSIC}},
     }
 
 
@@ -526,6 +549,9 @@ def resolve_profile(name, fw):
     features joined by "+". Returns (canonical name, profile, description)."""
     if name in PROFILES:
         return name, PROFILES[name], DESCRIPTIONS[name]
+    if name == "default":  # a preset, like full: composed from default_preset(fw)
+        features = default_preset(fw)
+        return name, compose(features, fw), DESCRIPTIONS["default"]
     features = tuple(sorted(name.split("+")))
     why = valid_features(features, fw)
     if why:
@@ -726,6 +752,8 @@ def sysinfo_defines(args, fw):
     parts = args.build_name.split("+")
     if parts[0] == "full":  # by its features: on 1.3 full has sysinfo (FULL_OPT_IN)
         parts = [*full_preset(fw), *parts[1:]]
+    if parts[0] == "default":  # a preset too, named by its features (default_preset)
+        parts = [*default_preset(fw), *parts[1:]]
     mask = profile_mask("+".join(parts))
     if mask is None:
         raise SystemExit(f"sysinfo: {args.build_name!r} has a part with no bit in PROFILE_BITS")

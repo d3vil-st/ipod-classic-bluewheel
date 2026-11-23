@@ -188,6 +188,7 @@
         "clicker",
         "clock24",
         "flac",
+        "simpleiap",
         "usbdac"
       ],
       "2.0.5": [
@@ -196,6 +197,7 @@
         "clicker",
         "clock24",
         "flac",
+        "simpleiap",
         "usbdac"
       ],
       "1.1.2": [
@@ -205,6 +207,7 @@
         "clock24",
         "flac",
         "lba48",
+        "simpleiap",
         "usbdac"
       ],
       "1.3": [
@@ -215,6 +218,27 @@
         "nowplaying",
         "rating",
         "sysinfo"
+      ]
+    },
+    "default": {
+      "2.0.4": [
+        "bt",
+        "clicker",
+        "clock24",
+        "simpleiap"
+      ],
+      "2.0.5": [
+        "bt",
+        "clicker",
+        "clock24",
+        "simpleiap"
+      ],
+      "1.1.2": [
+        "bt",
+        "clicker",
+        "clock24",
+        "lba48",
+        "simpleiap"
       ]
     }
   }
