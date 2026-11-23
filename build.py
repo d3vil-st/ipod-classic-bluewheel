@@ -1378,6 +1378,9 @@ def build_every_set(args, work, mode, targets=None):
         return [base, "--fw", fw, *flags, *mode, "--out", str(work), *passthrough]
 
     # fork: the workers start from this process, toolkit already imported.
+    # Each worker's share of the CPUs for one set's compiles (toolkit/compile.py).
+    os.environ.setdefault("BLUEWHEEL_COMPILE_THREADS",
+                          str(max(1, (os.cpu_count() or 1) // max(1, args.jobs))))
     context = multiprocessing.get_context("fork")
     with concurrent.futures.ProcessPoolExecutor(max(1, args.jobs), mp_context=context) as pool:
         for done, (target, (ok, output)) in enumerate(

@@ -213,7 +213,11 @@ def build(prefix, sources, linker_script, defines, includes, work, name, high=()
         objects[target] = [gcc, f"-mcpu={cpu}", *CFLAGS, *settings,
                            *(c_only if source.suffix == ".c" else ()), "-c", source, "-o", target]
     work.mkdir(parents=True, exist_ok=True)
-    with ThreadPoolExecutor() as compilers:
+    # build.py's batch workers (build_every_set) each compile a set at a time:
+    # they set $BLUEWHEEL_COMPILE_THREADS to their share of the CPUs, or a
+    # batch would run as many compilers as workers times CPUs.
+    limit = int(os.environ.get("BLUEWHEEL_COMPILE_THREADS") or 0)
+    with ThreadPoolExecutor(limit or None) as compilers:
         for _ in compilers.map(compile_cached, objects.values()):
             pass
     for target in (work / f"{Path(source).name}.o" for source in high):
