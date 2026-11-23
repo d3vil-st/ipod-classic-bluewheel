@@ -43,6 +43,7 @@ from pathlib import Path
 
 from toolkit import (bundle, compile, glyphs, image, lba48, menus, pp502x, pp_menus, pp_rating,
                      pp_statusbar, stock)
+from toolkit import cache
 from toolkit import goldens as goldens_file
 from toolkit import recipe as recipe_emit
 from toolkit import version as bw_version
@@ -592,7 +593,12 @@ def map_defines(layout):
             for name, value in layout.items()]
 
 
-INPUT_HASHES = ROOT / ".work" / "input-hashes.json"
+# The set's scratch trees (toolkit/cache.py: .work, or $BLUEWHEEL_WORK), and
+# what this build made of them (main deletes them with BLUEWHEEL_CLEAN_WORK=1).
+WORK_DIR = cache.work_dir()
+_scratch = []
+# Kept with the user's caches, so a scratch tree in RAM doesn't drop it.
+INPUT_HASHES = (cache.root() or WORK_DIR) / "input-hashes.json"
 
 
 def input_sha256(path, data):
@@ -853,7 +859,8 @@ def build_pp(args, fw, descriptor, profile, osos, inputs, base_description):
     installers replay on Apple's own osos and rsrc (toolkit/recipe.py
     emit_pp); `osos` is None without the firmware (--without-firmware)."""
     name = args.profile + ("+debug" if args.debug else "") + ("+demo" if args.demo else "")
-    out, work = args.out / fw / name, ROOT / ".work" / fw / name / "payload"
+    out, work = args.out / fw / name, WORK_DIR / fw / name / "payload"
+    _scratch.append(work.parent)
     out.mkdir(parents=True, exist_ok=True)
     # The page engine (src/pp/screens.c) and our pages (pp_ui's, --debug's CFW
     # Info) are CFW_EXTRA's; the payload keeps the hooks, the loader and the
@@ -1005,6 +1012,19 @@ def record_recipe_goldens(args, recipe_path, goldens):
 
 
 def main(argv=None):
+    """build.py: one set, or a batch (_main). With BLUEWHEEL_CLEAN_WORK=1 a
+    set's scratch tree goes once the build succeeded; a failed one keeps it."""
+    _scratch.clear()
+    result = _main(argv)
+    if result in (0, None) and cache.clean_work():
+        import shutil
+        for path in _scratch:
+            shutil.rmtree(path, ignore_errors=True)
+    _scratch.clear()
+    return result
+
+
+def _main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("profile", nargs="?",
@@ -1159,7 +1179,8 @@ def main(argv=None):
                      *(["btlog"] if args.bt_log else []), *(["demo"] if args.demo else [])])
     args.build_name = name  # sysinfo's plist value
     out = args.out / fw / name
-    work = ROOT / ".work" / fw / name
+    work = WORK_DIR / fw / name
+    _scratch.append(work)
     (work / "payload").mkdir(parents=True, exist_ok=True)
     out.mkdir(parents=True, exist_ok=True)
 

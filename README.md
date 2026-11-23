@@ -364,8 +364,9 @@ It records every set's goldens with the firmware at `v0.2.0`, re-records
 `tests/golden.json`, rebuilds every set without the firmware to check they
 take their goldens, runs the test suite (all but
 `tests/test_images.py`, which the second step ran), and makes one commit,
-`release v0.2.0`. Objects come from the object cache (`toolkit/compile.py`),
-which a git worktree shares with its main checkout. It tags and pushes nothing; it prints the
+`release v0.2.0`. Objects and the menus' icons come from the build caches
+(`toolkit/cache.py`: `~/.cache/bluewheel`, or `$BLUEWHEEL_CACHE`), which every
+checkout on the machine shares, an installer's submodule included. It tags and pushes nothing; it prints the
 command that does, e.g.:
 
 ```sh

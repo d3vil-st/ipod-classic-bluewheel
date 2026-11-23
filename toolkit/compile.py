@@ -8,7 +8,7 @@ import shlex
 import shutil
 import struct
 import subprocess
-import tempfile
+from . import cache
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,36 +25,27 @@ CLASSIC_CPU = "arm926ej-s"  # S5L8702; the iPod Video's PP502x is an arm7tdmi (f
 # used) are the same, as for most objects across sets, release steps and the
 # payload's relink. -P drops the line markers, so the per-set include paths
 # don't miss; nothing here is built with -g, and an object holds only its
-# source's basename (part of the key). BLUEWHEEL_OBJCACHE=0 turns it off, or
-# names another directory.
+# source's basename (part of the key). The cache is the user's, shared by
+# every checkout (toolkit/cache.py: $BLUEWHEEL_CACHE/objcache);
+# BLUEWHEEL_OBJCACHE=0 turns it off, or names another directory.
 #
 # Direct lookups skip even the preprocessor on a hit (ccache's direct mode):
 # a manifest keyed by the compiler, every flag (-D and -I too), the source's
 # bytes and the headers in each include directory lists the files the
 # preprocessor read (gcc -MD) with their sha256 and names the object. All of
 # them unchanged: that object. A set's own work directory (.work/<fw>/<name>,
-# its generated headers) is written as "<set>" in both, so sets share
-# manifests; listing the include directories' headers in the key keeps a
-# header that would shadow a recorded one from being missed. A git worktree
-# uses its main checkout's cache (_main_checkout), as release.py's does.
+# its generated headers) is written as "<set>" in both, and the checkout's
+# own files as "<root>", so sets and checkouts (a worktree, an installer's
+# submodule) share manifests; every dependency's sha256 is still checked.
+# Listing the include directories' headers in the key keeps a header that
+# would shadow a recorded one from being missed.
 ROOT = Path(__file__).resolve().parent.parent
+ROOT_PREFIX = str(ROOT) + os.sep
 
-
-def _main_checkout():
-    """The checkout whose .work holds the cache: a git worktree's (release.py
-    builds in one) is its main checkout's, so the objects carry over."""
-    try:
-        gitdir = (ROOT / ".git").read_text().split("gitdir:", 1)[1].strip()
-    except (OSError, IndexError):
-        return ROOT  # a plain checkout (.git is a directory), or no git
-    common = Path(gitdir)
-    common = common if common.is_absolute() else ROOT / common
-    common = common.resolve().parent.parent  # .git/worktrees/<name> -> .git
-    return common.parent if common.name == ".git" else ROOT
-
-
-CACHE = os.environ.get("BLUEWHEEL_OBJCACHE", str(_main_checkout() / ".work" / "objcache"))
-WORK = str(ROOT / ".work") + os.sep
+_cache_root = cache.root()
+CACHE = os.environ.get("BLUEWHEEL_OBJCACHE",
+                       str(_cache_root / "objcache") if _cache_root else "0")
+WORK = str(cache.work_dir()) + os.sep
 _compilers = {}
 _file_hashes = {}
 
@@ -76,11 +67,19 @@ def _set_dir(obj):
 
 def _portable(path, set_dir):
     path = str(path)
-    return "<set>" + path[len(set_dir):] if set_dir and path.startswith(set_dir + os.sep) else path
+    if set_dir and path.startswith(set_dir + os.sep):
+        return "<set>" + path[len(set_dir):]
+    if path.startswith(ROOT_PREFIX):
+        return "<root>" + os.sep + path[len(ROOT_PREFIX):]
+    return path
 
 
 def _local(path, set_dir):
-    return set_dir + path[len("<set>"):] if path.startswith("<set>") else path
+    if path.startswith("<set>"):
+        return set_dir + path[len("<set>"):]
+    if path.startswith("<root>"):
+        return str(ROOT) + path[len("<root>"):]
+    return path
 
 
 def _file_sha256(path):
@@ -95,15 +94,7 @@ def _file_sha256(path):
     return _file_hashes[key]
 
 
-def _store(entry, data):
-    try:
-        entry.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=entry.parent, suffix=".tmp")
-        with os.fdopen(fd, "wb") as f:
-            f.write(data)
-        os.replace(tmp, entry)  # concurrent builds may race; either copy is the same
-    except OSError:
-        pass  # a full disk only costs the cache
+_store = cache.store
 
 
 def _direct_key(gcc, flags, source, set_dir):

@@ -14,8 +14,12 @@ OSOS BMap layout (2.0.4 and 1.1.2 resource banks):
 
 The matching IMAG resource is the bitmap's own ID as a u32."""
 
+import hashlib
 import struct
 import zlib
+from pathlib import Path
+
+from . import cache
 
 FORMAT_BGRA8888 = 0x1888
 PNG_START = bytes.fromhex("89504e470d0a1a0a")
@@ -145,14 +149,38 @@ def bmap_bgra(width, height, rgba):
 
 
 _fitted = {}  # (path, mtime, size) -> RGBA: every set of a build_every_set worker draws the same
+# This file's own bytes are part of the disk cache's key: a change to the
+# decoder or the resampler retires every entry.
+_CODE = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
 
 
 def fit(path, size):
-    """RGBA of a PNG fitted into size x size (aspect kept, centred)."""
+    """RGBA of a PNG fitted into size x size (aspect kept, centred). Every set
+    draws the same few icons, and decoding and resampling them in pure Python
+    takes seconds, so the result is kept in memory for this process and on
+    disk for every later one ($BLUEWHEEL_CACHE/bitmaps: toolkit/cache.py),
+    keyed by the PNG's bytes, the size and this code."""
     key = (str(path), path.stat().st_mtime_ns, size)
     if key not in _fitted:
-        _fitted[key] = _fit(path, size)
+        _fitted[key] = _fit_cached(path, size)
     return _fitted[key]
+
+
+def _fit_cached(path, size):
+    root = cache.root()
+    if root is None:
+        return _fit(path, size)
+    digest = hashlib.sha256(path.read_bytes() + f"\0{size}\0{_CODE}".encode()).hexdigest()
+    entry = root / "bitmaps" / digest[:2] / f"{digest}.rgba"
+    try:
+        data = entry.read_bytes()
+        if len(data) == size * size * 4:
+            return data
+    except OSError:
+        pass
+    data = _fit(path, size)
+    cache.store(entry, data)
+    return data
 
 
 def _fit(path, size):

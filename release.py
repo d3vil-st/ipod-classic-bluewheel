@@ -33,6 +33,7 @@ import sys
 import time
 from pathlib import Path
 
+from toolkit import cache
 from toolkit import version as bw_version
 
 ROOT = Path(__file__).resolve().parent
@@ -106,6 +107,14 @@ def main():
     branch, newest = preflight(version)
     print(f"release {version} on {branch} at {git('rev-parse', '--short=7', 'HEAD')} "
           f"(previous release: {newest or 'none'})")
+    # Every set's scratch tree in RAM, each deleted once its set built
+    # (toolkit/cache.py): a release would otherwise write GBs of it to disk.
+    ram = cache.ram_work_dir()
+    if ram and "BLUEWHEEL_WORK" not in os.environ:
+        os.environ["BLUEWHEEL_WORK"] = str(ram)
+    os.environ.setdefault("BLUEWHEEL_CLEAN_WORK", "1")
+    print(f"scratch trees: {os.environ.get('BLUEWHEEL_WORK', ROOT / '.work')}, "
+          f"deleted once built: {cache.clean_work()}")
     python = sys.executable
     jobs = ["--jobs", str(args.jobs)]
     step("every set's goldens, with the firmware",
