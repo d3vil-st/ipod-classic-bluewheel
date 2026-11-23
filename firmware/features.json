@@ -7,6 +7,7 @@
       "description": "Bluetooth audio through an FSC-BT1036 module fitted to the dock connector, with a status-bar icon; on the iPod Classic also the 44.1 kHz resampler lock while connected and quicker deep sleep.",
       "firmwares": [
         "2.0.4",
+        "2.0.5",
         "1.1.2",
         "1.3"
       ],
@@ -18,6 +19,7 @@
       "description": "Bluetooth (as bt) plus the BLE companion: a phone can show Now Playing and control playback and volume.",
       "firmwares": [
         "2.0.4",
+        "2.0.5",
         "1.1.2"
       ],
       "bit": 1
@@ -28,6 +30,7 @@
       "description": "FLAC playback: .flac tracks play like the formats the iPod already knows.",
       "firmwares": [
         "2.0.4",
+        "2.0.5",
         "1.1.2",
         "1.3"
       ],
@@ -39,6 +42,7 @@
       "description": "Album lists read \"{Year} - {Album}\" and Now Playing \"{Album} ({Year})\".",
       "firmwares": [
         "2.0.4",
+        "2.0.5",
         "1.1.2",
         "1.3"
       ],
@@ -50,6 +54,7 @@
       "description": "Settings > Clicker: the click wheel's click on the speaker, the headphones, both, or off.",
       "firmwares": [
         "2.0.4",
+        "2.0.5",
         "1.1.2",
         "1.3"
       ],
@@ -61,6 +66,7 @@
       "description": "The Now Playing idle clock follows Settings > Date & Time > 24 Hour Clock.",
       "firmwares": [
         "2.0.4",
+        "2.0.5",
         "1.1.2"
       ],
       "bit": 5
@@ -71,6 +77,7 @@
       "description": "Every track plays out at 44.1 kHz through the iPod's own resampler.",
       "firmwares": [
         "2.0.4",
+        "2.0.5",
         "1.1.2"
       ],
       "bit": 6
@@ -90,6 +97,7 @@
       "description": "The iPod tells a connected computer which build it runs: its device-info plist (SysInfoExtended) gets a Bluewheel key with the build's version and features, so an installer can tell whether an update is available.",
       "firmwares": [
         "2.0.4",
+        "2.0.5",
         "1.1.2",
         "1.3"
       ],
@@ -119,6 +127,7 @@
       "description": "Settings > USB DAC: the iPod is a USB sound card for a computer, which plays through its headphone output, with the volume shared both ways, mute, and Play/Pause, Next and Previous as the computer's media keys.",
       "firmwares": [
         "2.0.4",
+        "2.0.5",
         "1.1.2"
       ],
       "bit": 15
@@ -163,6 +172,14 @@
   "presets": {
     "full": {
       "2.0.4": [
+        "albumyear",
+        "ble",
+        "clicker",
+        "clock24",
+        "flac",
+        "usbdac"
+      ],
+      "2.0.5": [
         "albumyear",
         "ble",
         "clicker",

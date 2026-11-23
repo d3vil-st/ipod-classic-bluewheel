@@ -278,6 +278,8 @@ def export_osos(dev, img1, progress=None):
 CLASSIC_IPSW_URLS = {
     "2.0.4": "https://secure-appldnld.apple.com/iPod/SBML/osx/bundles/"
              "061-7299.20091217.Bghyt/iPod_35.2.0.4.ipsw",
+    "2.0.5": "https://secure-appldnld.apple.com/iPod/SBML/osx/bundles/"
+             "041-8552.20121203.Bile3/iPod_38.2.0.5.ipsw",
 }
 
 

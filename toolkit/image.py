@@ -96,10 +96,12 @@ def place_high(image, high, symbols, relocator_tail, stock_bss_end):
     stock = struct.pack("<3I", source, dest, length)
     if image.original[literals : literals + 12] != stock:
         raise SystemExit("relocator literals differ from firmware.json")
-    # Stock files carry a short trailer (8 or 12 bytes) the copy never takes;
-    # the longer copy now drops it at the start of BSS, which OSOS clears.
+    # Stock files carry a short trailer the copy never takes (a few bytes of
+    # Apple's, then the decrypt's padding of the body to 0x30: 12 bytes on
+    # 2.0.4, 0x24 on 2.0.5); the longer copy now drops it at the start of
+    # BSS, which OSOS clears.
     if dest - RUNTIME_BASE != source or not 0 <= len(image.original) - image.offset(
-            dest + length) < 16:
+            dest + length) < 0x40:
         raise SystemExit("relocator tail does not end at the stock body end")
     offset = image.offset(base)
     size = offset + len(high)

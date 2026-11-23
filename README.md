@@ -5,7 +5,8 @@ FSC-BT1036 module that is controlled over the 30-pin dock UART, and the module i
 driven from a new **Settings › Bluetooth** menu built from Apple's native UI. A few
 small extras come along for the ride.
 
-It patches Apple's plaintext OSOS (1.1.2 on the 6G, 2.0.4 on the late-2009 160 GB)
+It patches Apple's plaintext OSOS (1.1.2 on the 6G, 2.0.4 on the late-2009 160 GB,
+2.0.5 on the 2012 160 GB)
 and boots it through [freeboot](https://github.com/d3vil-st/ipod-classic-freeboot)'s patched ONB, which
 accepts a plaintext OSOS on the firmware partition.
 
@@ -60,7 +61,7 @@ The rules:
   itself;
 - `+demo` only with Bluetooth.
 
-That makes 256 sets on 2.0.4 and 512 on 1.1.2 (half of them with `sysinfo`),
+That makes 256 sets on 2.0.4 and on 2.0.5, and 512 on 1.1.2 (half of them with `sysinfo`),
 plus the demo variants. On 1.3 (the iPod Video 5.5G) the sets are what its
 port offers (`PP_FEATURES`): `albumyear`, `bt`, `clicker`, `flac`, `nowplaying`,
 `sysinfo` and `rating`, so 128 sets from `core` to
@@ -170,6 +171,7 @@ firmware, pinned by hash in `firmware/<fw>/firmware.json`. Neither is in the rep
 
 ```sh
 python3 prepare.py --fw 2.0.4                    # downloads the MSE, reads the osos on the iPod
+python3 prepare.py --fw 2.0.5                    # the same, from Apple's iPod_38.2.0.5 IPSW
 python3 prepare.py --fw 1.1.2 --mse Firmware-24.9.1.2   # MSE from the 1.1.2 IPSW
 ```
 
@@ -245,7 +247,9 @@ hardware/              wiring guide, Gerbers and previews for the FSC-BT1036C bo
 
 In short: everything in `bt` / `full` is verified on 2.0.4
 except the newest work still waiting for a device check; 1.1.2 builds but has not
-had a device pass since 2026-10-28.
+had a device pass since 2026-10-28. 2.0.5 (the 2012 iPod classic) builds every
+set but has not run on a device: its addresses are ported from 2.0.4 by
+signature, and freeboot's ONB patch applies to its bootloader unchanged.
 
 ## Flash
 

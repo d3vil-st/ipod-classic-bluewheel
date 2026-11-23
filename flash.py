@@ -78,10 +78,11 @@ DFU_PIDS = {0x1223: "DFU", 0x1241: "WTF", 0x1245: "WTF", 0x1247: "WTF", 0x1250: 
 FAMILY_FIRMWARE = {
     24: "1.1.2",  # Classic 6G
     33: "2.0.1",  # ClassicA, 120 GB (2008): Apple's 2.0.0/2.0.1 (iPod_33.2.0.1.ipsw), not built
-    35: "2.0.4",  # ClassicB, 160 GB Late 2009 (ClassicC reports 35 too, running 2.0.5: not built)
+    35: "2.0.4",  # ClassicB, 160 GB Late 2009 (ClassicC reports 35 too, running 2.0.5: see below)
+    38: "2.0.5",  # ClassicC (2012): the family Apple's iPod_38.2.0.5.ipsw names
 }
 # The firmwares bluewheel builds for the Classic; any other is refused.
-BUILT_FIRMWARE = ("1.1.2", "2.0.4")
+BUILT_FIRMWARE = ("1.1.2", "2.0.4", "2.0.5")
 
 UPDATE_FIRMWARE = 0
 UPDATE_START, UPDATE_CHUNK, UPDATE_END, UPDATE_FINALIZE = 0x90, 0x91, 0x92, 0x31
@@ -563,7 +564,7 @@ def main():
     parser.add_argument("profile", nargs="?",
                         help="full, ble, bt, flac, core, albumyear, clicker, resampler, lba "
                              "(see build.py)")
-    parser.add_argument("--fw", choices=("2.0.4", "1.1.2", "1.3"),
+    parser.add_argument("--fw", choices=("2.0.4", "2.0.5", "1.1.2", "1.3"),
                         help="firmware the bundle was built for (default: autodetect from "
                              "the iPod's UpdaterFamilyID over USB; 1.3 is never autodetected)")
     parser.add_argument("--with", dest="addons", action="append", default=[],

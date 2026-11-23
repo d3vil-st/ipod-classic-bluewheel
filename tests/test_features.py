@@ -87,7 +87,7 @@ class Features(unittest.TestCase):
                 name = build.feature_set_name(s)
                 self.assertEqual(build.resolve_profile(name, fw)[0], name)
         # 1.1.2: lba48 and clock24; both: usbdac
-        self.assertEqual(counts, {"2.0.4": 256, "1.1.2": 512})
+        self.assertEqual(counts, {"2.0.4": 256, "2.0.5": 256, "1.1.2": 512})
 
     def test_ipod_video_sets(self):
         """1.3 offers the features its port has (build.PP_FEATURES); each

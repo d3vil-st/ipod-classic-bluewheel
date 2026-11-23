@@ -1,0 +1,238 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
+#pragma once
+
+#define OSOS_PREFERENCES_LOAD_CALL 0x08058808
+#define OSOS_SETTINGS_ACTION_SLOT 0x089a3bf4
+#define OSOS_SETTINGS_SECONDARY_ACTION_SLOT 0x089a7c3c
+#define OSOS_HEAP_REGION_BASE_LITERAL 0x0804b478
+#define OSOS_RUNTIME_HEAP_BASE_LITERAL 0x0807c048
+#define OSOS_RESOURCE_INIT_CALL 0x081c7ea8
+#define OSOS_RESOURCE_NEXT_TEMPLATE_CALL 0x081af75c
+/* FontPreflight_Step's BL to Resource_Next: the walk over every SLst screen
+ * that tells each font which characters to bake (UI.md). */
+#define OSOS_FONT_PREFLIGHT_SCREEN_NEXT_CALL 0x081af404
+#define OSOS_NATIVE_HEAP_BASE 0x08b3b1b0
+
+#define OSOS_ALBUM_GROUP_LITERAL 0x08048fe4
+#define OSOS_ALBUM_TITLE_SLOT 0x0898cbf0
+#define OSOS_SETTINGS_PROPERTY_SLOT 0x08997b60
+
+/* ToggleSetting_Clicker handler (0x081e300c): first two words are
+ * `stmdb sp!, {r4,lr}` / `mov r4, r0`. The clicker.c module replaces
+ * the prologue with an unconditional jump to cfw_clicker_toggle_hook. */
+#define OSOS_CLICKER_TOGGLE_ENTRY 0x081e300c
+#define OSOS_CLICKER_TOGGLE_ENTRY_WORD0 0xe92d4010u  /* stmdb sp!, {r4, lr} */
+#define OSOS_CLICKER_TOGGLE_ENTRY_WORD1 0xe1a04000u  /* mov r4, r0 */
+/* State-2/3 pref masks inside 0x08166180 and the state-symbol
+ * immediates inside 0x0816859c (src/features/clicker.c swaps them). */
+#define OSOS_CLICKER_STATE2_BIC   0x08166bacu  /* bic r0, r0, #1 */
+#define OSOS_CLICKER_STATE2_ORR   0x08166bb0u  /* orr r0, r0, #2 */
+#define OSOS_CLICKER_STATE3_BIC   0x08166bbcu  /* bic r0, r0, #2 */
+#define OSOS_CLICKER_STATE3_ORR   0x08166bc0u  /* orr r0, r0, #1 */
+#define OSOS_CLICKER_SYNC_STATE2  0x081687f0u  /* moveq r0, #2 */
+#define OSOS_CLICKER_SYNC_STATE3  0x08168800u  /* moveq r0, #3 */
+
+/* 0x0818cdf0 (music channel track-bind setter): the BL at offset
+ * +0x90 (= 0x0818ce80) calls Audio_SetResamplerRateRatio with
+ * (conv=ctx+4, source=ctx[+0x2a178], output=ctx[+0x2a184]). PATCH_CALL
+ * here redirects just that one BL to our shim; the shim forces
+ * output=44100 so the resampler step at conv[+0x28] is computed as
+ * source/44100 * 65536 -- the downsample ratio. */
+#define OSOS_AUDIO_RESAMPLER_RATIO_CALL   0x0818ce80u  /* BL -> 0x081dd078 */
+
+/* 0x0818cdf0 tail: BL to 0x081dd0fc at offset +0xBC (= 0x0818ceac).
+ * 0x081dd0fc reads conv[+0xC] vs conv[+0x10] and conv[+0x14/0x18]
+ * and conv[+0x1c/0x20], computes restart = !(all pairs equal), and
+ * tail-calls `vtable[+8](conv, restart)` on the resampler conv's
+ * class. Because our shim legitimately leaves conv[+0xC]=source and
+ * conv[+0x10]=44100 (necessary for the IRAM resampler to pick up the
+ * correct downsample step), this comparison would ALWAYS fire
+ * restart=1 for a non-44.1 kHz track -- and that spurious DMA
+ * restart is the click source we were trying to avoid. The FIRST
+ * vt[+8] call at 0x0818ce70 (earlier in the same function) uses
+ * stock's own change-detection against ctx[+0x2a184] and is
+ * clickless as pristine 2.0.4 proves (2.0.5: the same function).
+ * PATCH_WORD this BL to a NOP so
+ * only the FIRST vt[+8] fires. */
+#define OSOS_AUDIO_RESAMPLER_RESTART_CALL 0x0818ceacu  /* BL -> 0x081dd0fc */
+#define OSOS_AUDIO_RESAMPLER_RESTART_BL   0xeb014092u  /* original encoding */
+#define OSOS_ARM_NOP                      0xe1a00000u  /* mov r0, r0 */
+
+/* Codec class vtable slot that holds the "set rate" function pointer.
+ * Base vtable at 0x089d5fb0 (3rd slot = +0xC = 0x089d5fbc) is the ONLY
+ * word-sized reference to 0x080a78e4 anywhere in the 2.0.5 image
+ * (verified by exhaustive search). PATCH_POINTER here redirects every
+ * stock rate-change path (which must go through this slot) to our shim
+ * so the surrounding soft-mute/drain code stays intact. */
+#define OSOS_AUDIO_CODEC_SET_RATE_SLOT    0x089d5fbcu
+
+/* The two `bl AudioSource_Create` (OSOS_SOURCE_FACTORY): the track loaders
+ * 0x081d9048 and 0x081fc128. src/flac/flac_hooks.c sends both to
+ * cfw_flac_source_factory. */
+#define OSOS_SOURCE_FACTORY_CALL_A 0x081d9074
+#define OSOS_SOURCE_FACTORY_CALL_B 0x081fc160
+
+/* Status bar: the Power controller's provider vtable +0x64 slot, holding
+ * OSOS_POWER_PROPERTY_THUNK (src/core/statusbar.c answers the BT icon). */
+#define OSOS_POWER_PROPERTY_SLOT 0x089930d0u
+
+/* Disk mode. DiskModeScreen_Enter 0x0810a3c0 calls
+ * DiskMode_Enter with a blne; DiskMode_ExitIfBrowserReady 0x081aec04 calls
+ * DiskMode_Exit, which is also the database load when the media app creates
+ * its browser (0x0804d6e4, the bl at 0x0804d7f0). Both exits clear the flag.
+ * src/bt/bt_hooks.c. */
+#define OSOS_DISK_MODE_ENTER      0x0805df34u
+#define OSOS_DISK_MODE_ENTER_CALL 0x0810a410u
+#define OSOS_DISK_MODE_EXIT       0x0805d6c8u
+#define OSOS_DISK_MODE_EXIT_CALL  0x081aec20u
+#define OSOS_DISK_MODE_LOAD_CALL  0x0804d7f0u
+
+/* PowerUI_EnterLightSleep 0x0819b28c arms the deep-sleep RTC alarm here:
+ * Power_ArmDeepSleepAlarm(minutes), minutes = g_DeepSleepMinutes (30 by
+ * default; 240 when it is 30 and a powered iAP accessory is attached; 0 = no
+ * alarm, then this bl is skipped). src/bt/deep_sleep.c (CFW_FEATURE_BT_DEEP_SLEEP). */
+#define OSOS_POWER_ARM_DEEP_SLEEP_ALARM 0x0805d654u
+#define OSOS_DEEP_SLEEP_ALARM_CALL      0x0819b324u
+
+/* LanguageProvider vtable +0x74, holding OSOS_LANGUAGE_ACTIVATE; the boot and
+ * the 24-hour setter both call it through here (src/features/clock24.c). */
+#define OSOS_LANGUAGE_ACTIVATE_SLOT 0x0898bac4u
+
+/* DeviceInfo_BuildPlist's last key is in: `bl OSOS_PLIST_CLOSE_DICT` with
+ * depth 0 closes the top dict, then PlistWriter_End (src/features/sysinfo.c). */
+#define OSOS_SYSINFO_CLOSE_CALL     0x081477f4u
+
+/* USB DAC (src/features/usb_dac.c). The accessory
+ * configuration's USB Audio handlers: vtable slots we wrap, their stock
+ * targets, the DWC interrupt handler's registration literal (in
+ * 0x080fd3b4: ldr r1, =Dwc_HandleInterrupt before the IRQ 0x13 install),
+ * and GetDescriptor's string-descriptor call (strings 1, 2, 4). */
+#define OSOS_USBDAC_CTL_GET_DESCRIPTOR_SLOT     0x089886b8u
+#define OSOS_USBDAC_CTL_GET_DESCRIPTOR          0x080f9e04u
+#define OSOS_USBDAC_STREAM_GET_DESCRIPTOR_SLOT  0x089886f0u
+#define OSOS_USBDAC_STREAM_GET_DESCRIPTOR       0x080fa27cu
+#define OSOS_USBDAC_STREAM_OWNS_ENDPOINT_SLOT   0x089886fcu
+#define OSOS_USBDAC_STREAM_OWNS_ENDPOINT        0x080f9e54u
+#define OSOS_USBDAC_STREAM_ON_CONFIGURED_SLOT   0x08988700u
+#define OSOS_USBDAC_STREAM_ON_CONFIGURED        0x080fa508u
+#define OSOS_USBDAC_STREAM_RESET_SLOT           0x08988704u
+#define OSOS_USBDAC_STREAM_RESET                0x080fa4e4u
+#define OSOS_USBDAC_STREAM_SET_INTERFACE_SLOT   0x0898870cu
+#define OSOS_USBDAC_STREAM_SET_INTERFACE        0x080fa308u
+#define OSOS_USBDAC_STREAM_ENDPOINT_REQUEST_SLOT 0x08988714u
+#define OSOS_USBDAC_STREAM_ENDPOINT_REQUEST     0x080fa414u
+#define OSOS_USBDAC_IRQ_HANDLER_LITERAL         0x080fd458u
+#define OSOS_USBDAC_IRQ_HANDLER                 0x08076854u
+#define OSOS_USBDAC_STRING_CALL                 0x0828aa74u
+#define OSOS_USBDAC_STRING_TO_DESCRIPTOR        0x0828a09cu
+/* "iPod USB Interface", string 4 (the accessory configuration's name). */
+#define OSOS_USBDAC_CONFIG_STRING               0x0828ba60u
+/* g_UsbAudioStreamState: +0x10 the sampling rate SET_CUR stored. */
+#define OSOS_USBDAC_STREAM_STATE                0x089d8bacu
+/* UsbAudioStream_SetPerfBoost(on): CPU performance level while configured. */
+#define OSOS_USBDAC_SET_PERF_BOOST              0x080fa190u
+/* Preferences: ctl+0xb59 (record +0xb55), the first byte of the 11-byte
+ * block of a compiled-out feature.
+ * Not the padding byte ctl+0xb05: it lost our value after volume changes
+ * (2026-11-16; u8 0xb04 is its neighbour). Dirty: OSOS_PREFS_DIRTY. */
+#define OSOS_PREFS_USBDAC_BYTE                  0xb55u
+/* UsbDeviceTask_Main's call UsbDevice_SetupConfigurations(dev, accessory_only)
+ * on each connect; param != 0 offers only the accessory configuration
+ * (iAP HID + USB Audio). The byte at OSOS_USBDAC_CONFIG_INVERT inverts the
+ * param (0 in the image). */
+#define OSOS_USBDAC_SETUP_CONFIGURATIONS_CALL   0x0813e624u
+#define OSOS_USBDAC_SETUP_CONFIGURATIONS        0x0828b668u
+#define OSOS_USBDAC_CONFIG_INVERT               0x089d35acu
+/* g_UsbDeviceDescriptor: the device descriptor template GetDescriptor sends
+ * (idVendor at +8, idProduct at +10; OSOS sets the PID, 0x1261 here). */
+#define OSOS_USBDAC_DEVICE_DESCRIPTOR           0x089d8b8fu
+/* USB DAC sink: the I2S output device (vptr
+ * 0x08997e24: +8 SetFill, +0xc Start, +0x10 Stop, +0x30 SetFormat({rate,
+ * bits, channels})), its getter, the audio power state (+1: idle, device
+ * stopped) and the player task's idle / wake calls. */
+#define OSOS_USBDAC_I2S_SET_FILL_SLOT           0x08997e2cu
+#define OSOS_USBDAC_I2S_SET_FILL                0x081ea6e4u
+#define OSOS_USBDAC_I2S_GET_INSTANCE            0x081ea5acu
+#define OSOS_USBDAC_AUDIO_POWER_STATE           0x089d3888u
+#define OSOS_USBDAC_ENTER_IDLE_CALL             0x081d4ed0u
+#define OSOS_USBDAC_ENTER_IDLE                  0x081a6590u
+#define OSOS_USBDAC_EXIT_IDLE_CALL              0x081d4ee4u
+#define OSOS_USBDAC_EXIT_IDLE                   0x081a65e4u
+/* Class requests (UsbDevice dispatcher, 0x08289a14 / 0x0828a924 /
+ * 0x0828ad54): a handler's +0x20 answers device-to-host requests
+ * (this, setup, &len, buf) -> data or 0; +0x28 gives the buffer for a
+ * host-to-device data stage (this, setup, wLength); +0x2c takes the data
+ * (this, setup, received) -> 0 or -1. Audio Control has none of them
+ * (stubs); Audio Streaming's +0x20 answers GET_INTERFACE only. */
+#define OSOS_USBDAC_CTL_IN_REQUEST_SLOT         0x089886d0u
+#define OSOS_USBDAC_CTL_IN_REQUEST              0x080f9e2cu
+#define OSOS_USBDAC_CTL_OUT_BUFFER_SLOT         0x089886d8u
+#define OSOS_USBDAC_CTL_OUT_BUFFER              0x080f9e34u
+#define OSOS_USBDAC_CTL_OUT_REQUEST_SLOT        0x089886dcu
+#define OSOS_USBDAC_CTL_OUT_REQUEST             0x0812bad8u
+#define OSOS_USBDAC_STREAM_IN_REQUEST_SLOT      0x08988708u
+#define OSOS_USBDAC_STREAM_IN_REQUEST           0x080fa354u
+/* The DAC screen (src/ui/usb_dac_screen.ui). Backlight's screen class action slots (both 0x082086a0, which
+ * drops unknown actions; src/bt/extra_main.c patches them at run time in
+ * the bt profile, chaining to whatever is there); the USB task's
+ * UsbDevice_Disconnect call; the navigator pieces: the app singleton
+ * (+0x14 -> +0x14(obj, 0): the top screen controller, as PopTopScreen gets
+ * it), ControllerRegistry_Get, ScreenController_Create(registry, screen,
+ * layout, transition: 2 = foregroundpush; aborts on a bad screen), push =
+ * top +0xd0(top, new), pop = top +0xbc(top, 0, 0x10). */
+#define OSOS_USBDAC_BACKLIGHT_ACTION_SLOT_A     0x0899a7b0u
+#define OSOS_USBDAC_BACKLIGHT_ACTION_SLOT_B     0x089a20b8u
+#define OSOS_USBDAC_BACKLIGHT_ACTION            0x082086a0u
+#define OSOS_USBDAC_DISCONNECT_CALL             0x0813e63cu
+#define OSOS_USBDAC_DISCONNECT                  0x0828b714u
+#define OSOS_UI_APP                             0x08104d00u
+#define OSOS_CONTROLLER_REGISTRY                0x081d5950u
+#define OSOS_SCREEN_CONTROLLER_CREATE           0x081d59e0u
+/* Wheel events (the argument of a layout `wheel` handler is the event):
+ * WheelEvent_IsMove(e) decodes it and tests a move (+0x10 & 0x40000000), the
+ * step is the signed word at +0xc (as HandleWheelBrightness 0x08214c04).
+ * PowerCtx_PostEvent(PowerCtx_GetShared(), 0x16): user activity (keeps the
+ * iPod out of sleep and its charging screen; backlight on), mutex-guarded. */
+#define OSOS_WHEEL_EVENT_IS_MOVE                0x08289478u
+#define OSOS_POWER_CTX                          0x0819aeecu
+#define OSOS_POWER_POST_EVENT                   0x081d41a0u
+#define OSOS_POWER_EVENT_USER_ACTIVITY          0x16u
+/* --debug probe: the stock DWC handler's iso globals (g_DwcIsoState). */
+#define OSOS_USBDAC_DWC_ISO_STATE               0x08a125d0u
+/* UsbDevice_Write(dev, ep, buf, len, &done, async) 0x0828b390 (IN only; the
+ * HID's iAP reports on 0x83): blocks until the host takes the data (async 0
+ * waits, and even async waits for an earlier transfer). Endpoint setup as the
+ * HID's: UsbDevice_ConfigureEndpoint(dev, ep, 3 interrupt, mps, 1, 0), then
+ * UsbDevice_StartEndpoint. g_UsbAudioStreamState +4: the USB device. */
+#define OSOS_USB_WRITE                          0x0828b390u
+#define OSOS_USB_CONFIGURE_ENDPOINT             0x0828a1ccu
+#define OSOS_USB_START_ENDPOINT                 0x08289d28u
+#define OSOS_USB_STOP_ENDPOINT                  0x08289d90u
+/* The DWC core init (0x080fd4f8, run by the controller start inside
+ * UsbDevice_SetupConfigurations, after our wrapper latched DAC mode and before
+ * the DCTL soft connect) ends with 0x080fc580: DCFG = 0x40804 (device speed
+ * 00, high speed). The BL to it, retargeted to make a DAC session full speed. */
+#define OSOS_USBDAC_DCFG_INIT                   0x080fc580u
+#define OSOS_USBDAC_DCFG_INIT_CALL              0x080fd580u
+/* The DAC configuration's HID interface (iAP over HID; the handler built by
+ * 0x081d7cbc, vtable 0x08996b20): +8 the
+ * interface block (interface, HID, endpoint 0x83; self +0x6c high speed /
+ * +0x70 full speed, lengths +0x74 / +0x76), +0xc class descriptors
+ * (self, type 0x21 HID / 0x22 report, &length, hs), +0x18 on configured (starts
+ * the iAP transport, EP 0x83 interrupt), +0x1c reset, +0x24 no-data class
+ * requests (SET_PROTOCOL 0 only), +0x28 / +0x2c SET_REPORT (the host's iAP). */
+#define OSOS_USBDAC_HID_GET_DESCRIPTOR_SLOT     0x08996b28u
+#define OSOS_USBDAC_HID_GET_DESCRIPTOR          0x081d78f8u
+#define OSOS_USBDAC_HID_CLASS_DESCRIPTOR_SLOT   0x08996b2cu
+#define OSOS_USBDAC_HID_CLASS_DESCRIPTOR        0x081d77c8u
+#define OSOS_USBDAC_HID_ON_CONFIGURED_SLOT      0x08996b38u
+#define OSOS_USBDAC_HID_ON_CONFIGURED           0x081d79dcu
+#define OSOS_USBDAC_HID_RESET_SLOT              0x08996b3cu
+#define OSOS_USBDAC_HID_RESET                   0x081d796cu
+#define OSOS_USBDAC_HID_REQUEST_SLOT            0x08996b44u
+#define OSOS_USBDAC_HID_REQUEST                 0x081d7900u
+#define OSOS_USBDAC_HID_OUT_BUFFER_SLOT         0x08996b48u
+#define OSOS_USBDAC_HID_OUT_BUFFER              0x081d7924u
+#define OSOS_USBDAC_HID_OUT_REQUEST_SLOT        0x08996b4cu
+#define OSOS_USBDAC_HID_OUT_REQUEST             0x081d7944u

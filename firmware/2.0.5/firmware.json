@@ -1,0 +1,64 @@
+{
+  "define": "OSOS_FIRMWARE_205",
+  "load_offset": 47000,
+  "relocator_tail": {
+    "offset": 20420,
+    "words": [
+      10584800,
+      144802528,
+      2692
+    ]
+  },
+  "bss_end": 145994160,
+  "mse": {
+    "name": "Firmware-38.9.0.5",
+    "bytes": 95735808,
+    "sha256": "9450c5b51f8785d41c1eef041eac3c7a521d0b325d730f591759b49d041086aa"
+  },
+  "osos": {
+    "bytes": 10634528,
+    "sha256": "b467cb5151ef9b45fc830466aca106322fd19e795c404e5bfa14ade632933a7a"
+  },
+  "resource_bank": {
+    "offset": 4249716,
+    "header": [
+      3,
+      97056,
+      27
+    ]
+  },
+  "resources": {
+    "SettingsMenu_Items": 65,
+    "SettingsMenus_Main_Screen": 229444714,
+    "SettingsMenu_ListItem_EQ": 229444725,
+    "SettingsMenu_ListItem_Clicker": 229444727,
+    "SettingsMenu_ListItem_Legal": 229444731,
+    "SettingsMenu_ListItem_About": 229444715,
+    "Settings_BacklightMenu_Layout": 229444770,
+    "SettingsMenus_Backlight_Screen": 229444762,
+    "Settings_Legal_Screen": 229444787,
+    "Settings_Legal_Screen_Default": 229444788,
+    "Settings_Legal_Template": 229441601,
+    "StatusBarWhite_Template": 229441953,
+    "StatusBarWhite_Text": 229441958,
+    "Settings_Backlight_Panel_Template": 229444654,
+    "Notes_List_Layout": 229444089,
+    "SettingsMenus_Backlight_Layout": 229444739,
+    "NowPlaying_StatusBarWhite_Template": 229443054,
+    "NowPlaying_StatusBar_Template": 229442060,
+    "Settings_SmallFontPlain": 229441568,
+    "SettingsLegal_Color_Gray": 229441605,
+    "DiskModeLargeFont": 229441589,
+    "DiskMode_ScreenLayout_Connected": 229445154,
+    "DiskMode_View": 229445141,
+    "DiskMode_View_Connected": 229445149,
+    "NowPlaying_StatusBar_Text_View": 229442062
+  },
+  "osos_encrypted": {
+    "bytes": 10637667,
+    "sha256": "a0bc3cabd662c313caac03cbc80eb47880c33cfba2eb7ded3898029355af9aa4"
+  },
+  "input": {
+    "download": true
+  }
+}

@@ -92,22 +92,14 @@ static void cfw_bt_render_task(int argc, char **argv)
  *   - Everything else falls through to the original handler so
  *     native Backlight behaviour is unchanged for Apple's own screen.
  *
- * Addresses from disassembly of iPod_35.2.0.4-retailos.bin.dec:
- *   grep for `a4 73 20 08` → vtable slots at 0x08992b24, 0x0899a410
- *   both pointing at 0x082073a4 (TCSettings_BacklightTimer action
- *   handler). RTTI name "25TCSettings_BacklightTimer" lives at
- *   0x0897d914, referenced from typeinfo at 0x0897c154.
- * 1.1.2: the same handler is 0x081e11b8 (signature match, same body);
- * its only two references are the vtable slots 0x088dd4e0, 0x088e414c. */
-#if defined(OSOS_FIRMWARE_112)
-#define BACKLIGHT_VTABLE_SLOT_A  0x088dd4e0u
-#define BACKLIGHT_VTABLE_SLOT_B  0x088e414cu
-#define BACKLIGHT_ACTION_ORIG    0x081e11b8u
-#else
-#define BACKLIGHT_VTABLE_SLOT_A  0x08992b24u
-#define BACKLIGHT_VTABLE_SLOT_B  0x0899a410u
-#define BACKLIGHT_ACTION_ORIG    0x082073a4u
-#endif
+ * The handler and its only two references, the vtable slots, are the
+ * firmware's OSOS_USBDAC_BACKLIGHT_ACTION / _SLOT_A / _SLOT_B
+ * (firmware/<fw>/sites.h; on 2.0.4 0x082073a4 in 0x08992b24 and
+ * 0x0899a410, the TCSettings_BacklightTimer action handler). */
+#include "sites.h"
+#define BACKLIGHT_VTABLE_SLOT_A  OSOS_USBDAC_BACKLIGHT_ACTION_SLOT_A
+#define BACKLIGHT_VTABLE_SLOT_B  OSOS_USBDAC_BACKLIGHT_ACTION_SLOT_B
+#define BACKLIGHT_ACTION_ORIG    OSOS_USBDAC_BACKLIGHT_ACTION
 
 typedef int (*backlight_action_fn)(void *controller, const char *action,
                                    uint32_t argument);

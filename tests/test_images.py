@@ -48,11 +48,15 @@ BUILDS = [
     ("2.0.4", "ble", []), ("1.1.2", "ble", []),
     ("2.0.4", "sysinfo", []), ("1.1.2", "sysinfo", []),  # the opt-in Bluewheel key
     ("1.1.2", "core", ["high"]),  # build.py --high: the high-section device canary
+    ("2.0.5", "core", []), ("2.0.5", "bt", []), ("2.0.5", "albumyear", []),
+    ("2.0.5", "clicker", []), ("2.0.5", "resampler", []), ("2.0.5", "clock24", []),
+    ("2.0.5", "full", []), ("2.0.5", "full", ["debug"]), ("2.0.5", "flac", []),
+    ("2.0.5", "ble", []), ("2.0.5", "sysinfo", []),
 ]
 
 
 def _inputs_present():
-    for fw in ("2.0.4", "1.1.2"):
+    for fw in ("2.0.4", "2.0.5", "1.1.2"):
         pin = json.loads((ROOT / "firmware" / fw / "firmware.json").read_text())["osos"]
         found = any(p.is_file() and p.stat().st_size == pin["bytes"]
                     for d in (ROOT / "inputs").glob("*") if d.is_dir() for p in d.iterdir())

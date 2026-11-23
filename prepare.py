@@ -5,7 +5,7 @@
     python3 prepare.py --fw 2.0.4
     python3 prepare.py --fw 1.1.2 --mse path/to/Firmware-24.9.1.2
 
-1. The stock MSE: copied from --mse, or (2.0.4) downloaded from Apple's
+1. The stock MSE: copied from --mse, or (2.0.4, 2.0.5) downloaded from Apple's
    CDN natively (toolkit/osos_export.py). For 1.1.2, take
    Firmware-24.9.1.2 out of the iPod_24.1.1.2 IPSW (it is a zip).
 2. toolkit.osos_export.extract_from_mse() pulls out the OSOS component.
@@ -54,7 +54,7 @@ def require(path, pin, what):
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--fw", choices=("2.0.4", "1.1.2"), required=True)
+    parser.add_argument("--fw", choices=("2.0.4", "2.0.5", "1.1.2"), required=True)
     parser.add_argument("--mse", type=Path, help="stock MSE you already have")
     parser.add_argument("--no-sudo", action="store_true",
                         help="don't re-exec under sudo for the DFU step")

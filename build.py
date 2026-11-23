@@ -49,7 +49,7 @@ from toolkit import version as bw_version
 
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
-CLASSIC = ("2.0.4", "1.1.2")
+CLASSIC = ("2.0.4", "2.0.5", "1.1.2")
 FIRMWARES = (*CLASSIC, "1.3")
 # Bluetooth's signal meter: the CJK fonts get its glyphs where the font
 # preflight hook (OSOS_FONT_PREFLIGHT_SCREEN_NEXT_CALL) hands them our screens.
@@ -213,7 +213,8 @@ PROFILES = {
                "bt/bt_devices.c", "bt/bt_power.c", "bt/bt_debug.c",
                "bt/bt_uart.c", "core/ui.c", "core/irq.c"],
         firmware_addons={"1.1.2": ["lba48"]},
-        firmware_sources={"2.0.4": ["features/clock24.c"], "1.1.2": ["features/clock24.c"]},
+        firmware_sources={"2.0.4": ["features/clock24.c"], "2.0.5": ["features/clock24.c"],
+                          "1.1.2": ["features/clock24.c"]},
         ble=list(CLASSIC),  # the BLE companion, as in `ble`
         high=True,
     ),
