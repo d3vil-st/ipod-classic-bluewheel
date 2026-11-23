@@ -626,16 +626,25 @@ def input_sha256(path, data):
 # input once. Three cover one firmware's sets (osos, MSE, lba48's donor);
 # --list-sets lists them firmware by firmware.
 _inputs_read = {}
+_MSE_BUFFER = bytearray()
 
 
-def find_input(directories, pin, what):
+def find_input(directories, pin, what, mapped=False):
+    """The input `pin` names, from --inputs. mapped: an mmap of the file, not
+    a copy (the ~95 MB stock MSE, only ever read: every worker of a batch
+    shares the kernel's one cached copy of it, and nothing is read in)."""
     if pin["sha256"] in _inputs_read:
         _inputs_read[pin["sha256"]] = _inputs_read.pop(pin["sha256"])
         return _inputs_read[pin["sha256"]]
     for directory in directories:
         for path in sorted(Path(directory).expanduser().iterdir()):
             if path.is_file() and path.stat().st_size == pin["bytes"]:
-                data = path.read_bytes()
+                if mapped:
+                    import mmap
+                    with open(path, "rb") as f:
+                        data = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
+                else:
+                    data = path.read_bytes()
                 if input_sha256(path, data) == pin["sha256"]:
                     _inputs_read[pin["sha256"]] = data
                     while len(_inputs_read) > 3:
@@ -1087,8 +1096,15 @@ def _main(argv=None):
                              "--without-firmware) and fail unless "
                              "each output is the one firmware/goldens.json recorded, at this "
                              "version")
+    parser.add_argument("--sets", metavar="FILE",
+                        help="build the sets FILE lists, one <fw>/<name> per line as "
+                             "--list-sets prints them ('-': standard input), into --out, in "
+                             "--jobs long-lived workers: the recipes only, with the stock "
+                             "firmware (--inputs) or --without-firmware. An installer's batch: "
+                             "the toolkit, the inputs and the caches are loaded once per worker, "
+                             "not once per set")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 2,
-                        help="--record-goldens / --verify-goldens: builds at a time")
+                        help="--sets / --record-goldens / --verify-goldens: builds at a time")
     parser.add_argument("--describe-stock", dest="describe_stock", action="store_true",
                         help="write firmware/<fw>/stock.json (every Classic firmware without "
                              "--fw) from the stock firmware in --inputs, then exit")
@@ -1109,6 +1125,12 @@ def _main(argv=None):
                     print(f"{fw}/{name}+demo")
         return 0
     inputs = args.inputs or sorted(p for p in (ROOT / "inputs").glob("*") if p.is_dir())
+    if args.sets:
+        lines = (sys.stdin if args.sets == "-" else open(args.sets)).read().split()
+        targets = [line.split("/", 1) for line in lines if "/" in line]
+        mode = ["--without-firmware"] if args.without_firmware else ["--emit-recipe", "--recipe-only"]
+        build_every_set(args, args.out, mode, targets)
+        return 0
     if args.record_goldens:
         return record_goldens(args)
     if args.verify_goldens:
@@ -1170,7 +1192,8 @@ def _main(argv=None):
         bank = known.bank()
     else:
         osos = find_input(inputs, descriptor["osos"], f"plaintext {fw} osos.bin")
-        stock_mse = find_input(inputs, descriptor["mse"], f"stock MSE {descriptor['mse']['name']}")
+        stock_mse = find_input(inputs, descriptor["mse"], f"stock MSE {descriptor['mse']['name']}",
+                               mapped=True)
         bank = menus.Bank(osos, descriptor["resource_bank"]["offset"],
                           descriptor["resource_bank"]["header"])
 
@@ -1226,7 +1249,12 @@ def _main(argv=None):
                     base_description, goldens=None)
         return 0
 
-    mse = bundle.assemble(stock_mse, bytes(patched.data))
+    # Into this process's one bundle buffer (bundle.assemble): a batch worker
+    # builds set after set without faulting in a fresh ~100 MB each time.
+    try:
+        mse = bundle.assemble(stock_mse, patched.data, into=_MSE_BUFFER)
+    except BufferError:  # still viewed from an earlier set: a fresh one
+        mse = bundle.assemble(stock_mse, patched.data)
     if extra is not None:
         bundle.add_rsrc_file(mse, "CFW_EXTRA.BIN", extra)
     if "bluetooth.ui" in profile.get("ui", []) and fw in SIGNAL_METER_FIRMWARES:
@@ -1321,17 +1349,23 @@ def _build_one(argv):
     return code in (0, None), out.getvalue()
 
 
-def build_every_set(args, work, mode):
-    """Every --list-sets set into work/<fw>/<name>, `mode` the build.py flags
-    for each (--emit-recipe --recipe-only, or --without-firmware). `jobs`
-    long-lived worker processes run main() in-process, one set after
-    another: each reads the stock inputs and imports the toolkit once,
-    where a process per set did that 400 times."""
+# A set name's parts that are build.py flags (--demo, ...), not features.
+SET_FLAGS = {"demo": "--demo", "high": "--high", "debug": "--debug", "btlog": "--bt-log"}
+
+
+def build_every_set(args, work, mode, targets=None):
+    """Every --list-sets set (or `targets`, [fw, name] pairs) into
+    work/<fw>/<name>, `mode` the build.py flags for each (--emit-recipe
+    --recipe-only, or --without-firmware). `jobs` long-lived worker
+    processes run main() in-process, one set after another: each reads the
+    stock inputs and imports the toolkit once, where a process per set did
+    that 400 times, and reuses its bundle buffer (bundle.assemble)."""
     import concurrent.futures
     import multiprocessing
-    targets = [line.split("/", 1) for line in subprocess.run(
-        [sys.executable, str(ROOT / "build.py"), "--list-sets"], text=True,
-        capture_output=True, check=True).stdout.split()]
+    if targets is None:
+        targets = [line.split("/", 1) for line in subprocess.run(
+            [sys.executable, str(ROOT / "build.py"), "--list-sets"], text=True,
+            capture_output=True, check=True).stdout.split()]
     passthrough = [] if "--without-firmware" in mode else [
         a for i in args.inputs for a in ("--inputs", str(i))]
     passthrough += ["--revision", args.revision] if args.revision else []
@@ -1339,8 +1373,8 @@ def build_every_set(args, work, mode):
     def argv(target):
         fw, name = target
         parts = name.split("+")
-        flags = ["--demo"] if "demo" in parts else []
-        base = "+".join(p for p in parts if p != "demo")
+        flags = [SET_FLAGS[p] for p in parts if p in SET_FLAGS]
+        base = "+".join(p for p in parts if p not in SET_FLAGS) or "core"
         return [base, "--fw", fw, *flags, *mode, "--out", str(work), *passthrough]
 
     # fork: the workers start from this process, toolkit already imported.

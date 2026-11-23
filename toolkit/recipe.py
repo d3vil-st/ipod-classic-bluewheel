@@ -136,7 +136,10 @@ def emit(out_dir, *, fw, profile_name, descriptor, blob, hooks, extra, mse_ops, 
     if high_info is not None:
         recipe["high"] = high_info
     if lba48 is not None:
-        recipe["lba48"] = lba48
+        # Sorted keys, as firmware/<fw>/stock.json keeps it: a build without
+        # the firmware (lba48 from stock.json) writes the same bytes as one
+        # with it (lba48.describe()).
+        recipe["lba48"] = json.loads(json.dumps(lba48, sort_keys=True))
 
     recipe_path = out_dir / "recipe.json"
     recipe_path.write_text(json.dumps(recipe, indent=2) + "\n")

@@ -39,36 +39,63 @@ def _name(entry):
     return bytes(entry[4:8][::-1]).decode("ascii", "replace")
 
 
-def assemble(stock, osos):
+def assemble(stock, osos, into=None):
+    """The bundle: stock's banner and directory, its rsrc and hash, the
+    patched osos (IMG1 format 4, its size words stamped), aupd dropped.
+
+    stock and osos may be any buffer (bytes, a bytearray, an mmap of the
+    stock MSE): they are only read, through memoryviews, never copied. The
+    bundle is written into `into` when given (a bytearray, resized to fit
+    and overwritten whole, every gap zeroed: a build worker reuses one for
+    every set instead of faulting in ~100 MB of fresh pages each time) and
+    returned; else into a new bytearray."""
+    stock, osos = memoryview(stock), memoryview(osos)
     entries = _entries(stock)
     if [_name(e) for e in entries] != ["rsrc", "osos", "aupd", "hash"]:
         raise SystemExit("unexpected MSE component order")
-    if not osos.startswith(IMG1_MAGIC):
+    if bytes(osos[: len(IMG1_MAGIC)]) != IMG1_MAGIC:
         raise SystemExit("osos is not an IMG1 image")
-    osos = bytearray(osos)
-    osos[7] = FREEBOOT_FORMAT
-    # The IMG1 size fields cover header + body + the 0x1000 trailer the MSE
-    # carries; 2.0.4's ONB hashes exactly that many bytes.
-    size = len(osos) + ALIGN - 0x800
-    struct.pack_into("<III", osos, 0xC, size, size, size)
-    components = []
+    # (offset in stock or None for the new osos, length with its trailer)
+    spans = []
     for entry in entries:
         start, length = struct.unpack_from("<II", entry, 0xC)
-        components.append(stock[start : start + length + ALIGN])
-    components[1] = bytes(osos) + bytes(ALIGN)
-    del entries[2], components[2]  # aupd
+        # Its length and 0x1000 trailer, as far as the file goes.
+        spans.append((start, min(length + ALIGN, len(stock) - start)))
+    spans[1] = (None, len(osos) + ALIGN)
+    del entries[2], spans[2]  # aupd
 
-    # One allocation: each component at its aligned offset (the gaps zero).
+    # Each component at its aligned offset, the gaps zero.
     head = struct.unpack_from("<I", entries[0], 0xC)[0]
     offsets, end = [], head
-    for data in components:
+    for _, length in spans:
         offsets.append(end)
-        end += len(data) + (-(end + len(data)) % ALIGN)
-    out = bytearray(end)
+        end += length + (-(end + length) % ALIGN)
+    if into is None:
+        out = bytearray(end)
+    else:
+        out = into
+        if len(out) > end:
+            del out[end:]
+        elif len(out) < end:
+            out.extend(bytes(end - len(out)))
     out[:head] = stock[:head]
-    for entry, data, at in zip(entries, components, offsets):
-        struct.pack_into("<II", entry, 0xC, at, len(data) - ALIGN)
-        out[at : at + len(data)] = data
+    for entry, (source, length), at in zip(entries, spans, offsets):
+        struct.pack_into("<II", entry, 0xC, at, length - ALIGN)
+        if source is None:  # the osos, its trailer zero
+            out[at : at + len(osos)] = osos
+            out[at + len(osos) : at + length] = bytes(ALIGN)
+        else:
+            out[at : at + length] = stock[source : source + length]
+    for at, (_, length), following in zip(offsets, spans, offsets[1:] + [end]):
+        if at + length < following:  # alignment padding
+            out[at + length : following] = bytes(following - at - length)
+    # The osos as freeboot's ONB takes it: IMG1 format 4, and the three size
+    # words covering header + body + the 0x1000 trailer the MSE carries
+    # (2.0.4's ONB hashes exactly that many bytes).
+    at = offsets[1]
+    out[at + 7] = FREEBOOT_FORMAT
+    size = len(osos) + ALIGN - 0x800
+    struct.pack_into("<III", out, at + 0xC, size, size, size)
     for i in range(SLOTS):
         slot = DIRECTORY + i * ENTRY
         if i < len(entries):

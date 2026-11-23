@@ -114,6 +114,11 @@ goldens for the osos and rsrc images.
   build `firmware/goldens.json` recorded, at this version: with the stock
   firmware, the goldens too; with `--without-firmware`, the recipes and the
   goldens they take from the file.
+- `--sets FILE` builds many sets at once (one `<fw>/<name>` per line, as
+  `--list-sets` prints them; `-` for standard input) into `--out`, in
+  `--jobs` long-lived workers that load the toolkit, the inputs and the
+  caches once: recipes only, with the firmware or `--without-firmware`.
+  Installers build their recipes this way.
 - `--without-firmware` builds the recipe (implying both flags above) with no
   Apple input at all. What the build needs to know about the stock
   firmware is committed as `firmware/<fw>/stock.json`: where the stock
