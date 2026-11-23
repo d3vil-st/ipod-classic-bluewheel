@@ -112,10 +112,10 @@ goldens for the osos and rsrc images.
   change since, leaves them empty, and installers refuse the recipe.
 - `--verify-goldens` rebuilds every set and fails unless each one is the
   build `firmware/goldens.json` recorded, at this version: with the stock
-  firmware, the goldens too; with `--without-firmware`, as CI does on a
-  release tag, the recipes and the goldens they take from the file.
+  firmware, the goldens too; with `--without-firmware`, the recipes and the
+  goldens they take from the file.
 - `--without-firmware` builds the recipe (implying both flags above) with no
-  Apple input at all, for CI. What the build needs to know about the stock
+  Apple input at all. What the build needs to know about the stock
   firmware is committed as `firmware/<fw>/stock.json`: where the stock
   resources the menus clone sit and the few words of each the generator
   reads (counts, sizes, kinds, IDs), a hash of each stock string with its
@@ -362,7 +362,7 @@ python3 release.py v0.2.0     # about 20 min on 8 cores
 
 It records every set's goldens with the firmware at `v0.2.0`, re-records
 `tests/golden.json`, rebuilds every set without the firmware to check they
-take their goldens (what CI does on the tag), runs the test suite (all but
+take their goldens, runs the test suite (all but
 `tests/test_images.py`, which the second step ran), and makes one commit,
 `release v0.2.0`. Objects come from the object cache (`toolkit/compile.py`),
 which a git worktree shares with its main checkout. It tags and pushes nothing; it prints the
@@ -372,10 +372,9 @@ command that does, e.g.:
 git tag -a v0.2.0 -m "bluewheel v0.2.0" 1a2b3c4 && git push --atomic origin main v0.2.0
 ```
 
-On the tag, `.github/workflows/release.yml` rebuilds every set without the
-firmware (`build.py --verify-goldens --without-firmware`) and fails if any
-differs from the committed goldens. Installers then move their bluewheel
-submodule to the tag.
+Anyone can rebuild every set without the firmware
+(`build.py --verify-goldens --without-firmware`) and check that none differs
+from the committed goldens. Installers move their bluewheel submodule to the tag.
 
 ## Project scope
 

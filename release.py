@@ -13,9 +13,8 @@ clean checkout, with the ARM toolchain and the Apple inputs under inputs/
    the goldens installers pin, version included;
 2. re-records tests/golden.json, the images tests/test_images.py pins
    (UPDATE_GOLDEN=1);
-3. rebuilds every set without the firmware, as CI does on the release tag,
-   and checks each takes its goldens (build.py --verify-goldens
-   --without-firmware);
+3. rebuilds every set without the firmware and checks each takes its goldens
+   (build.py --verify-goldens --without-firmware);
 4. runs the whole test suite;
 5. commits the two files as ONE commit, "release <version>".
 
@@ -117,7 +116,7 @@ def main():
     if "wrote tests/golden.json" not in out:
         raise SystemExit("release: tests/test_images.py did not write tests/golden.json "
                          "(skipped? it needs inputs/ and the toolchain); nothing committed")
-    step("every set without the firmware, as CI on the tag",
+    step("every set without the firmware (the goldens check)",
          [python, "build.py", "--verify-goldens", "--without-firmware", "--revision", version,
           *jobs])
     if args.skip_tests:
@@ -140,9 +139,9 @@ Nothing is tagged or pushed. To publish {version}, run:
 
     git tag -a {version} -m "bluewheel {version}" {commit[:7]} && git push --atomic origin {branch} {version}
 
-CI on the tag rebuilds every set without the firmware and fails if any
-differs from the goldens just committed (.github/workflows/release.yml).
-To drop the release instead: git reset --hard HEAD~1""")
+Anyone can rebuild every set without the firmware
+(build.py --verify-goldens --without-firmware) and check it against the
+goldens just committed. To drop the release instead: git reset --hard HEAD~1""")
     if branch != "main":
         print(f"note: {branch} is not main; push the branch your installers pin from")
     return 0

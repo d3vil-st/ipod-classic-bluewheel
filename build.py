@@ -1060,11 +1060,11 @@ def main(argv=None):
     parser.add_argument("--record-goldens", dest="record_goldens", action="store_true",
                         help="build every --list-sets set with the stock firmware and record "
                              "their goldens in firmware/goldens.json, so builds without the "
-                             "firmware (CI) can pin their recipes; release builds only "
+                             "firmware can pin their recipes; release builds only "
                              "(release.py runs it)")
     parser.add_argument("--verify-goldens", dest="verify_goldens", action="store_true",
                         help="build every --list-sets set (with the stock firmware, or "
-                             "--without-firmware as CI does on a release tag) and fail unless "
+                             "--without-firmware) and fail unless "
                              "each output is the one firmware/goldens.json recorded, at this "
                              "version")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 2,
@@ -1355,7 +1355,7 @@ def record_goldens(args):
 def verify_goldens(args):
     """--verify-goldens: every set rebuilt into a scratch tree, each checked
     against firmware/goldens.json (toolkit/goldens.py verify). With
-    --without-firmware (CI on a release tag), the recipes' fingerprints and
+    --without-firmware, the recipes' fingerprints and
     the goldens they took; with the firmware, the goldens too."""
     import shutil
     import tempfile
