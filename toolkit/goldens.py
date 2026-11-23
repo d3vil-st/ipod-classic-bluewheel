@@ -28,10 +28,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PATH = ROOT / "firmware" / "goldens.json"
-SCHEMA = "bluewheel-goldens-v1"
+SCHEMA = "bluewheel-goldens-v2"  # v2: the Classic's bundle_sha512_256 (recipe schema v2)
 # Besides the patched osos: the Classic's bundle (firmware-*.mse), or the
 # iPod Video's rsrc image.
-SECOND_GOLDENS = ("firmware_mse_sha256", "patched_rsrc_sha256")
+SECOND_GOLDENS = ("bundle_sha512_256", "patched_rsrc_sha256")
 
 
 def fingerprint(recipe_dir):

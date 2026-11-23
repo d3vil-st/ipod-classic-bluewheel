@@ -24,6 +24,11 @@ from pathlib import Path
 from . import compile
 
 SCHEMA_V1 = "freewheel-osos-recipe-v1"  # historical name (wheelhouse was called freewheel); data in every recipe.json
+# v2 (bluewheel v0.7.2): the bundle's golden is bundle_sha512_256, the bundle's
+# SHA-512/256 before its stamp, which is that hash's first 16 hex digits
+# (toolkit/bundle.py stamp_bundle); v1's firmware_mse_sha256 was the stamped
+# bundle's SHA-256, its stamp a second SHA-256.
+SCHEMA_V2 = "freewheel-osos-recipe-v2"
 
 _KIND_NAMES = {
     compile.WORD: "word",
@@ -98,7 +103,7 @@ def emit(out_dir, *, fw, profile_name, descriptor, blob, hooks, extra, mse_ops, 
     hook_records = _hook_records(hooks, syms)
 
     recipe = {
-        "schema": SCHEMA_V1,
+        "schema": SCHEMA_V2,
         "firmware": fw,
         "profile": profile_name,
         "description": description,
@@ -130,7 +135,7 @@ def emit(out_dir, *, fw, profile_name, descriptor, blob, hooks, extra, mse_ops, 
             # Filled by build.py once the osos/MSE are assembled; placeholders
             # here keep the field order stable.
             "patched_osos_sha256": "",
-            "firmware_mse_sha256": "",
+            "bundle_sha512_256": "",
         },
     }
     if high_info is not None:
@@ -277,12 +282,12 @@ def emit_pp(out_dir, *, fw, profile_name, descriptor, blob, hooks, items, upto, 
     return recipe_path, recipe
 
 
-def fill_goldens(recipe_path, *, patched_osos_sha256, firmware_mse_sha256=None,
+def fill_goldens(recipe_path, *, patched_osos_sha256, bundle_sha512_256=None,
                  patched_rsrc_sha256=None, bundle_stamp=""):
     """Re-read recipe.json, fill in the post-build goldens, write back.
     `bundle_stamp` is the hash stamp_hash wrote into the bundle (CFW Info's
     Hash line), "" when the build has none.
-    The Classic's goldens name the bundle (firmware_mse_sha256), the iPod
+    The Classic's goldens name the bundle before its stamp (bundle_sha512_256), the iPod
     Video's its rsrc image (patched_rsrc_sha256).
 
     build.py calls this after it has produced osos.bin / firmware-*.mse so
@@ -290,8 +295,8 @@ def fill_goldens(recipe_path, *, patched_osos_sha256, firmware_mse_sha256=None,
     expected to reproduce."""
     data = json.loads(Path(recipe_path).read_text())
     data["goldens"]["patched_osos_sha256"] = patched_osos_sha256
-    if firmware_mse_sha256 is not None:
-        data["goldens"]["firmware_mse_sha256"] = firmware_mse_sha256
+    if bundle_sha512_256 is not None:
+        data["goldens"]["bundle_sha512_256"] = bundle_sha512_256
     if patched_rsrc_sha256 is not None:
         data["goldens"]["patched_rsrc_sha256"] = patched_rsrc_sha256
     if bundle_stamp:

@@ -32,6 +32,7 @@ both; toolkit/recipe.py emit_pp), for the 1.3 feature sets (PP_FEATURES).
 """
 
 import argparse
+import functools
 import hashlib
 import os
 import json
@@ -654,6 +655,7 @@ def find_input(directories, pin, what, mapped=False):
                      f"in --inputs; see prepare.py")
 
 
+@functools.lru_cache(maxsize=None)  # once per process: every set of a batch asks
 def git_revision():
     def git(*args):
         return subprocess.run(["git", "-C", str(ROOT), *args], text=True,
@@ -662,6 +664,7 @@ def git_revision():
     return revision + ("-dirty" if git("status", "--porcelain") else "")
 
 
+@functools.lru_cache(maxsize=None)
 def git_version():
     """recipe.json's bluewheel_version, in sysinfo's Bluewheel key
     (toolkit/version.py): the release tag at a release commit, "v0.2.0";
@@ -1263,7 +1266,7 @@ def _main(argv=None):
         for ppem in (16, 11):
             bundle.patch_rsrc_file(mse, f"Resources/Fonts/CJK{ppem}.ttf",
                                    lambda font, ppem=ppem: glyphs.patch_cjk(font, ppem))
-    digest, stamped, mse_sha256 = bundle.stamp(mse)
+    digest, stamped, bundle_hash = bundle.stamp_bundle(mse)
     target = out / f"firmware-{name}.mse"
     if not args.recipe_only:
         target.write_bytes(mse)
@@ -1287,7 +1290,7 @@ def _main(argv=None):
             emit_recipe(args, fw, name, out, descriptor, profile, blob, hooks, extra, lba48_op,
                         base_description,
                         goldens=dict(patched_osos_sha256=hashlib.sha256(patched.data).hexdigest(),
-                                     firmware_mse_sha256=mse_sha256,
+                                     bundle_sha512_256=bundle_hash,
                                      bundle_stamp=digest if stamped else ""))
 
 

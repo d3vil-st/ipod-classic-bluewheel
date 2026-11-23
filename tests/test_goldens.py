@@ -12,14 +12,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from toolkit import goldens  # noqa: E402
 
-GOLDENS = {"patched_osos_sha256": "a" * 64, "firmware_mse_sha256": "b" * 64,
+GOLDENS = {"patched_osos_sha256": "a" * 64, "bundle_sha512_256": "b" * 64,
            "bundle_stamp": "c" * 16}
 
 
 def make(root, fw, name, version, goldens_filled, blob=b"payload", generator="bluewheel 1234"):
     d = Path(root) / fw / name
     d.mkdir(parents=True)
-    g = dict(GOLDENS) if goldens_filled else {"patched_osos_sha256": "", "firmware_mse_sha256": ""}
+    g = dict(GOLDENS) if goldens_filled else {"patched_osos_sha256": "", "bundle_sha512_256": ""}
     (d / "recipe.json").write_text(json.dumps({
         "firmware": fw, "profile": name, "bluewheel_version": version,
         "generator": generator, "goldens": g, "hooks": [1, 2]}))
@@ -49,7 +49,7 @@ class Goldens(unittest.TestCase):
         r = make(Path(self.tmp.name) / "ci", "2.0.4", "bt+sysinfo", "v1-2-gabc", False,
                  blob=b"another compiler")
         self.assertIn("payload.bin", goldens.fill(r, "v1-2-gabc"))
-        self.assertEqual(json.loads(r.read_text())["goldens"]["firmware_mse_sha256"], "")
+        self.assertEqual(json.loads(r.read_text())["goldens"]["bundle_sha512_256"], "")
 
     def test_other_version_gets_none(self):
         r = make(Path(self.tmp.name) / "ci", "2.0.4", "bt+sysinfo", "v1-3-gdef", False)
@@ -79,7 +79,7 @@ class Goldens(unittest.TestCase):
         make_pp(both, True)
         self.assertEqual(goldens.collect(both, "v1-2-gabc"), 2)
         recorded = json.loads(goldens.PATH.read_text())["recipes"]
-        self.assertNotIn("firmware_mse_sha256", recorded["1.3/clicker"])
+        self.assertNotIn("bundle_sha512_256", recorded["1.3/clicker"])
         self.assertNotIn("patched_rsrc_sha256", recorded["2.0.4/bt+sysinfo"])
         r = make_pp(Path(self.tmp.name) / "ci", False)
         self.assertIsNone(goldens.fill(r, "v1-2-gabc"))
@@ -121,10 +121,10 @@ class Goldens(unittest.TestCase):
         changed = Path(self.tmp.name) / "changed"
         r = make(changed, "2.0.4", "bt+sysinfo", "v1-2-gabc", True)
         data = json.loads(r.read_text())
-        data["goldens"]["firmware_mse_sha256"] = "f" * 64
+        data["goldens"]["bundle_sha512_256"] = "f" * 64
         r.write_text(json.dumps(data))
         problems, _ = goldens.verify(changed, "v1-2-gabc", True)
-        self.assertEqual(problems, ["2.0.4/bt+sysinfo: firmware_mse_sha256 ffffffffffffffff, "
+        self.assertEqual(problems, ["2.0.4/bt+sysinfo: bundle_sha512_256 ffffffffffffffff, "
                                     "recorded bbbbbbbbbbbbbbbb"])
 
 

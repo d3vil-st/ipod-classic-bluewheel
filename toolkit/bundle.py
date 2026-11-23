@@ -324,37 +324,45 @@ def _remove(mse, root, count_total, short, fat, end):
         return
 
 
-def stamp_hash(mse):
-    """Write the bundle's own sha256 prefix over the CFW Info placeholder.
-    The value is the hash before stamping, so it names this build."""
-    digest, count, _ = stamp(mse)
+def stamp_hash(image):
+    """Write the image's own sha256 prefix over the CFW Info placeholder (the
+    iPod Video's osos; the Classic's bundle: stamp_bundle). The value is the
+    hash before stamping, so it names this build."""
+    marker = BUILD_HASH.encode()
+    digest = hashlib.sha256(memoryview(image)).hexdigest()[:16]
+    if len(digest) != len(marker):
+        raise SystemExit("the CFW Info placeholder must be as long as the stamp")
+    count, at = 0, image.find(marker)
+    while at >= 0:
+        image[at : at + len(marker)] = digest.encode()
+        count += 1
+        at = image.find(marker, at + len(marker))
     return digest, count
 
 
-def stamp(mse):
-    """stamp_hash, and the sha256 of the stamped bundle: (digest, count,
-    sha256 hex). The hash state up to the first placeholder serves both
-    hashes, so only the bytes from there on are hashed twice."""
+# The Classic bundle's hash (recipe schema v2): one pass names the build (its
+# first 16 hex digits, stamped into CFW Info) and is its golden. SHA-512/256:
+# the strength of SHA-256 at SHA-512's speed on 64-bit CPUs without SHA
+# instructions (about 1.5x SHA-256's).
+BUNDLE_HASH = "sha512_256"
+
+
+def stamp_bundle(mse):
+    """Stamp the Classic bundle in place: its BUNDLE_HASH, before stamping,
+    over every CFW Info placeholder (its first 16 hex digits). Returns
+    (digest, count, full hex): the full hash is the bundle's golden, as the
+    stamped bundle follows from it. One pass over the ~95 MB."""
     marker = BUILD_HASH.encode()
-    first = mse.find(marker)
     view = memoryview(mse)
-    head = hashlib.sha256(view[: max(first, 0)] if first >= 0 else b"")
-    before = head.copy()
-    before.update(view[max(first, 0):] if first >= 0 else view)
-    full = before.hexdigest()
-    digest = full[:16]
+    full = hashlib.new(BUNDLE_HASH, view).hexdigest()
     view.release()
+    digest = full[:16]
     stamp_bytes = digest.encode()
     if len(stamp_bytes) != len(marker):
         raise SystemExit("the CFW Info placeholder must be as long as the stamp")
-    count, at = 0, first
+    count, at = 0, mse.find(marker)
     while at >= 0:  # in place: no 90 MB copy
         mse[at : at + len(marker)] = stamp_bytes
         count += 1
         at = mse.find(marker, at + len(marker))
-    if not count:
-        return digest, 0, full
-    view = memoryview(mse)
-    head.update(view[first:])
-    view.release()
-    return digest, count, head.hexdigest()
+    return digest, count, full
