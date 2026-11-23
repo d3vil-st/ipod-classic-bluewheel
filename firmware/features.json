@@ -224,21 +224,18 @@
       "2.0.4": [
         "bt",
         "clicker",
-        "clock24",
-        "simpleiap"
+        "clock24"
       ],
       "2.0.5": [
         "bt",
         "clicker",
-        "clock24",
-        "simpleiap"
+        "clock24"
       ],
       "1.1.2": [
         "bt",
         "clicker",
         "clock24",
-        "lba48",
-        "simpleiap"
+        "lba48"
       ]
     }
   }

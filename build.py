@@ -262,8 +262,8 @@ DESCRIPTIONS = {
             "Year, Clicker, FLAC, the rating on Now Playing, a simpler Now Playing and the "
             "build name for the computer.",
     "default": "A lean build for the Classic: Bluetooth (no BLE companion), Clicker, the "
-               "24-hour idle clock, Simple iAP and, on 1.1.2, disks above 128 GiB -- `full` "
-               "without the BLE companion, Album Year, the USB DAC or FLAC.",
+               "24-hour idle clock and, on 1.1.2, disks above 128 GiB -- `full` without the "
+               "BLE companion, Album Year, the USB DAC, FLAC or Simple iAP.",
     "lba": "Stock firmware plus support for disks above 128 GiB (1.1.2).",
     "usbdac": "Settings > USB DAC: the iPod is a USB sound card for a computer, which plays "
               "through its headphone output, with the volume shared both ways, mute, and "
@@ -506,10 +506,10 @@ def full_preset(fw):
 
 
 # The `default` preset (the Classic firmwares): `full` with plain Bluetooth
-# instead of the BLE companion, and without Album Year, the USB DAC or FLAC --
-# a lean build, wired iAP and Bluetooth, for the iPod the project is usually run
-# on. It stays a valid feature set (bt in, so the resampler lock stays out).
-DEFAULT_DROP = ("ble", "albumyear", "usbdac", "flac")
+# instead of the BLE companion, and without Album Year, the USB DAC, FLAC or
+# Simple iAP (only in full) -- a lean Bluetooth build. It stays a valid feature
+# set (bt in, so the resampler lock stays out).
+DEFAULT_DROP = ("ble", "albumyear", "usbdac", "flac", "simpleiap")
 
 
 def default_preset(fw):
