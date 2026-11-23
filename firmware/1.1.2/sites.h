@@ -184,3 +184,19 @@
 #define OSOS_POWER_EVENT_USER_ACTIVITY            0x17u
 /* --debug probe: the stock DWC handler's iso globals (g_DwcIsoState). */
 #define OSOS_USBDAC_DWC_ISO_STATE                 0x0896600cu
+
+/* Simple iAP (src/features/simple_iap.c): IapExtInterface_HandleCommand
+ * 0x0817c2fc NAKs every Extended Interface (0x04) command through three
+ * conditional branches to Iap_SendAck(err=4) 0x0817c5e0 before its command
+ * jump table; NOP each so the command runs.
+ *   BR1 0x0817c334 bne  session-state helper rc != 0
+ *   BR2 0x0817c340 beq  session-state byte == 0
+ *   BR3 0x0817c350 bne  packet transport != EI-session transport
+ * r0 is reloaded after each site, so mov r0,r0 is harmless. */
+#define OSOS_SIMPLEIAP_EI_BR1        0x0817c334u
+#define OSOS_SIMPLEIAP_EI_BR1_BEFORE 0x1a0000a9u
+#define OSOS_SIMPLEIAP_EI_BR2        0x0817c340u
+#define OSOS_SIMPLEIAP_EI_BR2_BEFORE 0x0a0000a6u
+#define OSOS_SIMPLEIAP_EI_BR3        0x0817c350u
+#define OSOS_SIMPLEIAP_EI_BR3_BEFORE 0x1a0000a2u
+#define OSOS_SIMPLEIAP_NOP           0xe1a00000u

@@ -143,6 +143,11 @@ PROFILES = {
                    high=True,
                    defines=["CFW_HEAP_PUSH_ONLY", "CFW_FEATURE_USBDAC"],
                    firmwares=list(CLASSIC)),
+    # Simple iAP: NOPs three branches at the head of the Extended Interface
+    # (0x04) command dispatcher so the iPod runs library browse / Now Playing
+    # for any host or accessory. No payload code, no menu.
+    "simpleiap": dict(sources=FRAMEWORK + ["features/simple_iap.c"],
+                      defines=["CFW_FEATURE_SIMPLEIAP"], firmwares=list(CLASSIC)),
     # Stock 1.1.2 plus the LBA48 disk patch, no payload.
     "lba": dict(sources=None, firmwares=["1.1.2"], addons=["lba48"]),
     # FLAC playback (Rockbox's libffmpegFLAC, src/flac/): ".flac" tracks get
@@ -262,6 +267,10 @@ DESCRIPTIONS = {
     "sysinfo": "The iPod tells a connected computer which build it runs: its device-info "
                "plist (SysInfoExtended) gets a Bluewheel key with the build's version and "
                "features, so an installer can tell whether an update is available.",
+    "simpleiap": "The iPod answers iAP Extended Interface commands (library browse and Now "
+                 "Playing) for any host or accessory, not only ones that complete the iAP "
+                 "identification handshake. Over USB the host must select the accessory "
+                 "configuration.",
 }
 # What --debug / --bt-log / --demo add to a profile's description.
 VARIANT_NOTES = {
@@ -293,7 +302,7 @@ if missing:
 # A set is named by its features in alphabetical order joined by "+"
 # ("albumyear+bt+clicker"); the empty set is core.
 FEATURES = ("bt", "ble", "flac", "albumyear", "clicker", "clock24", "resampler", "lba48",
-            "sysinfo", "rating", "nowplaying", "usbdac")
+            "sysinfo", "rating", "nowplaying", "usbdac", "simpleiap")
 FEATURE_TITLES = {
     "bt": "Bluetooth audio",
     "ble": "Bluetooth audio + phone companion",
@@ -307,6 +316,7 @@ FEATURE_TITLES = {
     "rating": "Rating on Now Playing",
     "nowplaying": "Simpler Now Playing",
     "usbdac": "USB DAC",
+    "simpleiap": "Simple iAP",
 }
 FEATURE_DESCRIPTIONS = dict(
     {f: DESCRIPTIONS[f] for f in FEATURES if f in DESCRIPTIONS},
@@ -319,7 +329,7 @@ FEATURE_GROUPS = {"bluetooth": ("bt", "ble")}
 # lock itself, gated on an active link.
 FEATURE_EXCLUDES = {"resampler": ("bt", "ble")}
 # Opt-in: never part of full (the presets), only chosen on their own.
-FEATURE_OPT_IN = ("sysinfo", "rating")
+FEATURE_OPT_IN = ("sysinfo", "rating", "simpleiap")
 # ...except where full is everything the firmware offers: on 1.3 (the iPod
 # Video port), full is every feature of PP_FEATURES.
 FULL_OPT_IN = {"1.3": ("sysinfo", "rating")}
@@ -340,7 +350,7 @@ PROFILE_BITS = {
     "bt": 0, "ble": 1, "flac": 2, "albumyear": 3, "clicker": 4, "clock24": 5,
     "resampler": 6, "lba48": 7, "sysinfo": 8,
     "high": 9, "debug": 10, "btlog": 11, "demo": 12, "rating": 13,
-    "nowplaying": 14, "usbdac": 15,
+    "nowplaying": 14, "usbdac": 15, "simpleiap": 16,
 }
 # Bits 0..30, so the mask stays a positive 32-bit int.
 missing = sorted({*FEATURES, *FEATURE_VARIANTS, *NAME_FLAGS} - set(PROFILE_BITS))

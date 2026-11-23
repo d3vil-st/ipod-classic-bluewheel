@@ -236,3 +236,19 @@
 #define OSOS_USBDAC_HID_OUT_BUFFER              0x081d7924u
 #define OSOS_USBDAC_HID_OUT_REQUEST_SLOT        0x08996b4cu
 #define OSOS_USBDAC_HID_OUT_REQUEST             0x081d7944u
+
+/* Simple iAP (src/features/simple_iap.c): IapExtInterface_HandleCommand
+ * 0x0819ea00 NAKs every Extended Interface (0x04) command through three
+ * conditional branches to Iap_SendAck(err=4) 0x0819ece4 before its command
+ * jump table; NOP each so the command runs.
+ *   BR1 0x0819ea38 bne  session-state helper rc != 0
+ *   BR2 0x0819ea44 beq  session-state byte == 0
+ *   BR3 0x0819ea54 bne  packet transport != EI-session transport
+ * r0 is reloaded after each site, so mov r0,r0 is harmless. */
+#define OSOS_SIMPLEIAP_EI_BR1        0x0819ea38u
+#define OSOS_SIMPLEIAP_EI_BR1_BEFORE 0x1a0000a9u
+#define OSOS_SIMPLEIAP_EI_BR2        0x0819ea44u
+#define OSOS_SIMPLEIAP_EI_BR2_BEFORE 0x0a0000a6u
+#define OSOS_SIMPLEIAP_EI_BR3        0x0819ea54u
+#define OSOS_SIMPLEIAP_EI_BR3_BEFORE 0x1a0000a2u
+#define OSOS_SIMPLEIAP_NOP           0xe1a00000u

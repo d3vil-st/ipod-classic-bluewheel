@@ -131,6 +131,17 @@
         "1.1.2"
       ],
       "bit": 15
+    },
+    {
+      "name": "simpleiap",
+      "title": "Simple iAP",
+      "description": "The iPod answers iAP Extended Interface commands (library browse and Now Playing) for any host or accessory, not only ones that complete the iAP identification handshake. Over USB the host must select the accessory configuration.",
+      "firmwares": [
+        "2.0.4",
+        "2.0.5",
+        "1.1.2"
+      ],
+      "bit": 16
     }
   ],
   "groups": {
