@@ -14,7 +14,7 @@ prepare.py. The result is build/<fw>/<profile>/firmware-<profile>.mse, which
 storage. --debug adds the developer pages (Settings > CFW Info, Bluetooth >
 Debug) and writes <profile>+debug instead.
 
-    python3 build.py bt+flac --fw 2.0.4 --without-firmware
+    python3 build.py bt+formats --fw 2.0.4 --without-firmware
     python3 build.py --describe-stock
 
 --without-firmware writes only the recipe installers apply (--emit-recipe
@@ -66,6 +66,10 @@ PP_FRAMEWORK = ["pp/lookup.S", "pp/lookup.c", "pp/settings.c"]
 # CFW_EXTRA on 1.3 when a build has pages (pp_ui, or --debug's CFW Info):
 # the page engine, which publishes itself to the payload's hooks.
 PP_EXTRA = ["pp/extra_entry.S", "pp/extra.c", "pp/screens.c"]
+
+# The additional formats on the Classic: the DSP driver's hooks, the audio sources, the Vorbis setup reader.
+FORMATS_SOURCES = ["formats/formats.c", "formats/source_flac.c", "formats/source_ogg.c", "formats/vorbis_setup.c"]
+FORMATS_PROGRAMS = ["flac", "opus", "vorbis"]        # the DSP programs (toolkit/sm1/programs)
 
 # One profile per build. Sources link in basename order; hook files carry
 # only build-time records. high_sources (high=True only) link whole into the
@@ -152,18 +156,18 @@ PROFILES = {
                       defines=["CFW_FEATURE_SIMPLEIAP"], firmwares=list(CLASSIC)),
     # Stock 1.1.2 plus the LBA48 disk patch, no payload.
     "lba": dict(sources=None, firmwares=["1.1.2"], addons=["lba48"]),
-    # FLAC playback (Rockbox's libffmpegFLAC, src/flac/): ".flac" tracks get
-    # their own audio source on the Classic. On 1.3
-    # they are WAV tracks whose file
-    # reads decode: the decoder in CFW_EXTRA, the payload's hooks on the type,
-    # the info filler and FSbuf's open.
-    "flac": dict(
+    # Additional formats. On the Classic (src/formats/): FLAC, Ogg Opus and Ogg Vorbis tracks get audio sources of
+    # their own and are decoded by programs of ours on the audio DSP - the sources, the Vorbis setup reader, the
+    # DSP programs (made by their generators in toolkit/sm1 and built in). On 1.3: FLAC
+    # (Rockbox's libffmpegFLAC, src/flac/) - ".flac" tracks are WAV tracks whose file reads decode: the decoder in
+    # CFW_EXTRA, the payload's hooks on the type, the info filler and FSbuf's open.
+    "formats": dict(
         sources=FRAMEWORK + ["core/ui.c"],
-        high_sources=["flac/flac.c", "flac/flac_decoder.c", "flac/flac_arm.S",
-                      "flac/flac_source.c"],
-        hooks=["flac/flac_hooks.c"],
+        high_sources=FORMATS_SOURCES,
+        dsp_programs=FORMATS_PROGRAMS,
+        hooks=["formats/formats_hooks.c"],
         high=True,
-        defines=["CFW_HEAP_PUSH_ONLY"],
+        defines=["CFW_HEAP_PUSH_ONLY", "CFW_FEATURE_FORMATS"],
         firmwares=FIRMWARES,
         pp_sources=PP_FRAMEWORK + ["pp/flac_hooks.c"],
         pp_defines=["CFW_FEATURE_FLAC"],
@@ -185,10 +189,10 @@ PROFILES = {
                        pp_sources=PP_FRAMEWORK + ["pp/now_playing.c"]),
     # Everything the firmware supports in one bundle: core framework, Bluetooth
     # (CFW_EXTRA) with its status-bar icon and the BLE companion, the resampler
-    # lock (BT-gated), Album Year, Clicker, FLAC playback, the 24-hour idle
+    # lock (BT-gated), Album Year, Clicker, the additional formats, the 24-hour idle
     # clock, the USB DAC, Simple iAP and on 1.1.2 the LBA48 patch. Needs the high section for its
-    # menu resources and the FLAC player. On 1.3: everything its port offers,
-    # the opt-ins included (compose(["albumyear", "bt", "clicker", "flac",
+    # menu resources and the formats' decoders. On 1.3: everything its port offers,
+    # the opt-ins included (compose(["albumyear", "bt", "clicker", "formats",
     # "nowplaying", "rating", "sysinfo"], "1.3"); FULL_OPT_IN).
     "full": dict(
         firmwares=FIRMWARES,
@@ -208,15 +212,15 @@ PROFILES = {
                              "features/album_year.c", "features/clicker.c",
                              "features/now_playing_year.c", "features/resampler_lock.c",
                              "features/simple_iap.c"],
-        high_sources=["flac/flac.c", "flac/flac_decoder.c", "flac/flac_arm.S",
-                      "flac/flac_source.c", "features/usb_dac.c"],
+        high_sources=[*FORMATS_SOURCES, "features/usb_dac.c"],
+        dsp_programs=FORMATS_PROGRAMS,
         ui=["bluetooth.ui", "usb_dac.ui", "usb_dac_screen.ui"],
-        hooks=["bt/bt_hooks.c", "features/album_year_hooks.c", "flac/flac_hooks.c",
+        hooks=["bt/bt_hooks.c", "features/album_year_hooks.c", "formats/formats_hooks.c",
                "features/usb_dac_hooks.c"],
         defines=["CFW_HEAP_PUSH_ONLY", "CFW_LOAD_EXTRA", "CFW_FEATURE_RESAMPLER_LOCK",
                  "CFW_FEATURE_RESAMPLER_LOCK_BT_GATED", "CFW_FEATURE_CLICKER",
                  "CFW_FEATURE_BT_STATUSBAR", "CFW_FEATURE_BT_DEEP_SLEEP",
-                 "CFW_FEATURE_USBDAC", "CFW_FEATURE_SIMPLEIAP"],
+                 "CFW_FEATURE_USBDAC", "CFW_FEATURE_SIMPLEIAP", "CFW_FEATURE_FORMATS"],
         extra=["bt/extra_entry.S", "bt/extra_main.c", "bt/bt.c", "bt/bt_menu.c",
                "bt/bt_devices.c", "bt/bt_power.c", "bt/bt_debug.c",
                "bt/bt_uart.c", "core/ui.c", "core/irq.c"],
@@ -253,19 +257,18 @@ DESCRIPTIONS = {
                "both, or off.",
     "resampler": "Every track plays out at 44.1 kHz through the iPod's own resampler.",
     "clock24": "The Now Playing idle clock follows Settings > Date & Time > 24 Hour Clock.",
-    "flac": "FLAC playback: .flac tracks play like the formats the iPod already knows.",
     "rating": "Now Playing shows the track's rating under the album, as on the iPod Classic "
               "(iPod Video).",
     "nowplaying": "Select on Now Playing cycles the scrubber, seeking and the rating, without "
                   "the album art page and the lyrics (iPod Video).",
     "full": "Everything for this firmware: Bluetooth with the BLE companion, Album "
-            "Year, Clicker, the resampler lock, FLAC, the 24-hour idle clock, the USB DAC, "
+            "Year, Clicker, the resampler lock, the additional formats (FLAC, Opus, Vorbis), the 24-hour idle clock, the USB DAC, "
             "Simple iAP and disks above 128 GiB (1.1.2); on the iPod Video (1.3): Bluetooth with the resampler lock, Album "
             "Year, Clicker, FLAC, the rating on Now Playing, a simpler Now Playing and the "
             "build name for the computer.",
     "default": "A lean build for the Classic: Bluetooth (no BLE companion), Clicker, the "
                "24-hour idle clock and, on 1.1.2, disks above 128 GiB -- `full` without the "
-               "BLE companion, Album Year, the USB DAC, FLAC or Simple iAP.",
+               "BLE companion, Album Year, the USB DAC, the additional formats or Simple iAP.",
     "lba": "Stock firmware plus support for disks above 128 GiB (1.1.2).",
     "usbdac": "Settings > USB DAC: the iPod is a USB sound card for a computer, which plays "
               "through its headphone output, with the volume shared both ways, mute, and "
@@ -273,6 +276,8 @@ DESCRIPTIONS = {
     "sysinfo": "The iPod tells a connected computer which build it runs: its device-info "
                "plist (SysInfoExtended) gets a Bluewheel key with the build's version and "
                "features, so an installer can tell whether an update is available.",
+    "formats": "Additional formats: FLAC, Ogg Opus and Ogg Vorbis tracks play like the formats the iPod "
+               "already knows, decoded on its audio DSP. On the iPod Video: FLAC.",
     "simpleiap": "The iPod answers iAP Extended Interface commands (library browse and Now "
                  "Playing) for any host or accessory, not only ones that complete the iAP "
                  "identification handshake. Over USB the host must select the accessory "
@@ -307,12 +312,12 @@ if missing:
 # hooks and defines. `full` is the union of them all, so every set fits.
 # A set is named by its features in alphabetical order joined by "+"
 # ("albumyear+bt+clicker"); the empty set is core.
-FEATURES = ("bt", "ble", "flac", "albumyear", "clicker", "clock24", "resampler", "lba48",
+FEATURES = ("bt", "ble", "formats", "albumyear", "clicker", "clock24", "resampler", "lba48",
             "sysinfo", "rating", "nowplaying", "usbdac", "simpleiap")
 FEATURE_TITLES = {
     "bt": "Bluetooth audio",
     "ble": "Bluetooth audio + phone companion",
-    "flac": "FLAC playback",
+    "formats": "Additional formats",
     "albumyear": "Album Year",
     "clicker": "Clicker",
     "clock24": "24-hour idle clock",
@@ -353,7 +358,7 @@ NAME_FLAGS = ("high", "debug", "btlog")
 # takes the next free bit. The bit number, not the list order, is the
 # contract.
 PROFILE_BITS = {
-    "bt": 0, "ble": 1, "flac": 2, "albumyear": 3, "clicker": 4, "clock24": 5,
+    "bt": 0, "ble": 1, "formats": 2, "albumyear": 3, "clicker": 4, "clock24": 5,
     "resampler": 6, "lba48": 7, "sysinfo": 8,
     "high": 9, "debug": 10, "btlog": 11, "demo": 12, "rating": 13,
     "nowplaying": 14, "usbdac": 15, "simpleiap": 16,
@@ -393,9 +398,9 @@ def profile_name(mask):
 
 # The features the iPod Video port has as on the Classic, per firmware: installers offer these there. 1.3's `bt` is the
 # Classic's Bluetooth (worker and menu); `ble` stays the Classic's. `full` there is
-# everything listed here, the opt-ins (FULL_OPT_IN) included. `flac` decodes in
+# everything listed here, the opt-ins (FULL_OPT_IN) included. `formats` (FLAC there) decodes in
 # CFW_EXTRA behind the file reads of a WAV track, a feature to choose as on the Classic.
-PP_FEATURES = {"1.3": ("albumyear", "bt", "clicker", "flac", "sysinfo", "rating", "nowplaying")}
+PP_FEATURES = {"1.3": ("albumyear", "bt", "clicker", "formats", "sysinfo", "rating", "nowplaying")}
 # Every firmware installers combine features on.
 FEATURE_FIRMWARES = (*CLASSIC, *PP_FEATURES)
 
@@ -466,6 +471,7 @@ def compose(features, fw):
             "high_sources": union("high_sources", full["high_sources"]),
             "high": any(part.get("high") for part in parts),
             "ble": [fw] if "ble" in features else [],
+            "dsp_programs": union("dsp_programs"),
         }
         extra = [part["extra"] for part in parts if "extra" in part]
         if extra:
@@ -508,10 +514,10 @@ def full_preset(fw):
 
 
 # The `default` preset (the Classic firmwares): `full` with plain Bluetooth
-# instead of the BLE companion, and without Album Year, the USB DAC, FLAC or
+# instead of the BLE companion, and without Album Year, the USB DAC, the additional formats or
 # Simple iAP (only in full) -- a lean Bluetooth build. It stays a valid feature
 # set (bt in, so the resampler lock stays out).
-DEFAULT_DROP = ("ble", "albumyear", "usbdac", "flac", "simpleiap")
+DEFAULT_DROP = ("ble", "albumyear", "usbdac", "formats", "simpleiap")
 
 
 def default_preset(fw):
@@ -780,6 +786,31 @@ def sysinfo_defines(args, fw):
     return [f'-DCFW_SYSINFO_VALUE="{bw_version.sysinfo_value(version, mask)}"']
 
 
+def dsp_images(programs, work):
+    """The DSP programs of a profile, made by their generators (toolkit/sm1/programs; the images kept in the cache
+    by the generators' sources) and held to the images checked on a device, written as a C source of word arrays
+    cfw_formats_<name>_image[] in the build's directory. Returns its path."""
+    import struct
+    from toolkit.sm1 import listing, programs as dsp
+    sources = sorted((ROOT / "toolkit/sm1").rglob("*.py")) + sorted((ROOT / "toolkit/sm1").rglob("*.json"))
+    key = hashlib.sha256(b"".join(p.read_bytes() for p in sources)).hexdigest()[:16]
+    lines = ["/* Generated by build.py from the DSP programs' generators (toolkit/sm1). */", "#include <stdint.h>"]
+    for name in programs:
+        kept = cache.root() / "dsp" / f"{name}-{key}.bin" if cache.root() else None
+        data = kept.read_bytes() if kept and kept.exists() else listing.image(dsp.listing(name))
+        if hashlib.sha256(data).hexdigest() != dsp.CHECKED[name]:
+            raise SystemExit(f"the DSP program {name} is not the one checked on a device (toolkit/sm1/programs)")
+        if kept and not kept.exists():
+            cache.store(kept, data)
+        words = struct.unpack(f"<{len(data) // 4}I", data)
+        lines.append(f"const uint32_t cfw_formats_{name}_image[{len(words)}] = {{")
+        lines += ["    " + ", ".join(f"{w:#010x}" for w in words[i:i + 8]) + "," for i in range(0, len(words), 8)]
+        lines.append("};")
+    out = work / "formats_programs.c"
+    out.write_text("\n".join(lines) + "\n")
+    return out
+
+
 def build_payload(args, fw, descriptor, profile, bank, work):
     """Menus -> C, compile and link the dead-zone payload. `bank`: Apple's
     resource bank, from osos.bin or stock.json (toolkit/stock.py)."""
@@ -791,6 +822,8 @@ def build_payload(args, fw, descriptor, profile, bank, work):
     if "CFW_FEATURE_SYSINFO" in profile.get("defines", []):
         defines += sysinfo_defines(args, fw)
     high = [SRC / s for s in profile.get("high_sources", [])]
+    if profile.get("dsp_programs"):
+        high.append(dsp_images(profile["dsp_programs"], work))
     sources = profile["sources"] + profile.get("firmware_sources", {}).get(fw, [])
     sources = sorted([*(SRC / s for s in sources), *high], key=lambda p: p.name)
     hooks = [SRC / "core/hooks.c"] + [SRC / h for h in profile.get("hooks", [])]

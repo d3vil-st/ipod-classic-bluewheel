@@ -44,13 +44,13 @@ BUILDS = [
     ("1.1.2", "lba", []),
     ("2.0.4", "full", []), ("1.1.2", "full", []),
     ("2.0.4", "full", ["debug"]), ("1.1.2", "full", ["debug"]),  # build.py --debug
-    ("2.0.4", "flac", []), ("1.1.2", "flac", []),
+    ("2.0.4", "formats", []), ("1.1.2", "formats", []),
     ("2.0.4", "ble", []), ("1.1.2", "ble", []),
     ("2.0.4", "sysinfo", []), ("1.1.2", "sysinfo", []),  # the opt-in Bluewheel key
     ("1.1.2", "core", ["high"]),  # build.py --high: the high-section device canary
     ("2.0.5", "core", []), ("2.0.5", "bt", []), ("2.0.5", "albumyear", []),
     ("2.0.5", "clicker", []), ("2.0.5", "resampler", []), ("2.0.5", "clock24", []),
-    ("2.0.5", "full", []), ("2.0.5", "full", ["debug"]), ("2.0.5", "flac", []),
+    ("2.0.5", "full", []), ("2.0.5", "full", ["debug"]), ("2.0.5", "formats", []),
     ("2.0.5", "ble", []), ("2.0.5", "sysinfo", []),
 ]
 

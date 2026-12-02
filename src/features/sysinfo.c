@@ -11,7 +11,7 @@
  * toolkit/version.py); the build's name (the features joined by "+", then
  * +debug / +demo ...) as a bitmask in decimal, one bit per part (build.py
  * PROFILE_BITS; 272 = clicker+sysinfo, 318 =
- * albumyear+ble+clicker+clock24+flac+sysinfo), which installers decode with
+ * albumyear+ble+clicker+clock24+formats+sysinfo), which installers decode with
  * the bits in firmware/features.json; and only on a development build
  * "dev-<commit>", "dev-<commit>-dirty" with uncommitted build inputs. The
  * whole value is a build-time constant, CFW_SYSINFO_VALUE

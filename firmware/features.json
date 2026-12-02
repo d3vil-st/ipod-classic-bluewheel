@@ -25,9 +25,9 @@
       "bit": 1
     },
     {
-      "name": "flac",
-      "title": "FLAC playback",
-      "description": "FLAC playback: .flac tracks play like the formats the iPod already knows.",
+      "name": "formats",
+      "title": "Additional formats",
+      "description": "Additional formats: FLAC, Ogg Opus and Ogg Vorbis tracks play like the formats the iPod already knows, decoded on its audio DSP. On the iPod Video: FLAC.",
       "firmwares": [
         "2.0.4",
         "2.0.5",
@@ -187,7 +187,7 @@
         "ble",
         "clicker",
         "clock24",
-        "flac",
+        "formats",
         "simpleiap",
         "usbdac"
       ],
@@ -196,7 +196,7 @@
         "ble",
         "clicker",
         "clock24",
-        "flac",
+        "formats",
         "simpleiap",
         "usbdac"
       ],
@@ -205,7 +205,7 @@
         "ble",
         "clicker",
         "clock24",
-        "flac",
+        "formats",
         "lba48",
         "simpleiap",
         "usbdac"
@@ -214,7 +214,7 @@
         "albumyear",
         "bt",
         "clicker",
-        "flac",
+        "formats",
         "nowplaying",
         "rating",
         "sysinfo"
