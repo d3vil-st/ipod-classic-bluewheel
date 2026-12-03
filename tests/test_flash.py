@@ -138,7 +138,7 @@ class BluewheelKey(unittest.TestCase):
     def test_release_and_development(self):
         self.assertEqual(flash.bluewheel_key("v0.2.0+272"), ("clicker+sysinfo", "v0.2.0"))
         self.assertEqual(flash.bluewheel_key("v0.1.2+318+dev-1b4e264"),
-                         ("albumyear+ble+clicker+clock24+flac+sysinfo", "v0.1.2+dev-1b4e264"))
+                         ("albumyear+ble+clicker+clock24+formats+sysinfo", "v0.1.2+dev-1b4e264"))
         self.assertEqual(flash.bluewheel_key("v0.1.2+272+dev-1b4e264-dirty"),
                          ("clicker+sysinfo", "v0.1.2+dev-1b4e264-dirty"))
         # A bit features.json doesn't list: a newer build's.

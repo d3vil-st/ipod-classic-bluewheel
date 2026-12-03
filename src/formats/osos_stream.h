@@ -1,14 +1,14 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* What the FLAC audio source (flac_source.c) uses of OSOS, in one place so the
- * host tests can stand in for it (tests/host/test_flac_source.c defines
- * CFW_HOST_TEST and provides these three functions).
+/* What the audio sources of the additional formats (source_flac.c,
+ * source_ogg.c) use of OSOS, in one place so the host tests can stand in for
+ * it (tests/host/fake_stream.h: CFW_HOST_TEST and these three functions).
  *
  * Apple's buffered file stream: a C++ object whose
  * vtable has delete at +4, open at +8 (0 = ok), close at +0xc,
  * read(buf, len, 2) -> bytes at +0x10, seek(int64 offset, whence 0) at +0x14
  * and size() at +0x18. */
-#ifndef CFW_FLAC_OSOS_H
-#define CFW_FLAC_OSOS_H
+#ifndef CFW_OSOS_STREAM_H
+#define CFW_OSOS_STREAM_H
 
 #include <stdint.h>
 

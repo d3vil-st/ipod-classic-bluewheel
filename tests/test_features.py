@@ -95,17 +95,17 @@ class Features(unittest.TestCase):
         set builds as its own profile there, and core is the framework."""
         sets = [build.feature_set_name(s) for s in build.feature_sets("1.3")]
         self.assertEqual(len(sets), 128)  # every subset of the seven features
-        self.assertEqual(sets[:7], ["core", "bt", "flac", "albumyear", "clicker", "sysinfo",
+        self.assertEqual(sets[:7], ["core", "bt", "formats", "albumyear", "clicker", "sysinfo",
                                     "rating"])
-        self.assertEqual(sets[-1], "albumyear+bt+clicker+flac+nowplaying+rating+sysinfo")
-        for f in ("bt", "clicker", "flac", "sysinfo", "rating"):
+        self.assertEqual(sets[-1], "albumyear+bt+clicker+formats+nowplaying+rating+sysinfo")
+        for f in ("bt", "clicker", "formats", "sysinfo", "rating"):
             self.assertEqual(effective_pp(build.compose([f], "1.3")),
                              effective_pp(build.PROFILES[f]), f)
         self.assertEqual(effective_pp(build.compose([], "1.3")),
                          effective_pp(build.PROFILES["core"]))
         # A set carries every part's sources, defines, pages and CFW_EXTRA.
-        merged = build.compose(["bt", "clicker", "flac", "sysinfo"], "1.3")
-        for f in ("bt", "clicker", "flac", "sysinfo"):
+        merged = build.compose(["bt", "clicker", "formats", "sysinfo"], "1.3")
+        for f in ("bt", "clicker", "formats", "sysinfo"):
             for key in PP_KEYS:
                 self.assertLessEqual(set(build.PROFILES[f].get(key) or []),
                                      set(merged.get(key) or []), (f, key))
@@ -119,17 +119,17 @@ class Features(unittest.TestCase):
         for bad in (["ble"], ["clock24"], ["clicker", "resampler"]):
             self.assertIsNotNone(build.valid_features(bad, "1.3"), bad)
         self.assertEqual(build.features_manifest()["presets"]["full"]["1.3"],
-                         ["albumyear", "bt", "clicker", "flac", "nowplaying", "rating",
+                         ["albumyear", "bt", "clicker", "formats", "nowplaying", "rating",
                           "sysinfo"])
         self.assertIn("1.3", build.feature_firmwares("bt"))
         self.assertNotIn("1.3", build.feature_firmwares("ble"))
 
     def test_names_are_canonical(self):
-        name, _, description = build.resolve_profile("flac+bt+clicker", "2.0.4")
-        self.assertEqual(name, "bt+clicker+flac")
+        name, _, description = build.resolve_profile("formats+bt+clicker", "2.0.4")
+        self.assertEqual(name, "bt+clicker+formats")
         self.assertIn("FLAC", description)
-        for bad in ("bt+ble", "bt+resampler", "rating+flac", "lba48+ble", "nope"):
-            fw = "1.1.2" if bad == "rating+flac" else "2.0.4"
+        for bad in ("bt+ble", "bt+resampler", "rating+formats", "lba48+ble", "nope"):
+            fw = "1.1.2" if bad == "rating+formats" else "2.0.4"
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 build.resolve_profile(bad, fw)
 
@@ -142,7 +142,7 @@ class ProfileBits(unittest.TestCase):
     # iPod keeps reporting the bits
     # of the build it runs, so a bit is never renumbered or reused; a new
     # feature, variant or flag takes the next free bit (add it here too).
-    RELEASED = {"bt": 0, "ble": 1, "flac": 2, "albumyear": 3, "clicker": 4, "clock24": 5,
+    RELEASED = {"bt": 0, "ble": 1, "formats": 2, "albumyear": 3, "clicker": 4, "clock24": 5,
                 "resampler": 6, "lba48": 7, "sysinfo": 8, "high": 9, "debug": 10,
                 "btlog": 11, "demo": 12}
 
@@ -167,7 +167,7 @@ class ProfileBits(unittest.TestCase):
                     mask = build.profile_mask(name)
                     self.assertEqual(build.profile_name(mask), name, (fw, name))
         self.assertEqual(build.profile_mask("clicker+sysinfo"), 0x110)
-        self.assertEqual(build.profile_mask("albumyear+ble+clicker+clock24+flac+sysinfo+demo"),
+        self.assertEqual(build.profile_mask("albumyear+ble+clicker+clock24+formats+sysinfo+demo"),
                          0x113e)
 
     def test_unknown_parts_and_bits(self):
@@ -180,11 +180,11 @@ class ProfileBits(unittest.TestCase):
         args = argparse.Namespace(revision="v1.2.3", build_name="bt+clicker+sysinfo")
         self.assertEqual(build.sysinfo_defines(args, "1.3"), ['-DCFW_SYSINFO_VALUE="v1.2.3+273"'])
         args = argparse.Namespace(revision="v0.1.2+dev-1b4e264",
-                                  build_name="albumyear+ble+clicker+clock24+flac+sysinfo")
+                                  build_name="albumyear+ble+clicker+clock24+formats+sysinfo")
         self.assertEqual(build.sysinfo_defines(args, "2.0.4"),
                          ['-DCFW_SYSINFO_VALUE="v0.1.2+318+dev-1b4e264"'])
         # full on 1.3 has sysinfo (FULL_OPT_IN): named by its features,
-        # albumyear+bt+clicker+flac+nowplaying+rating+sysinfo
+        # albumyear+bt+clicker+formats+nowplaying+rating+sysinfo
         # = 8 + 1 + 4 + 16 + 16384 + 256 + 8192, + debug.
         for name, mask in (("full", 24861), ("full+debug", 25885)):
             args = argparse.Namespace(revision="v1.2.3", build_name=name)

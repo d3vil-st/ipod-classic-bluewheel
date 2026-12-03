@@ -84,7 +84,7 @@
 
 /* The two `bl AudioSource_Create` (OSOS_SOURCE_FACTORY): the track loaders
  * (2.0.4 0x081d8240 / 0x081fb134 = 1.1.2 0x081b3f3c / 0x081d52b4).
- * src/flac/flac_hooks.c sends both to cfw_flac_source_factory. */
+ * src/formats/formats_hooks.c sends both to cfw_formats_source_factory. */
 #define OSOS_SOURCE_FACTORY_CALL_A 0x081b3f68
 #define OSOS_SOURCE_FACTORY_CALL_B 0x081d52ec
 
@@ -97,6 +97,17 @@
 #define OSOS_DISK_MODE_EXIT_CALL  0x0818ab80u
 /* The browser-creation database load's DiskMode_Exit (0x08035a40). */
 #define OSOS_DISK_MODE_LOAD_CALL  0x08035a40u
+
+/* Additional formats: SM1_ConfigureCodec 0x0808170c's load of the AAC main program
+ * (key 1), the bl SM1_LoadCodecImage after its second SM1_CodecImage_AAC. */
+#define OSOS_SM1_LOAD_AAC_MAIN_CALL 0x08081bdcu
+/* SM1_ConfigureCodec, which is also the per-frame submit (argument 0 points at the frame's data pointer, argument 1
+ * is its size), and its first instruction, push {r0, r1, r4-r11, lr}, which the entry wrapper runs itself; its one
+ * bl SM1_SetMemoryMap, in the setup a track's first packet goes through (a program of ours gets a map of its own). */
+#define OSOS_SM1_SUBMIT       0x0808170cu
+#define OSOS_SM1_SUBMIT_ENTRY 0xe92d4ff3u
+#define OSOS_SM1_SUBMIT_RESUME 0x08081710   /* its second instruction (no suffix: the wrapper's assembly takes it) */
+#define OSOS_SM1_MEMMAP_CALL  0x08081a00u
 
 /* USB DAC (src/features/usb_dac.c; the 2.0.4 sites ported): each matched to 2.0.4 by code (instruction-identical, branch and
  * literal offsets aside) and checked against an independent anchor (callers,

@@ -360,3 +360,15 @@
  * close_dict(writer, depth). src/features/sysinfo.c. */
 #define OSOS_PLIST_ADD_STRING         0x0811895cu
 #define OSOS_PLIST_CLOSE_DICT         0x08118afcu
+
+/* SM1, the audio DSP, for the additional formats (src/formats/formats.c).
+ * OSOS uses the driver's handle 0 (the byte at OSOS_SM1_HANDLE_BYTE).
+ * SM1_ConfigureCodec 0x0809a7e4 is the only stock user of the calls below. */
+#define OSOS_SM1_CONTEXT              0x0802d080u  /* () -> the player's context: +0x58 codec id (0 = AAC) */
+#define OSOS_SM1_HANDLE_BYTE          0x08a0ec5cu  /* driver record +0; +8 param block ptr */
+#define OSOS_SM1_DMA_COMMAND          0x080d46c0u  /* (h, channel, command) */
+#define OSOS_SM1_FIFO_DRAIN           0x080d9c38u  /* (h, buf, max, &n): reg +0x15c */
+#define OSOS_SM1_IRQ_SETUP            0x080a3010u  /* (h, v): +0x99c, pending handlers */
+#define OSOS_SM1_SET_MEMMAP           0x08096328u  /* (h, table): regs +0x938.. */
+#define OSOS_SM1_LOAD_IMAGE           0x080b4768u  /* (h, image, table, &{addr, key, wide}) */
+#define OSOS_SM1_REG_988              0x080cc6dcu  /* (h, v): +0x988 */

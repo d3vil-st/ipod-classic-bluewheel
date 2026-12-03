@@ -24,17 +24,43 @@ One per build:
 | `resampler` | Every track plays out at 44.1 kHz through OSOS's own resampler |
 | `clock24` | The Classic: the Now Playing idle clock (big digits and battery) follows Settings › Date & Time › 24 Hour Clock |
 | `lba` | 1.1.2 only: stock firmware plus the LBA48 patch for disks above 128 GiB |
-| `sysinfo` | Opt-in, not in `full` (but on 1.3): the iPod names its build to a connected computer. SysInfoExtended (the device-info plist hosts read with SCSI INQUIRY, VPD pages 0xC0 and 0xC2 on) gets one key, `Bluewheel`, a `<string>` fixed at build time with its fields joined by `+`: the version (see [Versions and releases](#versions-and-releases); `--revision` overrides it), the build's name as a bitmask in decimal (one bit per feature, variant and flag, e.g. `272` = `clicker+sysinfo`, `318` = `albumyear+ble+clicker+clock24+flac+sysinfo`; see `--features-json`) and, on a development build only, `dev-<commit>` (`dev-<commit>-dirty` with uncommitted changes to the build inputs): `v0.2.0+318` for a release, `v0.1.2+318+dev-1b4e264` for a development build. So a release build's bytes change only from one release to the next. `flash.py` prints it, the bitmask decoded to its name. |
+| `sysinfo` | Opt-in, not in `full` (but on 1.3): the iPod names its build to a connected computer. SysInfoExtended (the device-info plist hosts read with SCSI INQUIRY, VPD pages 0xC0 and 0xC2 on) gets one key, `Bluewheel`, a `<string>` fixed at build time with its fields joined by `+`: the version (see [Versions and releases](#versions-and-releases); `--revision` overrides it), the build's name as a bitmask in decimal (one bit per feature, variant and flag, e.g. `272` = `clicker+sysinfo`, `318` = `albumyear+ble+clicker+clock24+formats+sysinfo`; see `--features-json`) and, on a development build only, `dev-<commit>` (`dev-<commit>-dirty` with uncommitted changes to the build inputs): `v0.2.0+318` for a release, `v0.1.2+318+dev-1b4e264` for a development build. So a release build's bytes change only from one release to the next. `flash.py` prints it, the bitmask decoded to its name. |
 | `usbdac` | Settings › USB Mode, Disk or Audio (after Bluetooth, else after About; resting on it shows a USB panel; in all 20 iPod languages, `src/ui/usb_dac.l10n`). Audio: the iPod connects to a computer as a USB sound card instead of a disk: 16-bit stereo up to 48 kHz to the headphone output; the computer's volume and the wheel share the iPod volume both ways; Select or the computer mutes; Play/Pause, Next and Previous are the computer's media keys. A screen like disk mode's (status, format, a volume bar) holds the iPod while connected; Menu does nothing until the cable comes out; the iPod's own playback pauses on connect, and the screen's status bar shows the Bluetooth icon. With Bluetooth on when the cable goes in, the DAC offers 44.1 kHz alone, the rate the module takes over I2S (decided per connect: replug after turning Bluetooth on or off). Disk (or switched back and the cable replugged): disk mode as usual. The DAC connects at USB full speed (Audio Class 1 as the class defines it) as 05ac:1361 (provisional ID). Tested on 2.0.4 with Linux and macOS; the 1.1.2 port builds but has not run on a device. |
-| `full` | Everything in one bundle: `bt`, `albumyear`, `clicker`, the resampler lock (only while a Bluetooth link is up), `flac`, `ble`'s companion, `clock24` and `usbdac`; on 1.1.2 also the LBA48 patch |
-| `flac` | `.flac` tracks play natively: Rockbox's FLAC decoder as an OSOS audio source, up to 48 kHz / 24-bit, seeking included. Copy them with `gpod-cp -L`. Verified on 2.0.4; the 1.1.2 port is not yet tried on a device. |
+| `full` | Everything in one bundle: `bt`, `albumyear`, `clicker`, the resampler lock (only while a Bluetooth link is up), `formats`, `ble`'s companion, `clock24` and `usbdac`; on 1.1.2 also the LBA48 patch |
+| `formats` | Additional formats. On the Classic, FLAC, Ogg Opus and Ogg Vorbis tracks play like the formats the iPod already knows, seeking included, decoded by programs of ours on the iPod's audio DSP (see [Additional formats](#additional-formats) for what each takes). On 1.3, FLAC: Rockbox's decoder behind a WAV track's file reads, up to 48 kHz / 24-bit. Copy the tracks with `gpod-cp -L`. (Releases up to v0.7.2 called this feature `flac`; its sysinfo bit, 2, is the same.) |
 | `rating` | 1.3 only, opt-in (in `full` there, which has everything): Now Playing shows the track's rating as blue stars under the album, as the Classic shows it (none for an unrated track). |
 | `nowplaying` | 1.3 only: Select on Now Playing cycles the scrubber, seeking and the rating, without the album art page and the lyrics. |
 
 On 1.1.2, `--with lba48` adds that disk patch to any profile.
 
+### Additional formats
+
+On the Classic (1.1.2, 2.0.4, 2.0.5) `formats` gives three kinds of track an
+audio source of their own; the decoding runs on the iPod's audio DSP, in place
+of its AAC decoder, by programs written for it here (`toolkit/sm1/`: the
+build makes them and takes only the images that were checked on a device).
+The ARM reads the file and hands the DSP whole frames or packets (and, for
+Vorbis, the stream's setup table, made of its headers).
+
+| Format | What plays | Not taken (the track does not open) |
+|---|---|---|
+| FLAC (`.flac`) | 8 to 24 bits (16 come out), mono or stereo, blocks up to 4,096 samples | more than two channels, larger blocks; in stereo, a predictor order the DSP cannot decode in time - above 18 for more than 16 bits at 48 kHz, above 21 at 44.1 kHz, above 30 for 16 bits at 48 kHz (only files encoded outside the FLAC subset, such as `flac --lax`, have orders above 12) |
+| Ogg Opus | CELT-only streams of one 20 ms frame a packet, mono or stereo (what encoders make for music by default), up to 200 kb/s on average | SILK and hybrid frames (speech modes, low bitrates), other frame lengths, several frames a packet, more than two channels; above 200 kb/s, which the DSP does not decode in time |
+| Ogg Vorbis | mono or stereo, blocks of 256 / 2,048 samples (every encoder's choice at 44.1 and 48 kHz), floor 1 | floor 0 (encoders before 2001), other block sizes, more than two channels |
+
+All three: sample rates 8, 11.025, 12, 16, 22.05, 24, 32, 44.1 and 48 kHz (the
+iPod's codec has a clock for these; Opus is always 48 kHz); a track at any
+other rate, 88.2 / 96 kHz included, does not open. The tools that fill the
+iPod's database take `.flac` files only, so an Ogg file may carry that name:
+the content decides. Tags, artwork and gapless joins are the database's, as
+for any track.
+
+On the iPod Video (1.3) `formats` is FLAC alone, decoded on the ARM; Opus and
+Vorbis are planned there.
+
+
 On 1.3 (the iPod Video 5G/5.5G, `--fw 1.3`) the profiles so far are `core`,
-`albumyear`, `bt`, `clicker`, `flac`, `nowplaying`, `sysinfo`, `rating` and `full`
+`albumyear`, `bt`, `clicker`, `formats`, `nowplaying`, `sysinfo`, `rating` and `full`
 (all seven); see
 [Feature sets](#feature-sets) for what `bt` does
 there so far.
@@ -42,11 +68,11 @@ there so far.
 ### Feature sets
 
 Installers let users pick features, not profiles. Any valid set of `bt` or
-`ble`, `flac`, `albumyear`, `clicker`, `clock24`, `resampler`,
+`ble`, `formats`, `albumyear`, `clicker`, `clock24`, `resampler`,
 `usbdac`, `lba48` (1.1.2) and `sysinfo` builds by name, features joined by `+`:
 
 ```sh
-python3 build.py bt+clicker+flac --fw 2.0.4 --emit-recipe
+python3 build.py bt+clicker+formats --fw 2.0.4 --emit-recipe
 ```
 
 `build.py` merges the features' own profiles: the union of their sources,
@@ -63,11 +89,11 @@ The rules:
 
 That makes 256 sets on 2.0.4 and on 2.0.5, and 512 on 1.1.2 (half of them with `sysinfo`),
 plus the demo variants. On 1.3 (the iPod Video 5.5G) the sets are what its
-port offers (`PP_FEATURES`): `albumyear`, `bt`, `clicker`, `flac`, `nowplaying`,
+port offers (`PP_FEATURES`): `albumyear`, `bt`, `clicker`, `formats`, `nowplaying`,
 `sysinfo` and `rating`, so 128 sets from `core` to
-`albumyear+bt+clicker+flac+nowplaying+rating+sysinfo`, plus `+demo` for the `bt`
+`albumyear+bt+clicker+formats+nowplaying+rating+sysinfo`, plus `+demo` for the `bt`
 sets; `full` there is all seven, the opt-ins included (`FULL_OPT_IN`), and
-names itself in sysinfo by those features. `flac` on 1.3 decodes in CFW_EXTRA
+names itself in sysinfo by those features. `formats` on 1.3 is FLAC, decoded in CFW_EXTRA
 behind the file reads of a WAV track. `rating` is
 1.3's own (the Classic shows the rating already): copies of Now Playing's
 song-line Views with five star slots, which the payload fills. `bt` on 1.3 is the Classic's Bluetooth worker and
@@ -216,7 +242,7 @@ re-flash the stock bootloader on the next boot.
   `toolkit/bitmap.py` into a BGRA bitmap tile) in the right panel and in the
   Settings hover preview. At boot, `src/core/resources.c` installs them into
   Apple's resource bank.
-- **High section.** Profiles that need room (`bt`, `full`, `flac`) also link a
+- **High section.** Profiles that need room (`bt`, `full`, `formats`) also link a
   `.high` section above Apple's BSS; OSOS's own self-relocator copies it there at
   boot, and the heap start moves up past it.
 - **CFW_EXTRA.** The Bluetooth stack is too big for the 17 KiB gap. It is built
@@ -241,7 +267,10 @@ toolkit/               menus (.ui → resources), bitmap (PNG → BMap), compile
 src/core/              framework: hooks, resource install, Settings dispatch, loader
 src/bt/                Bluetooth: worker (bt*.c), UART driver, CFW_EXTRA entry and link script
 src/features/          album year, clicker, resampler lock, 24-hour idle clock
-src/flac/              FLAC: libffmpegFLAC (ffmpeg/, LGPL-2.1+; its arm.S GPL-2.0+), stream wrapper, audio source
+src/formats/           additional formats on the Classic: the DSP driver's hooks, the audio sources, Vorbis's
+                       setup headers read into the DSP program's table
+src/flac/              FLAC on the ARM (1.3): libffmpegFLAC (ffmpeg/, LGPL-2.1+; its arm.S GPL-2.0+), stream wrapper
+toolkit/sm1/           the audio DSP's assembler and the generators of the three programs
 src/ui/                menus, their text pages and icons
 tests/                 host scenarios for the BT worker, golden image hashes, bitmap
 firmware/<fw>/         pinned hashes, native addresses (bindings.h), hook sites (sites.h)
@@ -302,8 +331,15 @@ python3 -m unittest discover -s tests -v
   icon, the button events, font seeds that cover every line, the debug line
   only with `--debug`, and every element an instance's bindings name present
   in its View).
-- `tests/test_flac_host.py` decodes FLAC test streams with the `flac` profile's
+- `tests/test_flac_host.py` decodes FLAC test streams with the ARM's FLAC
   decoder built for the host and compares the PCM.
+- `tests/test_dsp_programs.py` holds each DSP program's generator to the
+  image that was checked on a device (its SHA-256) and to the headers the ARM
+  is built with; `tests/test_dsp_compiler.py` checks the programs' compiler.
+- `tests/test_flac_dsp_host.py`, `tests/test_opus_host.py` and
+  `tests/test_vorbis_host.py` run the formats' audio sources on the host
+  against the streams, and the DSP's Vorbis decoder (its model against
+  ffmpeg's decode, the compiled code in a simulator against its model).
 - `tests/test_flac_arm.py` runs that decoder as the iPod builds it (ARM, with
   Rockbox's `arm.S` kernels) in an ARM926 emulator: each stream must pass its
   STREAMINFO MD5 and match the host build's output byte for byte. Needs unicorn
@@ -387,8 +423,8 @@ from the committed goldens. Installers move their bluewheel submodule to the tag
 bluewheel recombines ideas and techniques from
 [osos-lab](https://github.com/lgreitis/osos-lab) and its RepriseOS firmware
 into a clean, separate add-on for the iPod's own firmware (OSOS): it extends
-what the original firmware can do with features such as Bluetooth audio, FLAC
-playback and a USB DAC mode, while keeping Apple's user interface and
+what the original firmware can do with features such as Bluetooth audio, FLAC,
+Opus and Vorbis playback and a USB DAC mode, while keeping Apple's user interface and
 behaviour. It is a hobbyist project; it ships no Apple code, firmware or
 artwork, and the stock firmware it patches is staged by the user from their
 own device or Apple's public update server.
@@ -405,6 +441,10 @@ Third-party code and assets:
   Alex Beregszaszi and Michael Niedermayer (LGPL-2.1-or-later, see
   `src/flac/ffmpeg/COPYING`) with Rockbox's ARM routines (`arm.S`, Thom
   Johansen, GPL-2.0-or-later), adapted for a freestanding build.
+- `toolkit/sm1/programs/opus/` — the Opus program's parser follows libopus's
+  CELT decoder (Xiph.Org Foundation, Skype, Octasic, Jean-Marc Valin, Timothy
+  B. Terriberry, CSIRO, Gregory Maxwell; BSD-3-Clause, see
+  `toolkit/sm1/programs/opus/COPYING.libopus`) and carries its tables.
 - `toolkit/osos_export.py` — a Python port of the DFU-mode OSOS-export
   routines from [freemyipod/wInd3x](https://github.com/freemyipod/wInd3x),
   by Serge "q3k" Bazanski, user890104, zizzy and d42 (GPL-2.0-or-later),
@@ -428,6 +468,7 @@ Third-party code and assets:
 - **osos-lab / RepriseOS** — the original OSOS hook and resource framework
   and much of the groundwork this project builds on.
 - **Rockbox** and its contributors — the FLAC decoder and `ipodpatcher`.
+- **Xiph.Org** — Opus and Vorbis, and their reference decoders.
 - **freemyipod** and **wInd3x** (Serge "q3k" Bazanski and contributors) — the
   DFU tooling and years of public iPod documentation.
 - **[iPodFirm](https://github.com/TheFauxDreamer/iPod5.5Firm)**

@@ -9,8 +9,7 @@
  *   CFW_FLAC_IO_READ(source, buf, len)  bytes read, <= 0 at the end or on error
  *   CFW_FLAC_IO_SEEK(source, offset)    0 when positioned at byte `offset`
  *
- * The Classic's audio source (flac_source.c) reads through Apple's buffered
- * file stream; 1.3's (src/pp/flac_media.c) through its media file. */
+ * 1.3's front end (src/pp/flac_media.c) reads through its media file. */
 #ifndef CFW_FLAC_CORE_H
 #define CFW_FLAC_CORE_H
 

@@ -317,3 +317,17 @@
 #define OSOS_PLAYER_SET_SHUFFLE       0x0814f09cu
 #define OSOS_PLAYER_GET_REPEAT        0x08150574u
 #define OSOS_PLAYER_SET_REPEAT        0x08150858u
+
+/* SM1 audio DSP for the additional formats (src/formats/formats.c); see the
+ * 2.0.4 bindings for what each call does. Ported by masked signature
+ * (B/BL offsets and pointer literals masked, one unique match each), the
+ * globals from SM1_ConfigureCodec 0x0808170c's literals. 1.1.2 keeps the
+ * driver's handle byte at +1 of its record (2.0.4: +0). */
+#define OSOS_SM1_HANDLE_BYTE          0x0896a685u  /* driver record 0x0896a684 + 1 */
+#define OSOS_SM1_CONTEXT              0x08015860u  /* the player's context: +0x58 codec id (0 = AAC) */
+#define OSOS_SM1_DMA_COMMAND          0x080ba768u
+#define OSOS_SM1_FIFO_DRAIN           0x080bfabcu
+#define OSOS_SM1_IRQ_SETUP            0x08089808u
+#define OSOS_SM1_SET_MEMMAP           0x0807d24cu
+#define OSOS_SM1_LOAD_IMAGE           0x0809a74cu
+#define OSOS_SM1_REG_988              0x080b2794u

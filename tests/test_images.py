@@ -44,13 +44,13 @@ BUILDS = [
     ("1.1.2", "lba", []),
     ("2.0.4", "full", []), ("1.1.2", "full", []),
     ("2.0.4", "full", ["debug"]), ("1.1.2", "full", ["debug"]),  # build.py --debug
-    ("2.0.4", "flac", []), ("1.1.2", "flac", []),
+    ("2.0.4", "formats", []), ("1.1.2", "formats", []),
     ("2.0.4", "ble", []), ("1.1.2", "ble", []),
     ("2.0.4", "sysinfo", []), ("1.1.2", "sysinfo", []),  # the opt-in Bluewheel key
     ("1.1.2", "core", ["high"]),  # build.py --high: the high-section device canary
     ("2.0.5", "core", []), ("2.0.5", "bt", []), ("2.0.5", "albumyear", []),
     ("2.0.5", "clicker", []), ("2.0.5", "resampler", []), ("2.0.5", "clock24", []),
-    ("2.0.5", "full", []), ("2.0.5", "full", ["debug"]), ("2.0.5", "flac", []),
+    ("2.0.5", "full", []), ("2.0.5", "full", ["debug"]), ("2.0.5", "formats", []),
     ("2.0.5", "ble", []), ("2.0.5", "sysinfo", []),
 ]
 
@@ -94,6 +94,12 @@ class Images(unittest.TestCase):
     def setUpClass(cls):
         cls.out = tempfile.TemporaryDirectory()
         cls.failed, cls.symbols = [], {}
+        # The builds' scratch trees in the test's own folder (not the checkout's .work, where an older build's
+        # payload could stand in for this one's), each deleted once its symbols are read and the two payload
+        # blobs the relocation check compares are kept beside the build's output.
+        work = Path(cls.out.name) / "work"
+        env = {k: v for k, v in os.environ.items() if k != "BLUEWHEEL_CLEAN_WORK"}
+        env["BLUEWHEEL_WORK"] = str(work)
 
         def build(fw, profile, addons):
             command = [sys.executable, str(ROOT / "build.py"), profile, "--fw", fw,
@@ -101,19 +107,29 @@ class Images(unittest.TestCase):
             for addon in addons:
                 command += (["--high"] if addon == "high" else ["--debug"] if addon == "debug"
                             else ["--with", addon])
-            return subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+            result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, env=env)
+            name = "+".join([profile, *addons])
+            tree = work / fw / name
+            elf = tree / "payload" / "payload.elf"
+            symbols = compile.symbols(None, elf) if not result.returncode and elf.exists() else None
+            kept = Path(cls.out.name) / "kept" / fw / name
+            kept.mkdir(parents=True, exist_ok=True)
+            for blob in ("payload.bin", "payload.high.bin"):
+                if (tree / "payload" / blob).exists():
+                    shutil.copy2(tree / "payload" / blob, kept / blob)
+            shutil.rmtree(tree, ignore_errors=True)
+            return result, symbols
 
-        # Each build has its own .work/<fw>/<name> and output folder: they run side by side.
+        # Each build has its own scratch tree and output folder: they run side by side.
         with ThreadPoolExecutor(os.cpu_count()) as pool:
             results = list(pool.map(lambda b: build(*b), BUILDS))
-        for (fw, profile, addons), result in zip(BUILDS, results):
+        for (fw, profile, addons), (result, symbols) in zip(BUILDS, results):
             name = "+".join([profile, *addons])
             if result.returncode:
                 cls.failed.append(f"{fw}/{name}:\n{result.stdout}{result.stderr}")
                 continue
-            elf = ROOT / ".work" / fw / name / "payload" / "payload.elf"
-            if elf.exists():
-                cls.symbols[f"{fw}/{name}"] = compile.symbols(None, elf)
+            if symbols is not None:
+                cls.symbols[f"{fw}/{name}"] = symbols
 
     @classmethod
     def tearDownClass(cls):
@@ -175,9 +191,9 @@ class Images(unittest.TestCase):
             return bytes(ram[address - 0x08000000:address - 0x08000000 + size])
 
         high = symbols["__high_end"] - symbols["__high_start"]
-        high_bin = ROOT / ".work" / fw / key.split("/")[1] / "payload" / "payload.high.bin"
-        self.assertEqual(at(symbols["__high_start"], high), high_bin.read_bytes())
-        low = (ROOT / ".work" / fw / key.split("/")[1] / "payload" / "payload.bin").read_bytes()
+        kept = Path(self.out.name) / "kept" / key
+        self.assertEqual(at(symbols["__high_start"], high), (kept / "payload.high.bin").read_bytes())
+        low = (kept / "payload.bin").read_bytes()
         self.assertEqual(at(symbols["__payload_start"], len(low)), low)
         # Stock body unchanged outside our writes, up to the stock end.
         stock_end = dest + descriptor["relocator_tail"]["words"][2]

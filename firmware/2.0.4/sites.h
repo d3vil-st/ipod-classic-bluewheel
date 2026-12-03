@@ -67,8 +67,8 @@
 #define OSOS_AUDIO_CODEC_SET_RATE_SLOT    0x089cd964u
 
 /* The two `bl AudioSource_Create` (OSOS_SOURCE_FACTORY): the track loaders
- * 0x081d8240 and 0x081fb134. src/flac/flac_hooks.c sends both to
- * cfw_flac_source_factory. */
+ * 0x081d8240 and 0x081fb134. src/formats/formats_hooks.c sends both to
+ * cfw_formats_source_factory. */
 #define OSOS_SOURCE_FACTORY_CALL_A 0x081d826c
 #define OSOS_SOURCE_FACTORY_CALL_B 0x081fb16c
 
@@ -86,6 +86,10 @@
 #define OSOS_DISK_MODE_EXIT       0x0805d62cu
 #define OSOS_DISK_MODE_EXIT_CALL  0x081ae29cu
 #define OSOS_DISK_MODE_LOAD_CALL  0x0804d7c4u
+
+/* Additional formats: SM1_ConfigureCodec 0x0809a7e4's load of the AAC main program
+ * (key 1), the bl SM1_LoadCodecImage after its second SM1_CodecImage_AAC. */
+#define OSOS_SM1_LOAD_AAC_MAIN_CALL 0x0809adecu
 
 /* PowerUI_EnterLightSleep 0x0819a9c8 arms the deep-sleep RTC alarm here:
  * Power_ArmDeepSleepAlarm(minutes), minutes = g_DeepSleepMinutes (30 by
@@ -264,3 +268,12 @@
  * the real check otherwise. PATCH_CALL byte-verifies the stock bl (0xebfd86c7). */
 #define OSOS_SIMPLEIAP_ROUTER_ACCESS_CALL 0x081cbcfcu
 #define OSOS_IAP_CHECK_COMMAND_ACCESS     0x0812d820u
+
+/* SM1_ConfigureCodec, which is also the per-frame submit (argument 0 points at the frame's data pointer, argument 1
+ * is its size), and its first instruction, push {r0, r1, r4-r11, lr}, which the entry wrapper runs itself; its one
+ * bl SM1_SetMemoryMap, in the setup a track's first packet goes through. The same code as 1.1.2's (one call of the
+ * memory map and eight of the image loader in each, in the same order). */
+#define OSOS_SM1_SUBMIT       0x0809a7e4u
+#define OSOS_SM1_SUBMIT_ENTRY 0xe92d4ff3u
+#define OSOS_SM1_SUBMIT_RESUME 0x0809a7e8   /* its second instruction (no suffix: the wrapper's assembly takes it) */
+#define OSOS_SM1_MEMMAP_CALL  0x0809abf8u

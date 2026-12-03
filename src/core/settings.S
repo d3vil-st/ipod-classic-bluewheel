@@ -27,6 +27,13 @@ routine cfw_preferences_hook
     str r0, [r1]
     str r2, [r1, #4]
 #endif
+#if defined(CFW_FEATURE_FORMATS)
+    @ Additional formats (src/formats/formats.c): clear its state (.high.bss is
+    @ not zeroed) and find its DSP programs. r0 (the record) is kept in r4.
+    mov r4, r0
+    bl cfw_formats_boot
+    mov r0, r4
+#endif
 #if defined(CFW_FEATURE_USBDAC)
     @ Settings > USB DAC (src/features/usb_dac.c): clear its state (.high.bss
     @ is not zeroed) and keep the record. r4 is saved above.

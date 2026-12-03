@@ -562,7 +562,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("profile", nargs="?",
-                        help="full, ble, bt, flac, core, albumyear, clicker, resampler, lba "
+                        help="full, ble, bt, formats, core, albumyear, clicker, resampler, lba "
                              "(see build.py)")
     parser.add_argument("--fw", choices=("2.0.4", "2.0.5", "1.1.2", "1.3"),
                         help="firmware the bundle was built for (default: autodetect from "
