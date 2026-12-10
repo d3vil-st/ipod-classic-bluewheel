@@ -501,6 +501,7 @@ int fake_found_visible(int slot) { return row_shown[6 + slot]; }
 const char *fake_found_name(int slot) { return fake_string(0x2000 + (11 + slot) * 0x10); }
 int fake_menu_visible(int which) { return menu_shown[which]; }
 const char *fake_power_value(void) { return fake_string(CFW_BT_Power_Value); }
+const char *fake_panel_value(void) { return fake_string(CFW_BT_Panel_Value); }
 
 int fake_power_state(void)
 {

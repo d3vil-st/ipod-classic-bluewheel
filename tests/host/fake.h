@@ -124,6 +124,8 @@ const char *fake_string(uint32_t id);     /* last Str written, "" if none */
 const char *fake_status(void);            /* bt.c status text, no "Status: " */
 int fake_power_state(void);               /* worker's power_state (cfw_bt_power_state) */
 const char *fake_power_value(void);       /* Bluetooth row's blue value */
+/* The right panel's text: the state, or the connected device's name (then the signal). */
+const char *fake_panel_value(void);
 int fake_row_visible(int slot);           /* device row 0..5 */
 const char *fake_row_name(int slot);
 int fake_refresh_posts(void);             /* 'CFWR' posts to the UI task */

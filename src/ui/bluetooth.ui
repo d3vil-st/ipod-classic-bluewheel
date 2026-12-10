@@ -140,7 +140,9 @@
   </values>
 
   <!-- The right panel's text is CFW_BT_Panel_Value (bt_menu.c): the Power
-       row's value, then the signal while it is polled. -->
+       row's state, or while connected the device's name, then the signal
+       while it is polled. The row itself shows the state only (On,
+       Connected, ...): a name does not fit the split page's list. -->
   <menu id="CFW_BT" title="Bluetooth" style="split" refresh="CFW_BT_R"
         icon="bluetooth-icon.png" icon-value="CFW_BT_Panel">
     <toggle id="CFW_BT_Power" title="Bluetooth"/>

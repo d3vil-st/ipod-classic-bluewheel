@@ -503,13 +503,14 @@ void render(void)
      * the row's SORC and repaint; without it the view keeps the cached
      * blue value from the first render and Power taps appear to do
      * nothing even though the Str updated. */
-    /* While connected the value shows the device instead of "On", like the
-     * iOS status line. A link the module raised on its own gets its
-     * link_mac from AT+A2DPINFO; until that reply lands it reads "Connected".
-     * A dock accessory holds Bluetooth off and Power is refused until it
-     * leaves; "Docked" says why (the status line isn't on the menu). Wired
-     * headphones hold it off too, "Headphones", but Power still turns it on
-     * (bt_power.c). */
+    /* The row's value is the state alone (On, Connected, ...): the split
+     * page's list is too narrow for a device name. While connected the right
+     * panel shows the device instead, like the iOS status line. A link the
+     * module raised on its own gets its link_mac from AT+A2DPINFO; until that
+     * reply lands the panel reads "Connected" too. A dock accessory holds
+     * Bluetooth off and Power is refused until it leaves; "Docked" says why
+     * (the status line isn't on the menu). Wired headphones hold it off too,
+     * "Headphones", but Power still turns it on (bt_power.c). */
     char power_value[NAME_LEN + 32], linked_label[NAME_LEN + 8];
     const char *word =
         bt.power_state == POWER_STARTING ? tr(CFW_BT_T_Starting, "Starting...") :
@@ -526,16 +527,16 @@ void render(void)
     if (linked >= 0)
         device_label(linked_label, sizeof(linked_label), bt.devices[linked].name,
                      bt.devices[linked].mac);
-    /* Linked to a known device: its name instead of "Connected". */
+    /* Linked to a known device: the panel names it in place of "Connected". */
     str_append(power_value, 0, sizeof(power_value),
                bt.power_state == POWER_ON && bt.a2dp >= A2DP_CONNECTED && !cfw_bt_docked() &&
                linked >= 0 ? linked_label : word);
     cfw_irq_restore(flags);
-    set_resource_string(CFW_BT_Power_Value, power_value);
+    set_resource_string(CFW_BT_Power_Value, word);
     osos_menu_item_changed(CFW_BT_Power_Item);
-    /* The right panel (Bluetooth page, Settings hover preview): the Power
-     * row's value, then, while the Settings preview polls it, the signal
-     * glyph after it, as on a Devices row ("\n" puts it on a line of its
+    /* The right panel (Bluetooth page, Settings hover preview): the state, or
+     * the connected device's name, then, while the Settings preview polls it,
+     * the signal glyph after it, as on a Devices row ("\n" puts it on a line of its
      * own, device 2026-11-04; the user wanted it beside the name). Its own
      * Str through a (0x8900, id) source: a UI-resources notify on the ID
      * didn't repaint it (device, 2026-10-28); the Settings model's does. */

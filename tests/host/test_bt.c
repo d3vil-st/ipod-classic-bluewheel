@@ -456,7 +456,8 @@ static void test_connect_streams_and_names_row(void)
     connect_first();
     CHECK(fake_sent("AT+A2DPCONN=112233445566") == 1);
     CHECK(fake_sent("AT+AUDROUTE=1") == 1);
-    CHECK_STR(fake_power_value(), "Headphones");
+    CHECK_STR(fake_power_value(), "Connected"); /* the row: the state; the panel names the device */
+    CHECK(!strncmp(fake_panel_value(), "Headphones", 10));
     CHECK(fake_key_total() == 0);
 }
 
@@ -470,7 +471,8 @@ static void test_missed_link_line_heals(void)
     snprintf(fake_module.link_mac, sizeof(fake_module.link_mac), "112233445566");
     REQUIRE(fake_run_until(linked, LONG) >= 0);
     fake_run(20);
-    CHECK_STR(fake_power_value(), "Headphones");
+    CHECK_STR(fake_power_value(), "Connected"); /* the row: the state; the panel names the device */
+    CHECK(!strncmp(fake_panel_value(), "Headphones", 10));
 }
 
 static void test_resume_on_reconnect_after_drop(void)
@@ -749,7 +751,8 @@ static void test_switch_drops_old_link_first(void)
     CHECK(fake_sent_before("AT+A2DPDISC", "AT+A2DPCONN=665544332211"));
     CHECK(fake_keys(KEY_PAUSE) == 1);
     CHECK(fake_keys(0x24) == 1); /* audio.play on the new link */
-    CHECK_STR(fake_power_value(), "Speaker");
+    CHECK_STR(fake_power_value(), "Connected"); /* the row: the state; the panel names the device */
+    CHECK(!strncmp(fake_panel_value(), "Speaker", 7));
 }
 
 /* A link that won't drop fails the switch instead of paging beside it. */
@@ -764,7 +767,8 @@ static void test_switch_fails_when_old_link_stays(void)
     CHECK(fake_sent("AT+A2DPDISC") == 1);
     CHECK(fake_sent("AT+A2DPCONN=665544332211") == 0);
     CHECK_STR(fake_row_name(1), "Speaker (Couldn't Connect)");
-    CHECK_STR(fake_power_value(), "Headphones");
+    CHECK_STR(fake_power_value(), "Connected"); /* the row: the state; the panel names the device */
+    CHECK(!strncmp(fake_panel_value(), "Headphones", 10));
 }
 
 /* Resting on Bluetooth in Settings (CFW_BT_Hover): the right panel shows the
@@ -1121,7 +1125,7 @@ static void test_dock_during_scan_holds_at_once(void)
     REQUIRE(fake_run_until(power_is_on, LONG) >= 0);
 }
 
-static int shows_headphones(void) { return !strcmp(fake_power_value(), "Headphones"); }
+static int shows_headphones(void) { return !strncmp(fake_panel_value(), "Headphones", 10); }
 
 /* F5 race: iAP's open lands before the worker sees the accessory ID. No
  * BTEN=0 into the accessory's port, the port left to iAP, and Bluetooth
@@ -1645,7 +1649,8 @@ static void test_switch_device_from_search(void)
     REQUIRE(fake_run_until(speaker_connected, LONG) >= 0);
     fake_run(20);
     CHECK_STR(fake_found_name(0), "Speaker (Connected)");
-    CHECK_STR(fake_power_value(), "Speaker");
+    CHECK_STR(fake_power_value(), "Connected"); /* the row: the state; the panel names the device */
+    CHECK(!strncmp(fake_panel_value(), "Speaker", 7));
     fake_run(2000); /* past CONNECT_MS */
     CHECK(!strstr(fake_found_name(0), "Couldn't"));
 }
@@ -2108,7 +2113,8 @@ static void test_disk_mode_exit_rereads_link(void)
     CHECK(fake_sent("AT+A2DPINFO") == 1);
     CHECK(fake_sent("AT+PLIST") == 1);
     fake_run(20);
-    CHECK_STR(fake_power_value(), "Headphones");
+    CHECK_STR(fake_power_value(), "Connected"); /* the row: the state; the panel names the device */
+    CHECK(!strncmp(fake_panel_value(), "Headphones", 10));
 }
 
 static void test_forget_all_empties_list(void)
