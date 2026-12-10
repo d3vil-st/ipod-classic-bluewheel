@@ -281,8 +281,13 @@ static int next_packet(struct sm1opus_source *source, uint8_t *out, uint32_t max
                     if (!input_need(source, n))
                         return 0;
                     source->input_at += n;
-                    if (n < 255)
+                    if (n < 255) {
+                        /* Opus: the time went from the page before, where the dropped packet starts; it is one
+                           20 ms frame (the only kind the source takes), so the next packet starts after it */
+                        if (!source->vorbis)
+                            source->sample += PACKET_FRAMES;
                         break;
+                    }
                 }
                 if (source->segment >= source->segments)
                     continue;
