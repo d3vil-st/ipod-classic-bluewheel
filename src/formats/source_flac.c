@@ -13,7 +13,8 @@
  *
  * Streams the DSP program takes: 8, 12, 16, 20 or 24 bits (16 bits come out: longer samples lose their low bits),
  * 1 or 2 channels, blocks of up to 4096 samples, up to 48 kHz, frames of up to 0x5f00 bytes (OSOS's input buffer),
- * and in stereo a predictor order it decodes in time at the stream's rate (keeps_pace). */
+ * and in stereo a predictor order it decodes in time at the stream's rate (keeps_pace) - at 54 MHz where the
+ * firmware has the boost (every order then), which the hook gives the frames that need it (pace.h). */
 #if defined(CFW_HOST_TEST) || defined(CFW_FEATURE_FORMATS)
 #include <stdint.h>
 #if !defined(CFW_HOST_TEST)
@@ -25,6 +26,7 @@
 #if defined(CFW_HOST_TEST) || (defined(OSOS_SOURCE_FACTORY) && defined(OSOS_SM1_SUBMIT))
 #include "osos_stream.h"
 #include "seek_index.h"
+#include "pace.h"
 
 enum {
     SOURCE_OK = 0,
@@ -352,31 +354,18 @@ static int parse_header(struct sm1flac_source *source)
     return 1;
 }
 
-/* --- what the DSP decodes in time ---------------------------------------- */
+/* --- what the DSP decodes in time (pace.h) ------------------------------ */
 
-/* The program's time for 4,096 samples of a stereo frame, in 0.1 ms (toolkit/sm1's simulator), by the predictor's
- * order: up to 12 the taps are straight-line code and every rate is in time; above it they are a loop of tap pairs,
- * dearer for samples of more than 16 bits (24-bit ones take the joint pass's wide sums). Mono costs half as much,
- * which is in time at any order. Neither depends on the block size. */
-static uint32_t stereo_cost(uint32_t order, uint32_t bps)
-{
-    if (order <= 12)
-        return 0;
-    return bps > 16 ? 610u + 27u * (order - 13u) : 448u + 18u * (order - 13u);
-}
-
-/* At most 90 % of real time (the device runs ~6 % behind the simulator): cost x rate <= 0.9 x 4,096 x 10,000. */
-#define PACE_BUDGET 36864000u
 #define ORDER_LOOKS 8u          /* places over the file whose frames are looked at */
 #define ORDER_FRAMES 4u         /* frames looked at from each */
 
 /* A stereo track whose predictor (an encoder's own choice past the FLAC subset's order 12, e.g. flac --lax) would
- * cost the DSP more than PACE_BUDGET plays with gaps: it does not open. The order is in each frame's first subframe
- * header, the byte after the frame header (0, the type in six bits - 32 + order - 1 for LPC - and the wasted-bits
- * flag); frames from over the whole file are looked at, as an encoder picks the order frame by frame. 1 = in time. */
+ * cost the DSP more than FLAC_PACE, at the fastest clock the firmware gives it, plays with gaps: it does not open.
+ * The order is in each frame's first subframe header (flac_frame_speed reads it the same way); frames from over the
+ * whole file are looked at, as an encoder picks the order frame by frame. 1 = in time. */
 static int keeps_pace(struct sm1flac_source *source)
 {
-    if (source->channels != 2 || stereo_cost(32, source->bps) * source->rate <= PACE_BUDGET)
+    if (source->channels != 2 || flac_stereo_cost(32, source->bps) * source->rate <= FLAC_PACE)
         return 1;
     uint32_t span = source->file_size > source->data_start ? source->file_size - source->data_start : 0, highest = 0;
     for (uint32_t k = 0; k < ORDER_LOOKS; k++) {
@@ -391,7 +380,7 @@ static int keeps_pace(struct sm1flac_source *source)
             source->input_at += size;
         }
     }
-    return stereo_cost(highest, source->bps) * source->rate <= PACE_BUDGET;
+    return flac_stereo_cost(highest, source->bps) * source->rate <= FLAC_PACE;
 }
 
 /* --- the source's virtual methods (slot numbers as in Apple's vtables) --- */

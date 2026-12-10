@@ -14,7 +14,11 @@
  *
  * The programs (made by their generators in toolkit/sm1 when the firmware is built) decode on their own: FLAC
  * frames from the DSP's input, CELT frames of Opus and Vorbis packets from its data memory, where the ARM puts them.
- * The ARM's only part is Vorbis's setup table, which it makes of the stream's headers (vorbis_setup.c). */
+ * The ARM's only part is Vorbis's setup table, which it makes of the stream's headers (vorbis_setup.c).
+ *
+ * A track that the DSP decodes in time only above OSOS's 27 MHz (pace.h: Opus above 176 kb/s, FLAC frames of a high
+ * predictor order) gets 36 or 54 MHz before each of its packets (clock_fast); the next packet of any other track
+ * puts OSOS's divider back. */
 #include <stddef.h>
 #include <stdint.h>
 #include "bindings.h"
@@ -27,6 +31,7 @@
 #include "opus_layout.h"
 #include "vorbis_layout.h"
 #include "vorbis_setup.h"
+#include "pace.h"
 
 #define ARM_CODE __attribute__((target("arm"), noinline))
 #define STRINGIFY_(x) #x
@@ -74,6 +79,10 @@ static struct {
     uint32_t waiting_bytes;
     unsigned short *table;            /* Vorbis: the stream's setup table, from the set-up to the load */
     uint32_t table_words;
+    uint32_t speed;                   /* the DSP's speed the track needs (pace.h; Opus: its packets say; FLAC: the
+                                         highest a frame needed so far) */
+    uint32_t clock_ours;              /* SM1's divider value we wrote (0: none) ... */
+    uint32_t clock_osos;              /* ... in place of OSOS's value */
     uint32_t map[MAP_WORDS];
 } state;
 /* a set-up's packet (the load comes after the driver's entry and would overwrite it): Opus's TOC and frame, or a
@@ -484,16 +493,68 @@ static void vorbis_packet(uint32_t *args, int setup)
     args[1] = 0;
 }
 
+/* --- the DSP's clock ---------------------------------------------------------------------------------------------
+ * SM1 runs at 216 MHz / (clock 2's divider x its own). OSOS sets both from its power level's row of a table: on
+ * 1.1.2 levels 0 and 1 give 27 MHz (clock 2 /2 and SM1 /4, or /4 and /2), lower levels less. Our 36 and 54 MHz are
+ * level 0's clock 2 with SM1 /3 or /2 (/2 is what 2.0.4's and 2.0.5's tables set at level 0 on the same board):
+ * OSOS's own request (Power_BoostAtLeast) holds level 0 for ~200 ms, renewed before every packet, and the divider
+ * is written after it. OSOS writes its value again whenever it changes level, so this runs before each start. Where
+ * OSOS's divider is already as fast (2.0.x) it stays as it is. */
+#if SM1_FAST
+#define CLKCON1      (*(volatile uint32_t *)0x3c500004u)  /* bits 16-23: clock 2's divider (0x40: /2) */
+#define SM1_DIV      (*(volatile uint32_t *)0x38501000u)  /* SM1's divider - 1 */
+#define CLOCK2_HALF  0x40u
+#define DIV_36       2u                                   /* /3: 216 / (2 x 3) = 36 MHz */
+#define DIV_54       1u                                   /* /2: 216 / (2 x 2) = 54 MHz */
+#define BOOST_UNITS  100u                                 /* ~200 ms of level 0 (the profile thread takes 50 / 100 ms) */
+
+static int clock2_half(void)
+{
+    return ((CLKCON1 >> 16) & 0xffu) == CLOCK2_HALF;
+}
+
+static void clock_fast(uint32_t speed)
+{
+    OSOS_CALL(OSOS_POWER_BOOST, void (*)(uint32_t))(BOOST_UNITS);
+    if (!clock2_half())
+        return;                               /* (not at level 0 yet: OSOS's divider stays) */
+    uint32_t divider = SM1_DIV, want = speed >= SPEED_54 ? DIV_54 : DIV_36;
+    if (divider <= want)
+        return;                               /* ours already, or OSOS's is as fast */
+    if (divider != state.clock_ours)
+        state.clock_osos = divider;           /* (not ours from an earlier packet: OSOS's) */
+    state.clock_ours = want;
+    SM1_DIV = want;
+}
+
+/* OSOS's divider back, unless OSOS has changed level since (it wrote its own then). */
+static void clock_restore(void)
+{
+    if (!state.clock_ours)
+        return;
+    if (clock2_half() && SM1_DIV == state.clock_ours)
+        SM1_DIV = state.clock_osos;
+    state.clock_ours = 0;
+}
+#else
+static void clock_fast(uint32_t speed)
+{
+    (void)speed;
+}
+
+static void clock_restore(void)
+{
+}
+#endif
+
 /* --- the driver's steps -------------------------------------------------------------------------------------------- */
 /* The entry, once per packet: args[0] = the pointer to the packet's data pointer, args[1] = its size, as the driver
- * was called; either may be changed. */
-PATCH_ARM void cfw_formats_submit_args(uint32_t *args)
+ * was called; either may be changed. Returns the DSP's speed the packet needs (pace.h; SPEED_27: OSOS's). */
+static int submit(uint32_t *args)
 {
-    if (!live())
-        return;
     const uint8_t *context = (const uint8_t *)(uintptr_t)OSOS_CALL(OSOS_SM1_CONTEXT, fn0)();
     if (!context || context[0x58] != 0)
-        return;                               /* (not the AAC path) */
+        return 0;                             /* (not the AAC path) */
     /* context[0x47]: this call sets the DSP up first (a track's first packet); the load and the map come after */
     int setup = context[0x47] != 0;
     const uint8_t *data = *(const uint8_t *const *)(uintptr_t)args[0];
@@ -503,6 +564,7 @@ PATCH_ARM void cfw_formats_submit_args(uint32_t *args)
         state.kind = NONE;
         state.loaded = 0;
         state.waiting = 0;
+        state.speed = SPEED_27;
         vorbis_table_free();                  /* (a set-up's that no load took) */
         if (data && size > SM1OPUS_PREFIX && word_at(data) == SM1VORB_MARK)
             state.kind = VORBIS;
@@ -513,24 +575,46 @@ PATCH_ARM void cfw_formats_submit_args(uint32_t *args)
         if (state.kind != NONE && !state.programs[state.kind].count)
             state.kind = NONE;
         if (state.kind == NONE)
-            return;
+            return 0;
         cache_state = cached() + 1;
         cache_all = 1;
     } else if (state.kind == NONE || !state.loaded) {
-        return;
+        return 0;
     }
     if (state.kind == VORBIS) {
         vorbis_packet(args, setup);
     } else if (state.kind == OPUS) {
+        state.speed = data && size > SM1OPUS_PREFIX && word_at(data) == SM1OPUS_MARK ?
+                      (data[4] & SM1OPUS_SPEED_MASK) >> SM1OPUS_SPEED_SHIFT : SPEED_27;
         opus_packet(args, setup);
-    } else if (!setup) {
-        /* FLAC: a frame goes to the DSP's input as it is; a filler is a start without input */
+    } else {
+        /* FLAC: a frame goes to the DSP's input as it is; a filler is a start without input. From a frame that needs
+         * a speed on, the track has it. */
         int frame = data && size >= 2 && data[0] == 0xff && (data[1] & 0xfe) == 0xf8;
-        input_reset();
-        entry(frame);
-        if (!frame)
-            args[1] = 0;
+        if (frame && state.speed < SPEED_54) {
+            uint32_t need = flac_frame_speed(data, size);
+            if (need > state.speed)
+                state.speed = need;
+        }
+        if (!setup) {
+            input_reset();
+            entry(frame);
+            if (!frame)
+                args[1] = 0;
+        }
     }
+    return state.kind != NONE ? state.speed : SPEED_27;
+}
+
+PATCH_ARM void cfw_formats_submit_args(uint32_t *args)
+{
+    if (!live())
+        return;
+    uint32_t speed = submit(args);
+    if (speed != SPEED_27)
+        clock_fast(speed);
+    else
+        clock_restore();
 }
 
 /* Branched to from the driver entry's first instruction: the arguments may be replaced, then that instruction runs

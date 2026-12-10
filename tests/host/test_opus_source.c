@@ -6,8 +6,9 @@
  *
  * PACKETS is the stream's audio packets, each as a 32-bit length and its bytes (20 ms each). Reads the whole track,
  * checking every packet record and trailer against PACKETS; then each SEEK_MS: the packets from where it lands must
- * be the stream's, beginning at or before the time and less than two seconds before it. Prints "ok <packets>
- * <duration_ms>", or the failed check, and exits 1. */
+ * be the stream's, beginning at or before the time and less than two seconds before it. Every packet carries the
+ * same speed (SM1OPUS_SPEED_MASK: the DSP's clock, pace.h). Prints "ok <packets> <duration_ms> <speed>", or the
+ * failed check, and exits 1. */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,6 +28,7 @@ typedef int (*format_fn)(void *, uint8_t *);
 
 static uint8_t **packets;
 static uint32_t *sizes, count;
+static int speed = -1;            /* the packets' speed bits (-1: none seen yet) */
 
 static void fail(const char *what, uint32_t a, uint32_t b)
 {
@@ -57,11 +59,15 @@ static int play(void *source, int first, int expect_fresh)
                     if (sizes[index] == bytes - SM1OPUS_PREFIX && !memcmp(packets[index], data + SM1OPUS_PREFIX, sizes[index]))
                         break;
             }
+            if (speed < 0)
+                speed = (int)((data[4] & SM1OPUS_SPEED_MASK) >> SM1OPUS_SPEED_SHIFT);
+            if ((int)((data[4] & SM1OPUS_SPEED_MASK) >> SM1OPUS_SPEED_SHIFT) != speed)
+                fail("the speed differs between packets", (uint32_t)index, data[4]);
             if (begun < 0) {
                 begun = index;
                 if ((data[4] & SM1OPUS_FRESH) != (expect_fresh ? SM1OPUS_FRESH : 0))
                     fail("the first packet's flag", data[4], 0);
-            } else if (data[4]) {
+            } else if (data[4] & ~SM1OPUS_SPEED_MASK) {
                 fail("a flag on a later packet", (uint32_t)index, data[4]);
             }
             if (index >= (int)count || sizes[index] != bytes - SM1OPUS_PREFIX || memcmp(packets[index], data + SM1OPUS_PREFIX, sizes[index]))
@@ -265,7 +271,7 @@ int main(int argc, char **argv)
             fail("seek landed far from the time", ms, starts);
     }
     SLOT(source, 1, delete_fn)(source);
-    printf("ok %u %u\n", count, duration);
+    printf("ok %u %u %d\n", count, duration, speed > 0 ? speed : 0);
     return 0;
 }
 #endif

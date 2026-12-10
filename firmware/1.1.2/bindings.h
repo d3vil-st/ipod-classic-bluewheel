@@ -109,6 +109,12 @@
  * same code-to-mode mapping instruction for instruction; its literal pool
  * points here. */
 #define OSOS_POWER_MODE               0x08911ac4u
+/* Power_BoostAtLeast(n) (ARM, in IRAM0: run-time address = 0x22000000 + its file offset 0x4bc8 - 0x800 - the
+ * power code is part of the IRAM0 block copied at boot, NOT at file_offset + 0x07ff49b8; one literal points here):
+ * Power_RequestFlags (0x2200ae2c) word 3 = max(it, n), then the level is evaluated again; a non-zero word 3 holds
+ * OSOS's power level at 0 (full speed), and the profile thread takes 50 from it every 100 ms. Same bytes as 2.0.4's.
+ * The additional formats' 36 MHz for the DSP (src/formats/pace.h). */
+#define OSOS_POWER_BOOST              0x220043c8u
 
 /* Minutes from light sleep to deep sleep (see firmware/2.0.4/bindings.h):
  * PowerUI_EnterLightSleep 0x08178c60 loads it through

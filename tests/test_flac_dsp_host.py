@@ -32,13 +32,20 @@ class FlacDspSourceHost(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.dir = Path(cls.tmp.name)
-        cls.binary = cls.dir / "test_dsp_flac_source"
-        command = ["gcc", *FLAGS, *(f"-I{p}" for p in INCLUDES), *map(str, SOURCES), "-o", str(cls.binary)]
+        cls.binary = cls.build("test_dsp_flac_source")
+        # as the firmwares with OSOS's power boost bound build it: the DSP at 36 MHz where a frame needs it
+        cls.fast_binary = cls.build("test_dsp_flac_source_36", "-DCFW_HOST_SM1_FAST")
+
+    @classmethod
+    def build(cls, name, *defines):
+        binary = cls.dir / name
+        command = ["gcc", *FLAGS, *defines, *(f"-I{p}" for p in INCLUDES), *map(str, SOURCES), "-o", str(binary)]
         result = subprocess.run(command + SANITIZE, capture_output=True, text=True)
         if result.returncode:
             result = subprocess.run(command, capture_output=True, text=True)
         if result.returncode:
             raise AssertionError("host build failed:\n" + result.stderr)
+        return binary
 
     @classmethod
     def tearDownClass(cls):
@@ -56,26 +63,27 @@ class FlacDspSourceHost(unittest.TestCase):
                        check=True)
         return path
 
-    def run_source(self, path, *seeks):
-        return subprocess.run([str(self.binary), str(path), *map(str, seeks)], capture_output=True, text=True)
+    def run_source(self, path, *seeks, binary=None):
+        return subprocess.run([str(binary or self.binary), str(path), *map(str, seeks)], capture_output=True, text=True)
 
-    def played(self, path, *seeks):
-        """The driver's numbers for a track it took: frames, packets, duration in ms, rate."""
-        result = self.run_source(path, *seeks)
+    def played(self, path, *seeks, binary=None):
+        """The driver's numbers for a track it took: frames, packets, duration in ms, rate, frames that need 36 MHz,
+        frames that need 54 MHz."""
+        result = self.run_source(path, *seeks, binary=binary)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         out = result.stdout.split()
         self.assertEqual(out[0], "ok", result.stdout)
         return [int(v) for v in out[1:]]
 
-    def refused(self, path):
-        result = self.run_source(path)
+    def refused(self, path, binary=None):
+        result = self.run_source(path, binary=binary)
         self.assertNotEqual(result.returncode, 0, path.name)
         self.assertIn("open failed", result.stdout, path.name)
 
     def test_whole_track_and_seeks(self):
         """Ten seconds, so that a Read does not hold the track (several Reads, and seeks beyond the first)."""
         path = self.encode("whole", seconds=10.0)
-        frames, packets, duration, rate = self.played(path, 0, 1, 2500, 9990, 5000, 40)
+        frames, packets, duration, rate, _, _ = self.played(path, 0, 1, 2500, 9990, 5000, 40)
         self.assertEqual((duration, rate), (10000, 44100))
         self.assertEqual(frames, -(-441000 // 4096))
         # (four starts of the DSP for a frame of 4,096 samples, fewer for the last)
@@ -104,7 +112,7 @@ class FlacDspSourceHost(unittest.TestCase):
         for block, per_frame in ((1152, 2), (576, 1), (4096, 4), (2304, 3)):
             with self.subTest(block):
                 path = self.encode(f"block-{block}", seconds=2.0, block=block)
-                frames, packets, _, _ = self.played(path, 1000)
+                frames, packets, _, _, _, _ = self.played(path, 1000)
                 whole, rest = divmod(88200, block)
                 self.assertEqual(frames, whole + (1 if rest else 0))
                 self.assertEqual(packets, whole * per_frame + -(-rest // 1024))
@@ -130,6 +138,28 @@ class FlacDspSourceHost(unittest.TestCase):
                     self.played(path, 1500)
                 else:
                     self.refused(path)
+
+    def test_faster_dsp_for_the_frames_that_need_it(self):
+        """Where the firmware has the boost: every stereo order opens, and the hook gives each frame the lowest of
+        27 / 36 / 54 MHz that decodes it in time at its rate and sample size - none of a track in time at 27 MHz."""
+        for name, rate, bps, order, channels, speed in (
+                ("24-48-o18", 48000, 24, 18, 2, 0), ("24-48-o19", 48000, 24, 19, 2, 36),
+                ("24-48-o28", 48000, 24, 28, 2, 36), ("24-48-o29", 48000, 24, 29, 2, 54),
+                ("24-48-o32", 48000, 24, 32, 2, 54),
+                ("24-44-o21", 44100, 24, 21, 2, 0), ("24-44-o22", 44100, 24, 22, 2, 36),
+                ("24-44-o31", 44100, 24, 31, 2, 36), ("24-44-o32", 44100, 24, 32, 2, 54),
+                ("16-48-o30", 48000, 16, 30, 2, 0), ("16-48-o32", 48000, 16, 32, 2, 36),
+                ("16-44-o32", 44100, 16, 32, 2, 0), ("24-48-o32-mono", 48000, 24, 32, 1, 0),
+                ("24-48-o12", 48000, 24, 12, 2, 0)):
+            with self.subTest(name):
+                path = self.encode(name, channels=channels, rate=rate, bps=bps, order=order, seconds=3.0)
+                frames, _, _, _, at36, at54 = self.played(path, 1500, binary=self.fast_binary)
+                wanted = at36 if speed == 36 else at54 if speed == 54 else at36 + at54
+                if speed:
+                    self.assertGreaterEqual(wanted, frames - 1)     # (the last, short frame may differ)
+                    self.assertGreater(wanted, 0)
+                else:
+                    self.assertEqual(wanted, 0)
 
     def test_tag_before_the_stream(self):
         plain = self.encode("tagged-in")

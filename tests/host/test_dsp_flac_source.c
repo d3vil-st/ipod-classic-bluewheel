@@ -7,7 +7,9 @@
  * The source decodes nothing: it hands on each FLAC frame whole, with a filler packet for every further 1,024
  * samples of the frame. Reads the whole track - the frames must be the file's bytes from the first frame to the end,
  * in order, each with its fillers and times - then each SEEK_MS, in this track and in one just opened: the Read after
- * it must begin with the frame that holds the time and go on to the end. Prints "ok <frames> <packets> <duration_ms> <rate>", or the failed check, and
+ * it must begin with the frame that holds the time and go on to the end. Prints "ok <frames> <packets> <duration_ms>
+ * <rate> <at36> <at54>" (the frames that need the DSP at 36 / 54 MHz, pace.h's flac_frame_speed), or the failed
+ * check, and
  * exits 1. */
 #include <stdint.h>
 #include <stdio.h>
@@ -15,6 +17,7 @@
 #include <string.h>
 
 #include "fake_stream.h"
+#include "pace.h"
 
 void *cfw_formats_flac_source_new(void);
 
@@ -34,7 +37,7 @@ static uint64_t total;
 
 /* the frames of the first pass: where each begins in the file, its first sample and its length in samples */
 static struct frame { uint32_t offset, block; uint64_t sample; } *frames;
-static uint32_t frame_count;
+static uint32_t frame_count, frames_at[3];
 
 static void fail(const char *what, uint32_t a, uint32_t b)
 {
@@ -107,6 +110,7 @@ static uint32_t play(void *source, int first)
                 frames[index].sample = sample;
                 frames[index].block = block_of(data);
                 frame_count = index + 1;
+                frames_at[flac_frame_speed(data, bytes)]++;
             } else if (index >= frame_count) {
                 fail("a frame past the last", index, frame_count);
             }
@@ -223,6 +227,6 @@ int main(int argc, char **argv)
         fail("a seek to the end taken", duration, 0);
 
     SLOT(source, 1, delete_fn)(source);
-    printf("ok %u %u %u %u\n", frame_count, packets, duration, rate);
+    printf("ok %u %u %u %u %u %u\n", frame_count, packets, duration, rate, frames_at[SPEED_36], frames_at[SPEED_54]);
     return 0;
 }

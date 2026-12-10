@@ -44,8 +44,8 @@ Vorbis, the stream's setup table, made of its headers).
 
 | Format | What plays | Not taken (the track does not open) |
 |---|---|---|
-| FLAC (`.flac`) | 8 to 24 bits (16 come out), mono or stereo, blocks up to 4,096 samples | more than two channels, larger blocks; in stereo, a predictor order the DSP cannot decode in time - above 18 for more than 16 bits at 48 kHz, above 21 at 44.1 kHz, above 30 for 16 bits at 48 kHz (only files encoded outside the FLAC subset, such as `flac --lax`, have orders above 12) |
-| Ogg Opus | CELT-only streams of one 20 ms frame a packet, mono or stereo (what encoders make for music by default), up to 200 kb/s on average | SILK and hybrid frames (speech modes, low bitrates), other frame lengths, several frames a packet, more than two channels; above 200 kb/s, which the DSP does not decode in time |
+| FLAC (`.flac`) | 8 to 24 bits (16 come out), mono or stereo, blocks up to 4,096 samples | more than two channels, larger blocks |
+| Ogg Opus | CELT-only streams of one 20 ms frame a packet, mono or stereo (what encoders make for music by default), any bit rate | SILK and hybrid frames (speech modes, low bitrates), other frame lengths, several frames a packet, more than two channels |
 | Ogg Vorbis | mono or stereo, blocks of 256 / 2,048 samples (every encoder's choice at 44.1 and 48 kHz), floor 1 | floor 0 (encoders before 2001), other block sizes, more than two channels |
 
 All three: sample rates 8, 11.025, 12, 16, 22.05, 24, 32, 44.1 and 48 kHz (the
@@ -54,6 +54,17 @@ other rate, 88.2 / 96 kHz included, does not open. The tools that fill the
 iPod's database take `.flac` files only, so an Ogg file may carry that name:
 the content decides. Tags, artwork and gapless joins are the database's, as
 for any track.
+
+OSOS 1.1.2 clocks the DSP at 27 MHz. A track that needs more plays with the
+DSP faster, at the lower of two speeds that keeps pace: 36 MHz (divider 3) for
+Opus up to 320 kb/s on average and moderate FLAC predictor orders, 54 MHz
+(divider 2, what 2.0.4 and 2.0.5 themselves set on the same hardware) above
+that - Opus above 176 kb/s on average and FLAC frames whose predictor order is
+above 18 (more than 16 bits at 48 kHz), 21 (at 44.1 kHz) or 30 (16 bits at
+48 kHz) need either. OSOS's own request keeps its fastest power level while
+such a track plays, and the DSP's divider is set before each of its packets
+(where 2.0.4 and 2.0.5 already run it as fast, it is left alone). Every other
+track runs at OSOS's clock, as before.
 
 On the iPod Video (1.3) `formats` is FLAC alone, decoded on the ARM; Opus and
 Vorbis are planned there.

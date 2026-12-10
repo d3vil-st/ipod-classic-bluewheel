@@ -193,6 +193,10 @@
  * (HCLDO) off about 100 ms after the byte changes. Written by the
  * power-mode handler 0x0815aa30 (literal 0x0815ac4c). */
 #define OSOS_POWER_MODE               0x089d2f94u
+/* Power_BoostAtLeast(n) (ARM, in IRAM0: run-time address = 0x22000000 + file offset 0x4c3c - 0x800; one
+ * literal points here): 2.0.4's code byte for byte, on Power_RequestFlags 0x2200af7c, its branch to
+ * Power_EvaluateLevel 0x220029ac (also 2.0.4's bytes). The additional formats' 36 MHz (src/formats/pace.h). */
+#define OSOS_POWER_BOOST              0x2200443cu
 
 /* Minutes from hold Play (light sleep) to deep sleep: PowerUI_EnterLightSleep
  * 0x0819b28c arms an RTC alarm (kernel signal 0x11) for this many minutes,

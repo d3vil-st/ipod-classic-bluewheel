@@ -57,13 +57,20 @@ class OpusSourceHost(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.dir = Path(cls.tmp.name)
-        cls.binary = cls.dir / "test_opus_source"
-        command = ["gcc", *FLAGS, *(f"-I{p}" for p in INCLUDES), *map(str, SOURCES), "-o", str(cls.binary)]
+        cls.binary = cls.build("test_opus_source")
+        # as the firmwares with OSOS's power boost bound build it: the DSP at 36 MHz where a stream needs it
+        cls.fast_binary = cls.build("test_opus_source_36", "-DCFW_HOST_SM1_FAST")
+
+    @classmethod
+    def build(cls, name, *defines):
+        binary = cls.dir / name
+        command = ["gcc", *FLAGS, *defines, *(f"-I{p}" for p in INCLUDES), *map(str, SOURCES), "-o", str(binary)]
         result = subprocess.run(command + SANITIZE, capture_output=True, text=True)
         if result.returncode:
             result = subprocess.run(command, capture_output=True, text=True)
         if result.returncode:
             raise AssertionError("host build failed:\n" + result.stderr)
+        return binary
 
     @classmethod
     def tearDownClass(cls):
@@ -82,8 +89,8 @@ class OpusSourceHost(unittest.TestCase):
         listing.write_bytes(b"".join(struct.pack("<I", len(p)) + p for p in packets[2:]))
         return path, listing, len(packets) - 2
 
-    def run_source(self, path, listing, *seeks):
-        result = subprocess.run([str(self.binary), str(path), str(listing), *map(str, seeks)],
+    def run_source(self, path, listing, *seeks, binary=None):
+        result = subprocess.run([str(binary or self.binary), str(path), str(listing), *map(str, seeks)],
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result.stdout.split()
@@ -94,6 +101,7 @@ class OpusSourceHost(unittest.TestCase):
         self.assertEqual(out[0], "ok")
         self.assertEqual(int(out[1]), count)
         self.assertAlmostEqual(int(out[2]), 40000, delta=40)
+        self.assertEqual(out[3], "0")                  # 96 kb/s: OSOS's 27 MHz
 
     def test_long_comment_header(self):
         """OpusTags over several pages (a tag longer than a page) is passed over."""
@@ -102,20 +110,41 @@ class OpusSourceHost(unittest.TestCase):
         self.assertEqual(int(out[1]), count)
 
     def test_refuses_what_the_dsp_program_does_not_render(self):
-        """Speech modes and frames that are not 20 ms would play as silence, a stream above 200 kb/s would fall behind:
-        such a track does not open (one of 192 kb/s does)."""
-        path, listing, _ = self.clip("cbr192", 3, "-b:a", "192k", "-vbr", "off")
+        """Speech modes and frames that are not 20 ms would play as silence; without the boost (a firmware with no
+        faster DSP) a stream above 176 kb/s would fall behind: such a track does not open (one of 160 kb/s does)."""
+        path, listing, _ = self.clip("cbr160", 3, "-b:a", "160k", "-vbr", "off")
         result = subprocess.run([str(self.binary), str(path), str(listing)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         for name, options in (("speech", ("-application", "voip", "-b:a", "12k", "-ac", "1")),
                               ("speech2", ("-application", "voip", "-b:a", "16k")),
                               ("short", ("-frame_duration", "10")),
                               ("long", ("-frame_duration", "60")),
+                              ("cbr192", ("-b:a", "192k", "-vbr", "off")),
                               ("fast", ("-b:a", "256k", "-vbr", "off"))):
             path, listing, _ = self.clip(name, 3, *options)
             result = subprocess.run([str(self.binary), str(path), str(listing)], capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0, name)
             self.assertIn("open failed", result.stdout, name)
+
+    def test_faster_dsp_above_176_kbps(self):
+        """Where the firmware has the boost, every packet of a stream says the DSP's speed it needs: 27 MHz up to
+        176 kb/s on average, 36 up to 320, 54 above (where every 20 ms frame keeps pace): no bit rate is refused."""
+        for name, options, speed in (("cbr160", ("-b:a", "160k", "-vbr", "off"), "0"),
+                                     ("cbr192", ("-b:a", "192k", "-vbr", "off"), "1"),
+                                     ("cbr256", ("-b:a", "256k", "-vbr", "off"), "1"),
+                                     ("vbr256", ("-b:a", "256k"), "1"),
+                                     ("cbr256-mono", ("-b:a", "256k", "-vbr", "off", "-ac", "1"), "1"),
+                                     ("cbr310", ("-b:a", "310k", "-vbr", "off"), "1"),
+                                     ("cbr400", ("-b:a", "400k", "-vbr", "off"), "2"),
+                                     ("cbr510", ("-b:a", "510k", "-vbr", "off"), "2")):
+            with self.subTest(name):
+                path, listing, count = self.clip(name, 3, *options)
+                out = self.run_source(path, listing, 0, 1500, binary=self.fast_binary)
+                self.assertEqual((out[0], int(out[1]), out[3]), ("ok", count, speed))
+        path, listing, _ = self.clip("short", 3, "-frame_duration", "10")
+        result = subprocess.run([str(self.fast_binary), str(path), str(listing)], capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("open failed", result.stdout)
 
     def test_mono(self):
         path, listing, count = self.clip("mono", 5, "-ac", "1")

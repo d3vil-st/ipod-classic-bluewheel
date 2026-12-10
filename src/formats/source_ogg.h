@@ -9,6 +9,8 @@
 #define SM1OPUS_PREFIX 8u
 #define SM1OPUS_MARK   0x6f314d53u   /* "SM1o" */
 #define SM1OPUS_FRESH  1u            /* flag word: the packet does not follow the one before (a track's first, a seek) */
+#define SM1OPUS_SPEED_SHIFT 2u       /* flag word bits 2-3, on every packet: the DSP's speed the stream needs (pace.h) */
+#define SM1OPUS_SPEED_MASK  (3u << SM1OPUS_SPEED_SHIFT)
 
 /* A Vorbis packet from the same source (an Ogg file whose stream is Vorbis): the prefix with this mark, then - with
    SM1VORB_HEADERS, on every packet that follows no other - {identification header's size, the header, setup header's

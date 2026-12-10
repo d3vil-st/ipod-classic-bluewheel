@@ -33,6 +33,7 @@
 #include "osos_stream.h"
 #include "source_ogg.h"
 #include "seek_index.h"
+#include "pace.h"
 #include "vorbis_layout.h"
 #include "vorbis_setup.h"
 
@@ -56,7 +57,6 @@ enum {
 #define READ_PACKETS    0x600u
 #define PROBE_PACKETS   16u       /* Opus: the packets looked at when a track is opened (a third of a second) */
 #define MAX_PACKET      0x2000u   /* an Opus packet is at most 61 frames of 1275 bytes; none that long is handed on */
-#define OPUS_MAX_RATE   200000u   /* bits a second, on average: what the DSP decodes in time (parse_header) */
 
 /* Input window, as flac/flac_core.h keeps it: every byte at an address congruent to its file offset modulo
  * INPUT_ALIGN and whole INPUT_CHUNK reads, because the file stream may DMA straight into the buffer. */
@@ -97,6 +97,7 @@ struct sm1opus_source {
     uint8_t in_page, continued;
     uint8_t drop_partial;     /* after a seek: the rest of a packet begun before the page is not a packet */
     uint8_t fresh;            /* the next packet handed out does not follow the one before (open, seek) */
+    uint8_t speed;            /* Opus: the DSP's speed this stream needs (pace.h): every packet says so */
     uint64_t page_granule;
     uint64_t sample;          /* granule position (pre-skip included) at the start of the next packet */
     uint32_t seek_ms;         /* a Seek not done yet: its time (seek_pending), done by the next Read */
@@ -441,6 +442,7 @@ static int parse_header(struct sm1opus_source *source)
     if (next_packet(source, head, sizeof head, &size) != 1 || size < 19)
         return 0;
     source->vorbis = 0;
+    source->speed = SPEED_27;
     source->rate = OPUS_RATE;
     static const char vorbis[7] = { 1, 'v', 'o', 'r', 'b', 'i', 's' };
     int is_vorbis = size == VORBIS_ID_BYTES;
@@ -500,9 +502,11 @@ static int parse_header(struct sm1opus_source *source)
         cfw_osos_delete(probe);
     if (!takes || !find_length(source))
         return 0;
-    /* The DSP keeps pace with frames of up to about 500 bytes (192 kb/s CBR takes 93 % of its time, the parse growing
-     * with the bytes): a stream above OPUS_MAX_RATE on average would fall behind and break up. */
-    return (uint64_t)(source->file_size - source->data_start) * 8u * OPUS_RATE <= (uint64_t)OPUS_MAX_RATE * source->total;
+    /* The DSP's time grows with a frame's bytes (pace.h): a stream above OPUS_MAX_RATE on average would fall behind
+     * and break up; one above OPUS_RATE_27 plays with the DSP faster. */
+    uint64_t bits = (uint64_t)(source->file_size - source->data_start) * 8u;
+    source->speed = (uint8_t)opus_speed(bits, source->total);
+    return bits * OPUS_RATE <= (uint64_t)OPUS_MAX_RATE * source->total;
 }
 
 static int open_track(struct sm1opus_source *source, const char *path)
@@ -660,7 +664,8 @@ static int read_packets(struct sm1opus_source *source, uint8_t *buf, int32_t siz
                 result = SOURCE_END;
                 break;
             }
-            uint32_t samples, mark = SM1OPUS_MARK, flags = source->fresh ? SM1OPUS_FRESH : 0;
+            uint32_t samples, mark = SM1OPUS_MARK, flags = (source->fresh ? SM1OPUS_FRESH : 0) |
+                                                           ((uint32_t)source->speed << SM1OPUS_SPEED_SHIFT);
             if (source->vorbis) {
                 if (got < 0 || bytes < 1 || (packet[0] & 1))
                     continue;                        /* not an audio packet */
