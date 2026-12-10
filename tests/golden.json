@@ -4,15 +4,15 @@
     "osos.bin": "6624e105830f5c8b28762bbe45d05ca31f4c2c958436bfd72e01023313ad0a90"
   },
   "1.1.2/ble": {
-    "CFW_EXTRA.BIN": "846e719b5756a472b60d571ae3423839fb963b756d68be65d11d79446c9129aa",
+    "CFW_EXTRA.BIN": "ce6b59068bbe3bb0f6476e1f067aa91c6f89eabf1f28a6c638071642a6e33733",
     "osos.bin": "8a9cd78b57182dc2942d76f5c5a2f844bd0ed513432bbbf261871e9fbfdabdd7"
   },
   "1.1.2/bt": {
-    "CFW_EXTRA.BIN": "c199a02418d450f1113937c62705beaf5a3a5ebdcdec77aa37891b90d2df3d9d",
+    "CFW_EXTRA.BIN": "68f922c4336d0cb5bb37a832f73bf4229c9dde32535e30eefebea1d548da853d",
     "osos.bin": "94403efe0f01bd11e7e74cee6b89a1608752ace3d94c1de4ddf9598f01f1d094"
   },
   "1.1.2/bt+lba48": {
-    "CFW_EXTRA.BIN": "c199a02418d450f1113937c62705beaf5a3a5ebdcdec77aa37891b90d2df3d9d",
+    "CFW_EXTRA.BIN": "68f922c4336d0cb5bb37a832f73bf4229c9dde32535e30eefebea1d548da853d",
     "osos.bin": "913c4a08db63185ae4afa7d51292d52769c523dfe5323b636769cea278d0caa0"
   },
   "1.1.2/clicker": {
@@ -29,15 +29,15 @@
   },
   "1.1.2/formats": {
     "CFW_EXTRA.BIN": null,
-    "osos.bin": "48e6bd3f2ca5ef6e846b6d66e5c85bba6adcae69b3a011141bfa2e03dafeef1f"
+    "osos.bin": "90e98c85345a3bb0f5c38b6f327ac01ee0024ffeb1dee1b94557e8ff6f13c201"
   },
   "1.1.2/full": {
-    "CFW_EXTRA.BIN": "f0a8dfcd7a907e944e908d3d4ac1b7ef103314ab899b1ec68c7fee179eb26508",
-    "osos.bin": "8368158ad5e8029f547695a2d8afe416304cac5d34816b52d821830312e5da85"
+    "CFW_EXTRA.BIN": "9047e3d4d558560bbb7aa9c244b5cd13986199985ed9e8c59bfb19dfc4f2744c",
+    "osos.bin": "ea33aadf63068c2f2f0f802de77e1e5a133b2fdabde736fb89a157ce102ca86b"
   },
   "1.1.2/full+debug": {
-    "CFW_EXTRA.BIN": "661130b418264c2e80fa9e235e5018574fedbc3923be95e0ae6eb08c21274a84",
-    "osos.bin": "f9b8473e53102ba5881fdb8c001a5581505f285270f3be01dc7c8088fbdc8a89"
+    "CFW_EXTRA.BIN": "3e50e922fe398b6ed9e79e0a184f413349a1db79107c4073b61d865b9c727834",
+    "osos.bin": "a4e029767f3626bb54aa5cd894c2d47e1b193af6dfe4aa1746efa22430881bf1"
   },
   "1.1.2/lba": {
     "CFW_EXTRA.BIN": null,
@@ -56,11 +56,11 @@
     "osos.bin": "cce7f921c20874623a5cab46e125feffaec10014347170c4ad1d8cb61bd58de3"
   },
   "2.0.4/ble": {
-    "CFW_EXTRA.BIN": "c3d1e4d1097d37c4d0d682734e83585154394d642a18a5c1dbece18797749373",
+    "CFW_EXTRA.BIN": "f9ca1d4bb356c9f28b6d73a5ed69a9f3242398ecd01e42cd82dd1c2c04c2e7d4",
     "osos.bin": "d5116697e7841e5638ee3eabd4f4f317b826420ffdb545319a7cdbef54abdf38"
   },
   "2.0.4/bt": {
-    "CFW_EXTRA.BIN": "54d0b2c1aaca1b98dbcfc49f5f03bcbe58d257d5a0a421c375d6dbc6ab03fc5f",
+    "CFW_EXTRA.BIN": "e74c1436b8a31da01b52af9ef5b73d461a2caccd941c6d8df9c955e1b2aecce8",
     "osos.bin": "537bee28d919c5776b1ccee7ed72d3f6ea4c83280ef122984f117bbcde9a478c"
   },
   "2.0.4/clicker": {
@@ -77,15 +77,15 @@
   },
   "2.0.4/formats": {
     "CFW_EXTRA.BIN": null,
-    "osos.bin": "f78ae61c58a65663132279739e93c0776548b6eb4f1aa62850a3c828c00794bd"
+    "osos.bin": "630f9c977f3224a9db0072da3c403115dd7f9922dacc54815b31f68b31ced07a"
   },
   "2.0.4/full": {
-    "CFW_EXTRA.BIN": "297006b48153d92663db811ae62322a763ded83730c834c2de8ddd667a3edf88",
-    "osos.bin": "e1648b678eec4570bb9de7f1b5888008b3488cbdee70216ca27550303d2b7010"
+    "CFW_EXTRA.BIN": "d370d4323d480f0f3e8d8ab74cb555cb7c077fd89da4a5c8810f2f96e0a8f36d",
+    "osos.bin": "884f5eb947309d6b70aa8f2b106a2816def8c5c9b11900fc09d62672c11ada73"
   },
   "2.0.4/full+debug": {
-    "CFW_EXTRA.BIN": "1ecba76706871caa8b70be288fd9753e46b28a5801dea21485210787e6b3aa80",
-    "osos.bin": "e73d371faee0d358bb879c82d3656a67e9defeef7600a5ce7e917c1ba1de80b6"
+    "CFW_EXTRA.BIN": "262b02ccefdef716e5a50d72bb6e64a00fc1518c17a887d2ca1929fc85b5dcfd",
+    "osos.bin": "c8c3b963d80e3e359c1e314a97b3bf1a6bd0bf82055c31ab273f7614c9894910"
   },
   "2.0.4/resampler": {
     "CFW_EXTRA.BIN": null,
@@ -100,11 +100,11 @@
     "osos.bin": "755b5531f48cdc01e6175a4c285f5196696fbf8147fe28fc668f9b75b26902f4"
   },
   "2.0.5/ble": {
-    "CFW_EXTRA.BIN": "3484dd7ed291e08e5be04dadec1c82adecc2bd97415f935400ba6ed7d0de1ca9",
+    "CFW_EXTRA.BIN": "3c5777d8e91bc0d657901a2a013d983c657895059458876d3ab4d20db6bbe3bb",
     "osos.bin": "c8e71e5d0d615379b555676550d48059b70a6a83d4f4f2923e23f027152d2d0a"
   },
   "2.0.5/bt": {
-    "CFW_EXTRA.BIN": "c2613b81545c0d55c8974b050a44d115100a06f15808b3cb0923becdcfdd1882",
+    "CFW_EXTRA.BIN": "1876e66f35a13e648ced8df58c5f9199a45a0e8675d5acaf37cbeec525c99bbe",
     "osos.bin": "969ff4884fddad5a71654529b2ee426fe9c6175e960a798dcd14bdafed96ed71"
   },
   "2.0.5/clicker": {
@@ -121,15 +121,15 @@
   },
   "2.0.5/formats": {
     "CFW_EXTRA.BIN": null,
-    "osos.bin": "6c23f318694ed41cbcc4d5468163e5cb2905ca2d35a88bdf9b9f6c3a0c5d9b14"
+    "osos.bin": "a2f142f0205a2aa8a8f5a764dad42b8793ce6fd5aa40d90e1d3f8f9dcf890311"
   },
   "2.0.5/full": {
-    "CFW_EXTRA.BIN": "b5d1c44cc168e9e058c3737c824a6c5c36cff116a912d72b1441b077d5f89098",
-    "osos.bin": "4049e7a7a394341e016a30669f5d807f2302220168736ddf698e1d3c3449351b"
+    "CFW_EXTRA.BIN": "1afc4036beeda9b8b55c96068d71a3293ce1fe58490ba5df43a4ce24de0c011d",
+    "osos.bin": "41e403255d64ecce8194f48341ef6832c68c2dc6f67026a1ec60b6133cbe0e5c"
   },
   "2.0.5/full+debug": {
-    "CFW_EXTRA.BIN": "42d47b5a99102d4a77490d3044545c88149322ffe929cbc31fa53844d2564a94",
-    "osos.bin": "fb24b640c0d8a400b5958314afe10c04f113b55f632acd7a903edd6fddd382e9"
+    "CFW_EXTRA.BIN": "21886bb85ec4da86aaf790289cbea2f6a8c7d89a92b6d307f0fdfc766cf058a2",
+    "osos.bin": "924a0e91498bf296a51e21470689dd146c298f392b2eee40dac80daf70013a68"
   },
   "2.0.5/resampler": {
     "CFW_EXTRA.BIN": null,
