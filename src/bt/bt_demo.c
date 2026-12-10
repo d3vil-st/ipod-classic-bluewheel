@@ -12,14 +12,18 @@
 #include "bt_uart.h"
 #include "osos.h"
 
-/* What a search finds; the last one is out of range, so its connect fails. */
+/* What a search finds; the last one is out of range, so its connect fails.
+ * rssi is AT+RSSI's value on the module's own scale (bt.c signal_bars_for:
+ * 0 = fine, 4..6 up close, -7 a few metres away), not dBm: the headphones
+ * show 4-5 bars, the speaker 2-3. */
+#define OUT_OF_RANGE (-128)
 static const struct demo_device {
     const char *mac, *name;
-    int8_t rssi; /* 0: out of range */
+    int8_t rssi;
 } nearby[] = {
-    {"D0D0D0000001", "Demo Headphones", -48},
-    {"D0D0D0000002", "Demo Speaker", -63},
-    {"D0D0D0000003", "Demo Car Kit", 0},
+    {"D0D0D0000001", "Demo Headphones", 2},
+    {"D0D0D0000002", "Demo Speaker", -16},
+    {"D0D0D0000003", "Demo Car Kit", OUT_OF_RANGE},
 };
 enum { NEARBY = sizeof nearby / sizeof nearby[0] };
 
@@ -234,7 +238,7 @@ static void module_command(const char *at)
         int i = device(ARG("+A2DPCONN="));
         say(REPLY_MS, "OK");
         set_a2dp(REPLY_MS, 2);
-        if (i >= 0 && nearby[i].rssi) {
+        if (i >= 0 && nearby[i].rssi != OUT_OF_RANGE) {
             module.paired[i] = 1;
             module.link = i;
             module.a2dp = 3;

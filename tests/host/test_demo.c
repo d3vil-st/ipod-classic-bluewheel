@@ -74,7 +74,10 @@ int main(void)
     CHECK(!strcmp(lines(100), "+A2DPDEV=D0D0D0000001,Demo Headphones|+A2DPSTAT=3|OK|"));
     send("AT+RSSI=D0D0D0000001");
     const char *rssi = lines(100);
-    CHECK(!strncmp(rssi, "OK|+RSSI=D0D0D0000001,-", 23));
+    /* the module's scale (0 = fine), close by: 2 with a jitter of +-3, so 4-5 bars */
+    CHECK(!strncmp(rssi, "OK|+RSSI=D0D0D0000001,", 22));
+    long value = strtol(rssi + 22, NULL, 10);
+    CHECK(value >= -1 && value <= 5);
     send("AT+PLIST");
     CHECK(!strcmp(lines(100), "+PLIST=1,320,D0D0D0000001,Demo Headphones|+PLIST=E|OK|"));
 
