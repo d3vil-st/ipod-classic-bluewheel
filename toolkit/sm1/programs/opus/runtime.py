@@ -362,25 +362,31 @@ def b_sdiv(A):
     b_udiv(A, finish=[lambda A: A.aluf(1, 1, 1, 0x23, 5, func=3, b23=0)])
 
 
-def b_bits2pulses(ci, cb):
-    """libopus bits2pulses: r1 = band, r2 = LM, r3 = bits -> r1 = the pulse-count index. ci / cb: the Y addresses of
-    cache.index and cache.bits. Its search halves the range [0, cache[0]] six times; a row's entries never fall, so
-    the same lo comes from steps of 32, 16, .. 1 kept below the row's end (lo the last entry below bits, or 0), on
-    addresses (the row's base, lo and its end) - a step 7 instructions, not 10."""
+def b_bits2pulses(ci, cb, y_ptr):
+    """libopus bits2pulses: r1 = band, r2 = LM, r3 = bits -> r1 = the pulse-count index. ci / cb: the X addresses of
+    cache.index and cache.bits (X's read-only tables: Y has no room for them beside a frame's list); a computed X
+    address reaches pointer p3 through the Y word y_ptr. Its search halves the range [0, cache[0]] six times; a
+    row's entries never fall, so the same lo comes from steps of 32, 16, .. 1 kept below the row's end (lo the last
+    entry below bits, or 0), on addresses (the row's base, lo and its end)."""
     def build(A):
         LO, T, BITS, ROW, N, V = 1, 2, 3, 4, 5, 6
+        P = 3
+
+        def xload(dest, addr):                # (a_T stays on y_ptr: pldy without the step, sty1 does not move it)
+            A.sty1(addr, A_T)
+            A.pldy(P, A_T, step=False)
+            A.xl1(dest, P)
+        A.aptr(A_T, y_ptr)
         A.addi(2, 2, 1)
         A.ldi(4, 21)
         A.mac(0, 2, 4, 0x54, lo=2)
         A.add_(2, 2, 1)
         A.ldi(4, ci)
         A.add_(2, 2, 4)
-        A.ar(A_T, 2)
-        A.yld(ROW, A_T)
+        xload(ROW, 2)
         A.ldi(N, cb)
         A.add_(ROW, ROW, N)                    # the cache row
-        A.ar(A_T, ROW)
-        A.yld(N, A_T)
+        xload(N, ROW)
         A.add_(N, N, ROW)                      # its last entry
         A.addi(BITS, BITS, -1)
         A.mov(LO, ROW)
@@ -391,20 +397,17 @@ def b_bits2pulses(ci, cb):
             else:
                 A.addi(T, LO, s)
             A.alu(T, T, N, 0x2B, 0, 0, 1)      # (unsigned minimum)
-            A.ar(A_T, T)
-            A.yld(V, A_T)
+            xload(V, T)
             A.cmp(1, V, BITS, 1)
             A.aluf(LO, T, LO, 0x23, 1, func=1, b23=0)    # cache[t] < bits: lo = t
-        A.ar(A_T, LO)
-        A.yld(V, A_T)
+        xload(V, LO)
         A.sub(V, BITS, V)
         A.addi(T, BITS, 1)
         A.cmp(2, LO, ROW, 4)
         A.aluf(V, T, V, 0x23, 2, func=1, b23=0)          # bits - (lo == 0 ? -1 : cache[lo])
         A.addi(T, LO, 1)
         A.alu(T, T, N, 0x2B, 0, 0, 1)          # hi
-        A.ar(A_T, T)
-        A.yld(N, A_T)
+        xload(N, T)
         A.sub(N, N, BITS)
         A.cmp(1, V, N, 3)
         A.aluf(1, LO, T, 0x23, 1, func=1, b23=0)
@@ -732,7 +735,7 @@ def runtime(y_list, y_pvq, cache_index, cache_bits, list_max, op_max, alloc=None
         for k in ("bits_search_all", "alloc_search_all"):
             out[k].keeps = True               # (the registers they borrow are restored)
     return out | {
-        "bits2pulses": sub(b_bits2pulses(cache_index, cache_bits)), "pvq_u": inline(b_pvq_u(y_pvq), 2), "isqrt32": sub(b_isqrt32),
+        "bits2pulses": sub(b_bits2pulses(cache_index, cache_bits, alloc["y_ptr"])), "pvq_u": inline(b_pvq_u(y_pvq), 2), "isqrt32": sub(b_isqrt32),
         "room": Runtime("expr", gen=room_gen(y_list + list_max - op_max)),
         "ec_init": sub(b_init, 0), "ec_decode": sub(b_decode), "ec_decode_bin": sub(lambda A: A.items.extend(body(R.p_decode_bin(16)))),
         "ec_update": sub(lambda A: A.items.extend(body(R.p_update())), 0), "ec_bit_logp": sub(lambda A: A.items.extend(body(R.p_bit_logp()))),

@@ -65,7 +65,8 @@ def images(C, T):
     py.update({R.Y_CORR + i: v for i, v in enumerate(R.CORR)})
     py.update({R.Y_RSEED + i: v for i, v in enumerate(R.RSEED)})
     py[Y_FLAG] = 0
-    assert all(compiled.Y_TAIL <= a < SM1_Y_PVQ for a in py)
+    assert all(compiled.Y_TAIL <= a < SM1_Y_PVQ or compiled.Y_HIGH <= a < compiled.Y_HIGH_END for a in py)
+    assert all(not compiled.Y_HIGH <= a < compiled.Y_HIGH_END for a in y), "the renderer's tables reach Y_HIGH"
     y.update(py)
     xf = {a: v for a, v in px.items() if compiled.X_FRAME <= a < compiled.X_FRAME_END}
     # the rows a 20 ms frame reads (LM = 3; the only frames SM1 parses; the caps of one and of two channels): the ARM

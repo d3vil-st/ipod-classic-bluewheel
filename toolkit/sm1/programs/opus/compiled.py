@@ -37,21 +37,30 @@ def kinds():
     return out
 
 
-# Where the parser's data lives. Y is full but for the end of the list's buffer: a frame SM1 parses (511 bytes at
-# most) makes a list of 3,156 words at most (35,072 frames of 7 encodes), so the last 1,300 of the 4,576 are free
-# then (a longer list, written by the ARM for a heavier frame, runs over them: the ARM restores them before SM1
-# parses again). The big tables and the packet go to X's spectrum area, which nothing uses until the list is
-# rendered (the ARM writes them before each start), what must outlive a frame to the free end of X.
-Y_TAIL, X_FRAME, X_FRAME_END, X_KEEP, X_KEEP_END = 0x1D40, 0x0040, 0x0D50, 0x1DD8, 0x2000
+# Where the parser's data lives. Y holds the frame's list from SM1_Y_LIST, then from Y_TAIL the range decoder's words,
+# the parser's small arrays and its Y variables, then the stack: the list's room is Y_TAIL - SM1_Y_LIST less OP_MAX,
+# 4,040 words. The model's longest lists over test streams (2026-12-09): 3,980 words (510 kb/s CBR, every frame 1,275
+# bytes), 3,735 (320 kb/s VBR), 3,543 (450 kb/s CBR); 3,240 words, the room before, lost frames from about 1,000
+# bytes on. For it the cache tables went to X with the other big tables, three small arrays the allocation searches
+# take by address to Y's free words below the renderer's constants (Y_HIGH), and the X variables to the spectrum
+# area. The big tables and the packet are in X's spectrum area, which nothing uses until the list is rendered (the
+# ARM writes the tables before each start), and so are the X variables (a frame's own); what must outlive a frame is
+# in Y and in the X arrays at X_KEEP.
+Y_TAIL, X_FRAME, X_FRAME_END, X_KEEP, X_KEEP_END = 0x2060, 0x0040, 0x0D50, 0x1DD8, 0x2000
+Y_HIGH, Y_HIGH_END = 0x3EE0, 0x3F20             # (frame's tables end below Y_HIGH, its constants start at Y_HIGH_END)
+Y_HIGH_ARRAYS = ["BITS1", "BITS2", "CAP"]
 X_RTAB = X_KEEP_END - 128                      # the reciprocal table (rangedec.RTAB), at the kept area's end
-X_ROM = ["ALLOCW", "CACHE_CAPS", "E_PROB", "EMEANS", "TF_SELECT", "LOG2_FRAC", "TRIM_ICDF", "SPREAD_ICDF", "TAPSET_ICDF", "SMALL_ENERGY_ICDF",
+X_ROM = ["ALLOCW", "CACHE_CAPS", "CACHE_BITS", "CACHE_INDEX", "E_PROB", "EMEANS", "TF_SELECT", "LOG2_FRAC", "TRIM_ICDF", "SPREAD_ICDF", "TAPSET_ICDF", "SMALL_ENERGY_ICDF",
          "EXP2_TABLE8", "BIT_INTERLEAVE", "BIT_DEINTERLEAVE", "PRED_COEF", "BETA_COEF", "SPREAD_FACTOR", "COMB_GAINS", "ORDTABS"]
 X_WORK = ["OLD_E", "OLD_LOGE", "OLD_LOGE2", "COLLAPSE", "THRESH", "TRIM_OFF"]
 X_REVERSED = ["THRESH", "TRIM_OFF", "ALLOCW"]                        # stored last element first: hand-written loops walk them with the bands downwards
 X_FUNCS = ["decode_frame", "synthesis", "anti_collapse", "tf_decode", "em_comb", "keep", "unquant_energy_finalise", "unquant_fine_energy",
            "em_synth", "em_channel", "transform", "em_stereo2", "em_anti", "celt_exp2", "celt_exp2_frac", "celt_rsqrt_norm", "celt_sqrt_shl",
            "em_band", "em_out", "em_begin", "em_halfsum", "em_renorm", "em_perm", "em_haar", "em_copy", "em_scale", "em_n1", "em_merge",
-           "em_neg", "em_zero", "em_noise", "em_fold", "em_exprot", "em_pvq"]
+           "em_neg", "em_zero", "em_noise", "em_fold", "em_exprot", "em_pvq",
+           # (2026-12-09: Y's room for the list - the big non-recursive ones; a recursive function's X variables would
+           # take two stack words each)
+           "quant_all_bands", "interp_bits2pulses", "unquant_coarse_energy", "compute_allocation"]
 # What outlives a frame (the rest is the frame's own; libopus's CELTDecoder: oldBandE, oldLogE, oldLogE2, postfilter_*,
 # rng): the ARM writes their starting values at a track's start and a seek (src/formats/formats.c).
 PERSIST_CELLS = ["pf_period", "pf_gain", "pf_tapset", "pf_period_old", "pf_gain_old", "pf_tapset_old", "st_rng_lo", "st_rng_hi",
@@ -76,7 +85,7 @@ def build(test=False):
     R.Y_CORR, R.Y_RSEED, R.Y_ENDW = Y_TAIL, Y_TAIL + 8, Y_TAIL + 72            # (Y_ENDW .. + 4: the end, the counters, a pointer's way)
     R.Y_PKT = X_FRAME + PKT_PAD
     R.RTAB_X = X_RTAB
-    at_y, at_x, at_k = Y_TAIL + 80, R.Y_PKT + PKT_ROOM + 32, X_KEEP
+    at_y, at_x, at_k, at_h = Y_TAIL + 80, R.Y_PKT + PKT_ROOM + 32, X_KEEP, Y_HIGH
     for name in sorted(k for k, v in vars(parser).items() if isinstance(v, compiler.Arr)):
         arr = getattr(parser, name)
         if getattr(arr, "external", False):
@@ -84,10 +93,14 @@ def build(test=False):
         arr.reverse = name in X_REVERSED
         if name in X_ROM:
             arr.mem, arr.addr, at_x = "X", at_x, at_x + len(arr)
+        elif name in Y_HIGH_ARRAYS:
+            at_h += name == "CAP"             # (a word apart: the searches read the word below band 0, and drop it)
+            arr.mem, arr.addr, at_h = "Y", at_h, at_h + len(arr)
         elif name in X_WORK:
             arr.mem, arr.addr, at_k = "X", at_k, at_k + len(arr)
         else:
             arr.mem, arr.addr, at_y = "Y", at_y, at_y + len(arr)
+    assert at_h <= Y_HIGH_END, hex(at_h)
     x_save, at_x = at_x, at_x + 8             # (the registers a hand-written routine borrows, for its run)
     assert at_x <= X_FRAME_END, hex(at_x)
     stack = SM1_Y_PVQ - STACK
@@ -97,11 +110,14 @@ def build(test=False):
                          alloc)
     # r9 a variable's register as well (the return chain in r3, which is free at a function's exit)
     regs = ([1, 2, 3, 4, 5], [7, 8, 9, 14, 15], 3, [14, 15])
-    C = compiler.Compiler(A, parser, at_y, at_k, kinds(), rt, None, stack, regs=regs, inline_calls=INLINE)
+    # (the X variables are a frame's own: in the spectrum area behind the tables, where the renderer's work goes
+    # after the parse; what outlives a frame is in Y and in the X arrays at X_KEEP)
+    C = compiler.Compiler(A, parser, at_y, at_x, kinds(), rt, None, stack, regs=regs, inline_calls=INLINE)
     C.arrays_end, C.x_rom_end = at_y, at_x
     C.carry_set, C.carry_use, C.carry_regs = {"ec_decode", "ec_decode_bin"}, {"ec_update"}, {14, 15}   # ext
     C.xcell_funcs = set(X_FUNCS)
     C.compile("decode_frame")
     assert C.y_next <= stack, f"Y cells end at {C.y_next:#x}, the stack starts at {stack:#x}"
-    assert C.x_next <= X_RTAB, hex(C.x_next)
+    assert C.x_next <= X_FRAME_END, hex(C.x_next)
+    assert at_k <= X_RTAB, hex(at_k)
     return A, C
