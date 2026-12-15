@@ -261,9 +261,9 @@ static const uint8_t played_rows[14][3] = {
 
 /* The stock bar's unfilled part (NowPlaying_ProgressBar_Active_Background_Image), its 14 rows of grey: a light gradient
  * between a 219 top row and a 186 bottom row, which (with the end caps) outline it on the white screen. The waveform's
- * outline takes the darker one. */
+ * outline is a grey between the two. */
 static const uint8_t unplayed_rows[14] = { 219, 253, 250, 246, 242, 238, 236, 226, 223, 223, 230, 235, 229, 186 };
-#define UNPLAYED_EDGE 186
+#define UNPLAYED_EDGE 200
 
 #define MAX_WIDTH 320
 
