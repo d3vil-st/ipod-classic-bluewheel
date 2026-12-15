@@ -87,8 +87,9 @@ class Features(unittest.TestCase):
                 name = build.feature_set_name(s)
                 self.assertEqual(build.resolve_profile(name, fw)[0], name)
         # simpleiap is on all three; 1.1.2 also has lba48, one more independent
-        # feature than 2.0.x, so it doubles again over their shared base.
-        self.assertEqual(counts, {"2.0.4": 512, "2.0.5": 512, "1.1.2": 1024})
+        # feature than 2.0.x, so it doubles again over their shared base;
+        # waveform (2.0.4 and 1.1.2) doubles those two again.
+        self.assertEqual(counts, {"2.0.4": 1024, "2.0.5": 512, "1.1.2": 2048})
 
     def test_ipod_video_sets(self):
         """1.3 offers the features its port has (build.PP_FEATURES); each

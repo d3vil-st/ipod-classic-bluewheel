@@ -661,6 +661,9 @@ struct sm1flac_source *cfw_formats_flac_source_new(void)
 #include "source_ogg.h"
 /* a source for each format whose DSP program is built in (formats.c) */
 #include "formats.h"
+#if defined(CFW_FEATURE_WAVEFORM)
+#include "../features/waveform.h"
+#endif
 #define FLAC_ARMED() cfw_formats_flac()
 #define OPUS_ARMED() cfw_formats_opus()
 #define VORBIS_ARMED() cfw_formats_vorbis()
@@ -704,7 +707,10 @@ static int file_is_ogg(const char *path)
 
 PATCH_ARM int cfw_formats_source_factory(void *owner, const char *path, void **out)
 {
-    if (path && (cfw_formats_ogg_is_path(path) || is_flac_path(path))) {
+#if defined(CFW_FEATURE_WAVEFORM)
+    cfw_waveform_note(path); /* the track's waveform sidecar, while the disk spins (src/features/waveform.c) */
+#endif
+    if (path &&(cfw_formats_ogg_is_path(path) || is_flac_path(path))) {
         /* An Ogg file gets the Ogg source (source_ogg.c: Opus and Vorbis, each when its program is there), a FLAC
          * file the FLAC source (when the FLAC decoder is). */
         void *source = 0;

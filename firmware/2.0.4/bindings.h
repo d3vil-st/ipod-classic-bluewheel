@@ -377,3 +377,27 @@
 #define OSOS_SM1_SET_MEMMAP           0x08096328u  /* (h, table): regs +0x938.. */
 #define OSOS_SM1_LOAD_IMAGE           0x080b4768u  /* (h, image, table, &{addr, key, wide}) */
 #define OSOS_SM1_REG_988              0x080cc6dcu  /* (h, v): +0x988 */
+
+/* Waveform seek bar (src/features/waveform.c). ProgressBar_Draw(bar, arg, dirty rect) draws Now Playing's position
+ * bar (and the volume, brightness and disk-mode bars: one class, vtable 0x08992750). The bar: +0x40 the source's type
+ * ('Cntl'), +0x44 its property (Now Playing's position: 0x7f0f in the playback model 0x7f00), +0x80 its rect {top,
+ * left, bottom, right} in its parent, +0xac / +0xb0 the range, vt+0x114 the value, +0xf8 the style (3 the bar, 4 the
+ * scrubber with its knob). Drawing: a graphics context on the stack (init, then the view sets its origin and clip;
+ * +0x10 the transfer mode, +0x11 the pen colour {r, g, b, a}, +0x1c the surface, locked through surface + 4 around the
+ * drawing), the view's rect at 0,0 and a line in view coordinates, ends included (a straight one is a rect fill). */
+#define OSOS_PROGRESS_BAR_DRAW        0x082043b4u
+#define OSOS_GFX_CONTEXT_INIT         0x082597a4u  /* (ctx) */
+#define OSOS_VIEW_PREPARE_CONTEXT     0x08263c84u  /* (view, ctx) */
+#define OSOS_GFX_SURFACE_LOCK         0x080cbc3cu  /* (surface + 4) */
+#define OSOS_GFX_SURFACE_UNLOCK       0x080c7240u  /* (surface + 4) */
+#define OSOS_VIEW_LOCAL_BOUNDS        0x0829761cu  /* (view, rect out) */
+#define OSOS_GFX_DRAW_LINE            0x08259254u  /* (ctx, x0, y0, x1, y1) */
+/* SongRecord_FilePath(record, path): the track's file as FS_Open takes it ({u16 volume, "iPod_Control\Music\Fxx\
+ * name"}, 0x204 bytes cleared, 0x114 written), 0 when it has one; what MediaItem vt+0x10 makes its path text from. */
+#define OSOS_RECORD_FILE_PATH         0x08060568u
+#define OSOS_BAR_PROPERTY             0x44
+#define OSOS_BAR_RECT                 0x80
+#define OSOS_BAR_VALUE                0xa8
+#define OSOS_BAR_MIN                  0xac
+#define OSOS_BAR_MAX                  0xb0
+#define OSOS_NP_POSITION_PROPERTY     0x7f0fu

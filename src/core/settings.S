@@ -34,6 +34,13 @@ routine cfw_preferences_hook
     bl cfw_formats_boot
     mov r0, r4
 #endif
+#if defined(CFW_FEATURE_WAVEFORM)
+    @ Waveform seek bar (src/features/waveform.c): clear its cache (.high.bss
+    @ is not zeroed). r4 is saved above.
+    mov r4, r0
+    bl cfw_waveform_boot
+    mov r0, r4
+#endif
 #if defined(CFW_FEATURE_USBDAC)
     @ Settings > USB DAC (src/features/usb_dac.c): clear its state (.high.bss
     @ is not zeroed) and keep the record. r4 is saved above.

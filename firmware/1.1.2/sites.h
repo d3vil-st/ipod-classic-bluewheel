@@ -225,3 +225,12 @@
  * byte-verified -- PATCH_CALL checks the stock bl (0xebfda487). */
 #define OSOS_SIMPLEIAP_ROUTER_ACCESS_CALL 0x081a8188u
 #define OSOS_IAP_CHECK_COMMAND_ACCESS     0x081113acu
+
+/* Waveform seek bar (src/features/waveform.c; see firmware/2.0.4/sites.h): ProgressBar's draw slot (vtable
+ * 0x088dd14c + 0x74) and Now Playing's white position bars (template 0x0dad084a, bar 0x0dad084d; scrubbing 0x0dad0851,
+ * 0x0dad0854), top 207 and height 28 as on 2.0.4, the time labels at 209. */
+#define OSOS_PROGRESS_BAR_DRAW_SLOT   0x088dd1c0u
+#define OSOS_NP_PROGRESS_BAR_TOP      0x0877bb48u
+#define OSOS_NP_PROGRESS_BAR_HEIGHT   0x0877bb54u
+#define OSOS_NP_SCRUB_BAR_TOP         0x0877be14u
+#define OSOS_NP_SCRUB_BAR_HEIGHT      0x0877be20u

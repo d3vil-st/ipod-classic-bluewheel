@@ -337,3 +337,21 @@
 #define OSOS_SM1_SET_MEMMAP           0x0807d24cu
 #define OSOS_SM1_LOAD_IMAGE           0x0809a74cu
 #define OSOS_SM1_REG_988              0x080b2794u
+
+/* Waveform seek bar (src/features/waveform.c; see firmware/2.0.4/bindings.h). ProgressBar_Draw, the graphics context
+ * calls and the view helpers are 2.0.4's instruction for instruction (calls aside); the bar's and the context's fields
+ * are the same. SongRecord_FilePath is 2.0.4's with the record's location at +0xbc (2.0.4: +0xc0), the same path out. */
+#define OSOS_PROGRESS_BAR_DRAW        0x081de364u
+#define OSOS_GFX_CONTEXT_INIT         0x0822abb4u
+#define OSOS_VIEW_PREPARE_CONTEXT     0x08232c78u
+#define OSOS_GFX_SURFACE_LOCK         0x080b1b30u
+#define OSOS_GFX_SURFACE_UNLOCK       0x080ad100u
+#define OSOS_VIEW_LOCAL_BOUNDS        0x082648c4u
+#define OSOS_GFX_DRAW_LINE            0x0822a664u
+#define OSOS_RECORD_FILE_PATH         0x08048930u
+#define OSOS_BAR_PROPERTY             0x44
+#define OSOS_BAR_RECT                 0x80
+#define OSOS_BAR_VALUE                0xa8
+#define OSOS_BAR_MIN                  0xac
+#define OSOS_BAR_MAX                  0xb0
+#define OSOS_NP_POSITION_PROPERTY     0x7f0fu

@@ -277,3 +277,14 @@
 #define OSOS_SM1_SUBMIT_ENTRY 0xe92d4ff3u
 #define OSOS_SM1_SUBMIT_RESUME 0x0809a7e8   /* its second instruction (no suffix: the wrapper's assembly takes it) */
 #define OSOS_SM1_MEMMAP_CALL  0x0809abf8u
+
+/* Waveform seek bar (src/features/waveform.c): ProgressBar's vtable slot of ProgressBar_Draw, the only reference to
+ * it; and Now Playing's position bars (white template 0x0dad08ce, the bar 0x0dad08d1; scrubbing 0x0dad08d5, 0x0dad08d8):
+ * each pgog element's top (+0x0c, 207) and height (+0x18, 28: the images' 14 rows of bar, one blank, the reflection).
+ * The waveform takes rows 201..225, so both bars start 6 rows higher and are 6 taller; the time labels have tops of
+ * their own (209). */
+#define OSOS_PROGRESS_BAR_DRAW_SLOT   0x089927c4u
+#define OSOS_NP_PROGRESS_BAR_TOP      0x08824484u
+#define OSOS_NP_PROGRESS_BAR_HEIGHT   0x08824490u
+#define OSOS_NP_SCRUB_BAR_TOP         0x08824750u
+#define OSOS_NP_SCRUB_BAR_HEIGHT      0x0882475cu

@@ -142,6 +142,16 @@
         "1.1.2"
       ],
       "bit": 16
+    },
+    {
+      "name": "waveform",
+      "title": "Waveform seek bar",
+      "description": "Now Playing's position bar shows the track's waveform, blue up to the playhead, when the track has a waveform file next to it (its name + \".wave\", written by the tools that fill the iPod); other tracks keep the stock bar.",
+      "firmwares": [
+        "2.0.4",
+        "1.1.2"
+      ],
+      "bit": 17
     }
   ],
   "groups": {

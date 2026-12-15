@@ -30,6 +30,7 @@ One per build:
 | `formats` | Additional formats. On the Classic, FLAC, Ogg Opus and Ogg Vorbis tracks play like the formats the iPod already knows, seeking included, decoded by programs of ours on the iPod's audio DSP (see [Additional formats](#additional-formats) for what each takes). On 1.3, FLAC: Rockbox's decoder behind a WAV track's file reads, up to 48 kHz / 24-bit. Copy the tracks with `gpod-cp -L`. (Releases up to v0.7.2 called this feature `flac`; its sysinfo bit, 2, is the same.) |
 | `rating` | 1.3 only, opt-in (in `full` there, which has everything): Now Playing shows the track's rating as blue stars under the album, as the Classic shows it (none for an unrated track). |
 | `nowplaying` | 1.3 only: Select on Now Playing cycles the scrubber, seeking and the rating, without the album art page and the lyrics. |
+| `waveform` | Opt-in, 2.0.4 and 1.1.2: Now Playing's position bar shows the track's loudness waveform, in the stock bar's blue gradient up to the playhead and its grey after it, for a track whose file has a sidecar next to it: the file's whole name + `.wave` (NTWV v1, `src/features/waveform.h`; nasTune makes them, gpod-utils copies them). Other tracks keep the stock bar. The sidecar is read when the track's file opens (the disk is spinning then), so no extra disk wake-ups. |
 
 On 1.1.2, `--with lba48` adds that disk patch to any profile.
 
@@ -80,7 +81,7 @@ there so far.
 
 Installers let users pick features, not profiles. Any valid set of `bt` or
 `ble`, `formats`, `albumyear`, `clicker`, `clock24`, `resampler`,
-`usbdac`, `lba48` (1.1.2) and `sysinfo` builds by name, features joined by `+`:
+`usbdac`, `waveform` (2.0.4, 1.1.2), `lba48` (1.1.2) and `sysinfo` builds by name, features joined by `+`:
 
 ```sh
 python3 build.py bt+clicker+formats --fw 2.0.4 --emit-recipe

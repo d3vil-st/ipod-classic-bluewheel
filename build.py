@@ -174,6 +174,14 @@ PROFILES = {
         pp_extra=PP_EXTRA + ["pp/flac_media.c", "pp/flac_forward.S", "flac/flac.c",
                              "flac/flac_decoder.c", "flac/flac_arm.S"],
     ),
+    # Now Playing's position bar as the track's loudness waveform, from a sidecar next to the track's file (its name +
+    # ".wave", NTWV): src/features/waveform.c. The cache of waveforms is in the high section. Opt-in (FEATURE_OPT_IN).
+    "waveform": dict(sources=FRAMEWORK + ["core/ui.c"],
+                     high_sources=["features/waveform.c"],
+                     hooks=["features/waveform_hooks.c"],
+                     high=True,
+                     defines=["CFW_HEAP_PUSH_ONLY", "CFW_FEATURE_WAVEFORM"],
+                     firmwares=["2.0.4", "1.1.2"]),
     # Now Playing on 1.3 shows the track's rating under the album, as the
     # Classic's does: copies of the
     # song-line Views with five star slots under the album, which the
@@ -278,6 +286,9 @@ DESCRIPTIONS = {
                "features, so an installer can tell whether an update is available.",
     "formats": "Additional formats: FLAC, Ogg Opus and Ogg Vorbis tracks play like the formats the iPod "
                "already knows, decoded on its audio DSP. On the iPod Video: FLAC.",
+    "waveform": "Now Playing's position bar shows the track's waveform, blue up to the playhead, when the track "
+                "has a waveform file next to it (its name + \".wave\", written by the tools that fill the iPod); "
+                "other tracks keep the stock bar.",
     "simpleiap": "The iPod answers iAP Extended Interface commands (library browse and Now "
                  "Playing) for any host or accessory, not only ones that complete the iAP "
                  "identification handshake. Over USB the host must select the accessory "
@@ -313,7 +324,7 @@ if missing:
 # A set is named by its features in alphabetical order joined by "+"
 # ("albumyear+bt+clicker"); the empty set is core.
 FEATURES = ("bt", "ble", "formats", "albumyear", "clicker", "clock24", "resampler", "lba48",
-            "sysinfo", "rating", "nowplaying", "usbdac", "simpleiap")
+            "sysinfo", "rating", "nowplaying", "usbdac", "simpleiap", "waveform")
 FEATURE_TITLES = {
     "bt": "Bluetooth audio",
     "ble": "Bluetooth audio + phone companion",
@@ -328,6 +339,7 @@ FEATURE_TITLES = {
     "nowplaying": "Simpler Now Playing",
     "usbdac": "USB DAC",
     "simpleiap": "Simple iAP",
+    "waveform": "Waveform seek bar",
 }
 FEATURE_DESCRIPTIONS = dict(
     {f: DESCRIPTIONS[f] for f in FEATURES if f in DESCRIPTIONS},
@@ -340,7 +352,7 @@ FEATURE_GROUPS = {"bluetooth": ("bt", "ble")}
 # lock itself, gated on an active link.
 FEATURE_EXCLUDES = {"resampler": ("bt", "ble")}
 # Opt-in: never part of full (the presets), only chosen on their own.
-FEATURE_OPT_IN = ("sysinfo", "rating")
+FEATURE_OPT_IN = ("sysinfo", "rating", "waveform")
 # ...except where full is everything the firmware offers: on 1.3 (the iPod
 # Video port), full is every feature of PP_FEATURES.
 FULL_OPT_IN = {"1.3": ("sysinfo", "rating")}
@@ -361,7 +373,7 @@ PROFILE_BITS = {
     "bt": 0, "ble": 1, "formats": 2, "albumyear": 3, "clicker": 4, "clock24": 5,
     "resampler": 6, "lba48": 7, "sysinfo": 8,
     "high": 9, "debug": 10, "btlog": 11, "demo": 12, "rating": 13,
-    "nowplaying": 14, "usbdac": 15, "simpleiap": 16,
+    "nowplaying": 14, "usbdac": 15, "simpleiap": 16, "waveform": 17,
 }
 # Bits 0..30, so the mask stays a positive 32-bit int.
 missing = sorted({*FEATURES, *FEATURE_VARIANTS, *NAME_FLAGS} - set(PROFILE_BITS))
