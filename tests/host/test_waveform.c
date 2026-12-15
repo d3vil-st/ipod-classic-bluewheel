@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* src/features/waveform.c's OSOS-free part on the host: NTWV parsing, bars onto screen columns, the cache's path key. */
+/* src/features/waveform.c's OSOS-free part on the host: NTWV parsing, bars onto screen columns, the path key,
+ * WaveformDB parsing and the paths of its files. */
 #include <stdio.h>
 #include <string.h>
 
@@ -132,11 +133,112 @@ static void keys(void)
     CHECK(cfw_wave_path_key("") != 0);
 }
 
+/* A WaveformDB: the given data files (number, slot size) and entries (path key, file number, slot). */
+static size_t make_db(uint8_t *out, unsigned files, const unsigned (*file)[2], unsigned entries,
+                      const unsigned (*entry)[3])
+{
+    size_t at = 64;
+    memset(out, 0, 64);
+    memcpy(out, "mhwd", 4);
+    out[4] = 64;
+    out[12] = 1;
+    out[16] = (uint8_t)files;
+    out[20] = (uint8_t)entries;
+    out[24] = 7;
+    for (unsigned i = 0; i < files; i++, at += 16) {
+        memset(out + at, 0, 16);
+        memcpy(out + at, "mhwf", 4);
+        out[at + 4] = 16;
+        out[at + 8] = (uint8_t)file[i][0];
+        out[at + 12] = (uint8_t)file[i][1];
+        out[at + 13] = (uint8_t)(file[i][1] >> 8);
+    }
+    for (unsigned i = 0; i < entries; i++, at += 32) {
+        memset(out + at, 0, 32);
+        memcpy(out + at, "mhwi", 4);
+        out[at + 4] = 32;
+        out[at + 8] = (uint8_t)(i + 1); /* dbid */
+        for (int b = 0; b < 4; b++)
+            out[at + 16 + b] = (uint8_t)(entry[i][0] >> (8 * b));
+        out[at + 20] = (uint8_t)entry[i][1];
+        for (int b = 0; b < 4; b++)
+            out[at + 24 + b] = (uint8_t)(entry[i][2] >> (8 * b));
+    }
+    out[8] = (uint8_t)at;
+    out[9] = (uint8_t)(at >> 8);
+    return at;
+}
+
+static void database(void)
+{
+    /* the spec's example, byte for byte: one data file (W1, 216-byte slots), one entry */
+    static const uint8_t example[112] = {
+        0x6d, 0x68, 0x77, 0x64, 0x40, 0, 0, 0, 0x70, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
+        [64] = 0x6d, 0x68, 0x77, 0x66, 0x10, 0, 0, 0, 1, 0, 0, 0, 0xd8, 0, 0, 0,
+        [80] = 0x6d, 0x68, 0x77, 0x69, 0x20, 0, 0, 0, 0xef, 0xcd, 0xab, 0x89, 0x67, 0x45, 0x23, 0x01,
+        0x88, 0xac, 0xc4, 0x0b, 1, 0, 0, 0, 0, 0, 0, 0,
+    };
+    struct cfw_wavedb_head head;
+    struct cfw_wavedb_file files[CFW_WAVEDB_MAX_FILES];
+    struct cfw_wavedb_entry entries[8];
+    uint32_t file_count = 0;
+    CHECK(cfw_wavedb_head(example, sizeof example, &head) == 0);
+    CHECK(head.total == 112 && head.files == 1 && head.entries == 1 && head.generation == 1);
+    CHECK(cfw_wavedb_parse(example, sizeof example, files, &file_count, entries) == 1);
+    CHECK(file_count == 1 && files[0].number == 1 && files[0].slot_size == 216);
+    CHECK(entries[0].key == cfw_wave_path_key("/iPod_Control/Music/F12/libgpod325022.m4a"));
+    CHECK(entries[0].key == 0x0bc4ac88 && entries[0].slot == 0 && entries[0].file == 1);
+
+    /* two data files (after a compaction W3 and another size in W2), an entry pointing at no listed file */
+    uint8_t db[64 + 2 * 16 + 4 * 32];
+    const unsigned file[2][2] = { { 3, 216 }, { 2, 112 } };
+    const unsigned entry[4][3] = { { 0x11, 3, 0 }, { 0x22, 2, 5 }, { 0x33, 9, 1 }, { 0x44, 3, 300 } };
+    size_t size = make_db(db, 2, file, 4, entry);
+    CHECK(cfw_wavedb_parse(db, size, files, &file_count, entries) == 3);
+    CHECK(file_count == 2 && files[1].number == 2 && files[1].slot_size == 112);
+    CHECK(entries[1].key == 0x22 && entries[1].file == 2 && entries[1].slot == 5);
+    CHECK(entries[2].key == 0x44 && entries[2].slot == 300);
+
+    /* an empty database still lists its data file */
+    CHECK(cfw_wavedb_parse(db, make_db(db, 1, file, 0, entry), files, &file_count, entries) == 0);
+
+    /* refused: size other than total, wrong tag, version, no data file, a chunk that runs past the end */
+    size = make_db(db, 2, file, 4, entry);
+    CHECK(cfw_wavedb_parse(db, size - 1, files, &file_count, entries) == -1);
+    db[64] = 'X';
+    CHECK(cfw_wavedb_parse(db, size, files, &file_count, entries) == -1);
+    size = make_db(db, 2, file, 4, entry);
+    db[12] = 2;
+    CHECK(cfw_wavedb_head(db, size, &head) != 0);
+    size = make_db(db, 0, file, 0, entry);
+    CHECK(cfw_wavedb_head(db, size, &head) != 0);
+    size = make_db(db, 2, file, 4, entry);
+    db[64 + 32 + 3 * 32 + 4] = 64; /* the last entry claims 64 bytes */
+    CHECK(cfw_wavedb_parse(db, size, files, &file_count, entries) == -1);
+    db[0] = 'x';
+    CHECK(cfw_wavedb_head(db, size, &head) != 0);
+}
+
+static void paths(void)
+{
+    char out[64];
+    CHECK(cfw_wave_db_path("/iPod_Control/Music/F12/x.m4a", "WaveformDB", out, sizeof out) &&
+          strcmp(out, "/iPod_Control/Waveforms/WaveformDB") == 0);
+    CHECK(cfw_wave_db_path("iPod_Control\\Music\\F01\\ABCD.mp3", "W1.wvd", out, sizeof out) &&
+          strcmp(out, "iPod_Control\\Waveforms\\W1.wvd") == 0);
+    CHECK(cfw_wave_db_path(":iPod_Control:Music:F01:ABCD.mp3", "W12.wvd", out, sizeof out) &&
+          strcmp(out, ":iPod_Control:Waveforms:W12.wvd") == 0);
+    CHECK(!cfw_wave_db_path("F01/ABCD.mp3", "WaveformDB", out, sizeof out));        /* too few parts */
+    CHECK(!cfw_wave_db_path("/iPod_Control/Music/F12/x.m4a", "WaveformDB", out, 20)); /* no room */
+}
+
 int main(void)
 {
     parsing();
     columns();
     keys();
+    database();
+    paths();
     if (failures)
         return 1;
     printf("ok\n");

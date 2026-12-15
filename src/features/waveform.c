@@ -1,13 +1,16 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Waveform seek bar. A track whose file has a sidecar next to it, the file's whole name + ".wave" (NTWV, waveform.h;
- * written by the tools that fill the iPod), shows Now Playing's position bar as that waveform: one mirrored column per
- * screen column, in the stock bar's blue gradient up to the playhead and its unfilled grey after it, on Now Playing's own
- * background. Every other track keeps the stock bar.
+/* Waveform seek bar. A track with a waveform in the iPod's WaveformDB (iPod_Control/Waveforms, packed like the
+ * artwork: an index and data files of NTWV records; waveform.h; written by the tools that fill the iPod) shows Now
+ * Playing's position bar as that waveform: one mirrored column per screen column, in the stock bar's blue gradient up to
+ * the playhead and its unfilled grey after it, on Now Playing's own background; seeking fades it and puts the stock knob
+ * at the playhead. Every other track keeps the stock bar.
  *
- * The sidecar is read where the disk already spins: the audio source factory opens every track's file (the formats'
+ * The database is read where the disk already spins: the audio source factory opens every track's file (the formats'
  * factory calls cfw_waveform_note, or waveform_hooks.c puts ours on its calls). Reading it when the bar draws would wake
- * the disk at each track change. A small cache keeps the last tracks' waveforms, keyed on the file's folder and name;
- * the bar looks the playing track's file up in it (the database gives its path) and draws the stock bar on a miss.
+ * the disk at each track change. The index stays in RAM until its header says it changed (a sync); each track's record
+ * is read from its data file then. A small cache keeps the last tracks' waveforms, keyed on the file's folder and name
+ * (the index's path key); the bar looks the playing track's file up in it (the database gives its path) and draws the
+ * stock bar on a miss.
  *
  * Geometry: the bar's element starts 6 rows higher and is 6 rows taller than stock (sites.h), so the waveform's box
  * is rows 0..24 of the view (screen rows 201..225, centre 213); the stock bar draws 6 rows down, where it always was. */
@@ -84,6 +87,112 @@ uint32_t cfw_wave_path_key(const char *path)
     return hash ? hash : 1;
 }
 
+static uint32_t read_u32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+static int tag_is(const uint8_t *p, const char *tag)
+{
+    return p[0] == (uint8_t)tag[0] && p[1] == (uint8_t)tag[1] && p[2] == (uint8_t)tag[2] && p[3] == (uint8_t)tag[3];
+}
+
+int cfw_wavedb_head(const uint8_t *data, size_t size, struct cfw_wavedb_head *head)
+{
+    if (size < CFW_WAVEDB_HEAD_BYTES || !tag_is(data, "mhwd") || read_u32(data + 4) < CFW_WAVEDB_HEAD_BYTES ||
+        read_u32(data + 12) != 1)
+        return -1;
+    head->total = read_u32(data + 8);
+    head->files = read_u32(data + 16);
+    head->entries = read_u32(data + 20);
+    head->generation = read_u32(data + 24);
+    if (head->total < read_u32(data + 4) || head->total > CFW_WAVEDB_MAX_BYTES || head->files == 0 ||
+        head->files > CFW_WAVEDB_MAX_FILES || head->entries > CFW_WAVEDB_MAX_ENTRIES)
+        return -1;
+    return 0;
+}
+
+int cfw_wavedb_parse(const uint8_t *data, size_t size, struct cfw_wavedb_file *files, uint32_t *file_count,
+                     struct cfw_wavedb_entry *entries)
+{
+    struct cfw_wavedb_head head;
+    if (cfw_wavedb_head(data, size, &head) != 0 || head.total != size)
+        return -1;
+    size_t at = read_u32(data + 4);
+    for (uint32_t i = 0; i < head.files; i++) {
+        if (size - at < 16 || !tag_is(data + at, "mhwf") || read_u32(data + at + 4) < 16 ||
+            read_u32(data + at + 4) > size - at)
+            return -1;
+        files[i].number = read_u16(data + at + 8);
+        files[i].slot_size = read_u32(data + at + 12);
+        at += read_u32(data + at + 4);
+    }
+    *file_count = head.files;
+    int count = 0;
+    for (uint32_t i = 0; i < head.entries; i++) {
+        if (size - at < 28 || !tag_is(data + at, "mhwi") || read_u32(data + at + 4) < 28 ||
+            read_u32(data + at + 4) > size - at)
+            return -1;
+        uint32_t file = read_u16(data + at + 20);
+        for (uint32_t f = 0; f < head.files; f++) {
+            if (files[f].number == file) {
+                entries[count].key = read_u32(data + at + 16);
+                entries[count].slot = read_u32(data + at + 24);
+                entries[count].file = file;
+                count++;
+                break;
+            }
+        }
+        at += read_u32(data + at + 4);
+    }
+    return count;
+}
+
+/* Waveforms/<name> next to the track's Music folder, in the track path's own form (the audio source's path is what
+ * OSOS's file stream takes): "<...>iPod_Control/Music/F12/x.m4a" -> "<...>iPod_Control/Waveforms/<name>". 0 without
+ * room or without three parts. */
+int cfw_wave_db_path(const char *track, const char *name, char *out, uint32_t room)
+{
+    uint32_t length = 0;
+    while (track[length])
+        length++;
+    uint32_t at = length, separators = 0;
+    char separator = '/';
+    while (at > 0) {
+        char c = track[at - 1];
+        if (c == '/' || c == '\\' || c == ':') {
+            separator = c;
+            if (++separators == 3)
+                break;
+        }
+        at--;
+    }
+    if (separators < 3)
+        return 0;
+    static const char folder[] = "Waveforms";
+    uint32_t n = 0;
+    for (uint32_t i = 0; i < at; i++) {
+        if (n + 1 >= room)
+            return 0;
+        out[n++] = track[i];
+    }
+    for (const char *p = folder; *p; p++) {
+        if (n + 1 >= room)
+            return 0;
+        out[n++] = *p;
+    }
+    if (n + 1 >= room)
+        return 0;
+    out[n++] = separator;
+    for (const char *p = name; *p; p++) {
+        if (n + 1 >= room)
+            return 0;
+        out[n++] = *p;
+    }
+    out[n] = 0;
+    return 1;
+}
+
 #if !defined(CFW_HOST_TEST)
 #include "osos.h"
 #include "patch.h"
@@ -111,6 +220,13 @@ static struct {
     uint32_t live;
     uint32_t next;            /* the slot the next new track takes */
     struct slot slots[CACHE_SLOTS];
+    volatile uint32_t busy;   /* a note is running (the track loaders may run on two tasks) */
+    /* the WaveformDB as last read: its header's size and generation tell a new one (after a sync) */
+    uint32_t loaded, total, generation;
+    uint32_t file_count;
+    struct cfw_wavedb_file files[CFW_WAVEDB_MAX_FILES];
+    uint32_t entry_count;
+    struct cfw_wavedb_entry *entries;   /* OSOS heap */
 } cache;
 
 static void barrier(void)
@@ -133,59 +249,158 @@ static struct slot *slot_for(uint32_t key)
     return 0;
 }
 
-/* `path` + ".wave" read into `out` (`room` bytes); its size, or 0 without one that fits. */
-static uint32_t read_sidecar(const char *path, uint8_t *out, uint32_t room)
+static struct osos_stream *open_file(const char *track, const char *name)
 {
-    char name[264];
-    uint32_t length = 0;
-    while (path[length]) {
-        if (length + 6 > sizeof name)
-            return 0;
-        name[length] = path[length];
-        length++;
-    }
-    static const char suffix[6] = ".wave";
-    for (unsigned i = 0; i < sizeof suffix; i++)
-        name[length + i] = suffix[i];
-
+    char path[300];
+    if (!cfw_wave_db_path(track, name, path, sizeof path))
+        return 0;
     void *memory = cfw_osos_new(CFW_OSOS_STREAM_BYTES);
-    struct osos_stream *stream = memory ? cfw_osos_file_stream(memory, name) : 0;
+    struct osos_stream *stream = memory ? cfw_osos_file_stream(memory, path) : 0;
     if (!stream)
         return 0;
-    uint32_t got = 0;
-    if (stream->vtable->open(stream) == 0) {
-        uint32_t size = stream->vtable->size(stream);
-        if (size >= CFW_WAVE_HEADER && size <= room) {
-            int32_t n = stream->vtable->read(stream, out, size, 2);
-            if (n == (int32_t)size)
-                got = size;
-        }
-        stream->vtable->close(stream);
+    if (stream->vtable->open(stream) != 0) {
+        stream->vtable->destroy(stream);
+        return 0;
     }
+    return stream;
+}
+
+static void close_file(struct osos_stream *stream)
+{
+    stream->vtable->close(stream);
     stream->vtable->destroy(stream);
-    return got;
+}
+
+static int read_exact(struct osos_stream *stream, uint8_t *out, uint32_t size)
+{
+    while (size) {
+        int32_t got = stream->vtable->read(stream, out, size, 2);
+        if (got <= 0)
+            return 0;
+        out += got;
+        size -= (uint32_t)got;
+    }
+    return 1;
+}
+
+static void forget_database(void)
+{
+    if (cache.entries)
+        cfw_osos_delete(cache.entries);
+    cache.entries = 0;
+    cache.entry_count = 0;
+    cache.loaded = 0;
+    for (unsigned i = 0; i < CACHE_SLOTS; i++)
+        cache.slots[i].key = 0;
+}
+
+/* The WaveformDB in RAM, read again when its header says it changed; 0 without a usable one. */
+static int load_database(const char *track)
+{
+    struct osos_stream *stream = open_file(track, "WaveformDB");
+    if (!stream) {
+        forget_database();
+        return 0;
+    }
+    uint8_t first[CFW_WAVEDB_HEAD_BYTES];
+    struct cfw_wavedb_head head;
+    int ok = read_exact(stream, first, sizeof first) && cfw_wavedb_head(first, sizeof first, &head) == 0;
+    if (ok && cache.loaded && head.total == cache.total && head.generation == cache.generation) {
+        close_file(stream);
+        return 1;
+    }
+    /* new or changed: read it whole, keep its entries, and let every cached waveform go */
+    forget_database();
+    uint8_t *data = ok ? cfw_osos_new(head.total) : 0;
+    struct cfw_wavedb_entry *entries = ok ? cfw_osos_new(head.entries ? head.entries * sizeof *entries : 4) : 0;
+    if (data && entries) {
+        for (uint32_t i = 0; i < sizeof first; i++)
+            data[i] = first[i];
+        int count = read_exact(stream, data + sizeof first, head.total - sizeof first)
+                        ? cfw_wavedb_parse(data, head.total, cache.files, &cache.file_count, entries)
+                        : -1;
+        if (count >= 0) {
+            cache.entries = entries;
+            cache.entry_count = (uint32_t)count;
+            cache.total = head.total;
+            cache.generation = head.generation;
+            cache.loaded = 1;
+            entries = 0;
+        }
+    }
+    if (data)
+        cfw_osos_delete(data);
+    if (entries)
+        cfw_osos_delete(entries);
+    close_file(stream);
+    return cache.loaded;
+}
+
+/* The track's record from its data file into `out` (`room` bytes); its size, or 0. */
+static uint32_t read_record(const char *track, uint32_t key, uint8_t *out, uint32_t room)
+{
+    const struct cfw_wavedb_entry *entry = 0;
+    for (uint32_t i = 0; i < cache.entry_count; i++)
+        if (cache.entries[i].key == key) {
+            entry = &cache.entries[i];
+            break;
+        }
+    if (!entry)
+        return 0;
+    uint32_t size = 0;
+    for (uint32_t f = 0; f < cache.file_count; f++)
+        if (cache.files[f].number == entry->file)
+            size = cache.files[f].slot_size;
+    if (size < CFW_WAVE_HEADER || size > room)
+        return 0;
+    /* "W<n>.wvd" */
+    char name[12];
+    name[0] = 'W';
+    uint32_t n = 1, number = entry->file;
+    char digits[6];
+    uint32_t count = 0;
+    do {
+        digits[count++] = (char)('0' + number % 10);
+        number /= 10;
+    } while (number && count < sizeof digits);
+    while (count)
+        name[n++] = digits[--count];
+    name[n++] = '.', name[n++] = 'w', name[n++] = 'v', name[n++] = 'd', name[n] = 0;
+
+    struct osos_stream *stream = open_file(track, name);
+    if (!stream)
+        return 0;
+    int ok = stream->vtable->seek(stream, (int64_t)entry->slot * size, 0) == 0 && read_exact(stream, out, size);
+    close_file(stream);
+    return ok ? size : 0;
 }
 
 void cfw_waveform_note(const char *path)
 {
-    if (cache.live != LIVE || !path || !path[0])
+    if (cache.live != LIVE || !path || !path[0] || cache.busy)
         return;
+    cache.busy = 1;
+    barrier();
     uint32_t key = cfw_wave_path_key(path);
-    struct slot *slot = slot_for(key);
-    if (!slot) {
-        slot = &cache.slots[cache.next % CACHE_SLOTS];
-        cache.next = (cache.next + 1) % CACHE_SLOTS;
+    if (load_database(path)) {
+        struct slot *slot = slot_for(key);
+        if (!slot) {
+            slot = &cache.slots[cache.next % CACHE_SLOTS];
+            cache.next = (cache.next + 1) % CACHE_SLOTS;
+        }
+        /* Readers (the UI task) check the key before and after they copy: it is 0 while the slot changes. */
+        slot->key = 0;
+        barrier();
+        struct cfw_wave wave;
+        uint32_t size = read_record(path, key, slot->data, sizeof slot->data);
+        if (size && cfw_wave_parse(slot->data, size, &wave) == 0) {
+            slot->size = size;
+            barrier();
+            slot->key = key;
+        }
     }
-    /* Readers (the UI task) check the key before and after they copy: it is 0 while the slot changes. */
-    slot->key = 0;
     barrier();
-    struct cfw_wave wave;
-    uint32_t size = read_sidecar(path, slot->data, sizeof slot->data);
-    if (!size || cfw_wave_parse(slot->data, size, &wave) != 0)
-        return;
-    slot->size = size;
-    barrier();
-    slot->key = key;
+    cache.busy = 0;
 }
 
 #if !defined(CFW_FEATURE_FORMATS)
