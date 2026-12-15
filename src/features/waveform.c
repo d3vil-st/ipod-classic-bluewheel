@@ -230,8 +230,16 @@ static int playing_wave(uint8_t *data, struct cfw_wave *wave)
     return cfw_wave_parse(data, size, wave) == 0;
 }
 
-static void set_pen(uint8_t *context, uint8_t r, uint8_t g, uint8_t b)
+/* Seeking fades the waveform to FADE % of its colour on white, so the knob and the mode stand out. */
+#define FADE 45
+
+static void set_pen(uint8_t *context, uint8_t r, uint8_t g, uint8_t b, int faded)
 {
+    if (faded) {
+        r = (uint8_t)((r * FADE + 255 * (100 - FADE)) / 100);
+        g = (uint8_t)((g * FADE + 255 * (100 - FADE)) / 100);
+        b = (uint8_t)((b * FADE + 255 * (100 - FADE)) / 100);
+    }
     context[0x11] = r;
     context[0x12] = g;
     context[0x13] = b;
@@ -276,8 +284,35 @@ static int pixel_kind(const uint8_t *height, int width, int x, int y)
     return FILL;
 }
 
+/* The knob's rows the bar draws; the rest of its image is its reflection. */
+#define KNOB_ROWS 14
+
+static void draw_knob(void *bar, uint8_t *ctx, int x)
+{
+    void *knob = FIELD(void *, bar, OSOS_BAR_KNOB_IMAGE);
+    if (!knob)
+        return;
+    int32_t source[4];
+    OSOS_CALL(OSOS_IMAGE_GET_BOUNDS, void (*)(int32_t *, void *))(source, knob);
+    int32_t rows = source[2] - source[0], columns = source[3] - source[1];
+    if (rows > KNOB_ROWS) {
+        rows = KNOB_ROWS;
+        source[2] = source[0] + rows;
+    }
+    /* centred on the playhead and on the waveform's centre line */
+    int32_t target[4] = { CENTRE - rows / 2, x - columns / 2, CENTRE - rows / 2 + rows, x - columns / 2 + columns };
+    ctx[0x10] = 1; /* the transfer mode the stock bar draws its knob in */
+    OSOS_CALL(OSOS_IMAGE_DRAW, void (*)(void *, void *, int32_t *, int32_t *, int))(knob, ctx, source, target,
+                                                                                  0xff);
+}
+
 static void draw_wave(void *bar, const struct cfw_wave *wave)
 {
+    /* Seeking: the scrubbing bar, the one with a knob (its image is made by the call the stock draw starts with). */
+    int seeking = FIELD(uint32_t, bar, OSOS_BAR_KNOB) != 0;
+    if (seeking)
+        ((void (*)(void *))osos_method(bar, OSOS_BAR_LOAD_IMAGES))(bar);
+
     uint32_t context[0x80 / 4];
     uint8_t *ctx = (uint8_t *)context;
     OSOS_CALL(OSOS_GFX_CONTEXT_INIT, void (*)(void *))(ctx);
@@ -317,7 +352,7 @@ static void draw_wave(void *bar, const struct cfw_wave *wave)
                 if (kind == OUTSIDE)
                     continue;
                 uint8_t grey = kind == EDGE ? UNPLAYED_EDGE : fill;
-                set_pen(ctx, grey, grey, grey);
+                set_pen(ctx, grey, grey, grey, seeking);
                 line(ctx, start, y, x - 1, y);
             }
         }
@@ -325,7 +360,7 @@ static void draw_wave(void *bar, const struct cfw_wave *wave)
         /* up to it: row by row in the stock bar's gradient, a line per run of columns that reach the row */
         for (int y = CENTRE - HALF; y < CENTRE + HALF; y++) {
             const uint8_t *rgb = played_rows[(y - (CENTRE - HALF)) * 14 / (2 * HALF)];
-            set_pen(ctx, rgb[0], rgb[1], rgb[2]);
+            set_pen(ctx, rgb[0], rgb[1], rgb[2], seeking);
             int x = 0;
             while (x < played) {
                 while (x < played && !(y >= CENTRE - height[x] && y < CENTRE + height[x]))
@@ -337,6 +372,10 @@ static void draw_wave(void *bar, const struct cfw_wave *wave)
                     line(ctx, start, y, x - 1, y);
             }
         }
+
+        /* seeking: the stock knob at the playhead, over the faded waveform */
+        if (seeking)
+            draw_knob(bar, ctx, played);
     }
     OSOS_CALL(OSOS_GFX_SURFACE_UNLOCK, void (*)(void *))(surface + 4);
 }

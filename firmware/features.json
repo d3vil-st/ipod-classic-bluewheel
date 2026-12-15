@@ -149,6 +149,7 @@
       "description": "Now Playing's position bar shows the track's waveform, blue up to the playhead, when the track has a waveform file next to it (its name + \".wave\", written by the tools that fill the iPod); other tracks keep the stock bar.",
       "firmwares": [
         "2.0.4",
+        "2.0.5",
         "1.1.2"
       ],
       "bit": 17
@@ -199,7 +200,8 @@
         "clock24",
         "formats",
         "simpleiap",
-        "usbdac"
+        "usbdac",
+        "waveform"
       ],
       "2.0.5": [
         "albumyear",
@@ -208,7 +210,8 @@
         "clock24",
         "formats",
         "simpleiap",
-        "usbdac"
+        "usbdac",
+        "waveform"
       ],
       "1.1.2": [
         "albumyear",
@@ -218,7 +221,8 @@
         "formats",
         "lba48",
         "simpleiap",
-        "usbdac"
+        "usbdac",
+        "waveform"
       ],
       "1.3": [
         "albumyear",

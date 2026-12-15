@@ -276,3 +276,12 @@
 #define OSOS_SM1_SUBMIT_ENTRY 0xe92d4ff3u
 #define OSOS_SM1_SUBMIT_RESUME 0x0809a89c   /* its second instruction (no suffix: the wrapper's assembly takes it) */
 #define OSOS_SM1_MEMMAP_CALL  0x0809acacu
+
+/* Waveform seek bar (src/features/waveform.c; see firmware/2.0.4/sites.h): ProgressBar's draw slot (vtable
+ * 0x0899a3dc + 0x74) and Now Playing's white position bars (template 0x0dad0904, bar 0x0dad0907; scrubbing 0x0dad090b,
+ * 0x0dad090e), top 207 and height 28 as on 2.0.4, the time labels at 209. */
+#define OSOS_PROGRESS_BAR_DRAW_SLOT   0x0899a450u
+#define OSOS_NP_PROGRESS_BAR_TOP      0x08829efcu
+#define OSOS_NP_PROGRESS_BAR_HEIGHT   0x08829f08u
+#define OSOS_NP_SCRUB_BAR_TOP         0x0882a1ccu
+#define OSOS_NP_SCRUB_BAR_HEIGHT      0x0882a1d8u

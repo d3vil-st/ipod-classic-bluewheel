@@ -391,3 +391,27 @@
 #define OSOS_SM1_SET_MEMMAP           0x080963dcu  /* (h, table): regs +0x938.. */
 #define OSOS_SM1_LOAD_IMAGE           0x080b480cu  /* (h, image, table, &{addr, key, wide}) */
 #define OSOS_SM1_REG_988              0x080cc780u  /* (h, v): +0x988 */
+
+/* Waveform seek bar (src/features/waveform.c; see firmware/2.0.4/bindings.h). 2.0.5's ProgressBar_Draw is 2.0.4's
+ * with a larger frame and an animation timer (bar +0x114, +0x140) after the images; the waveform replaces all of it,
+ * the bar's source, rect and range fields are 2.0.4's. The graphics context calls, the view helpers and
+ * SongRecord_FilePath are 2.0.4's instruction for instruction (calls aside). */
+#define OSOS_PROGRESS_BAR_DRAW        0x08205530u
+#define OSOS_GFX_CONTEXT_INIT         0x0825b008u
+#define OSOS_VIEW_PREPARE_CONTEXT     0x082654e8u
+#define OSOS_GFX_SURFACE_LOCK         0x080cbce0u
+#define OSOS_GFX_SURFACE_UNLOCK       0x080c72e4u
+#define OSOS_VIEW_LOCAL_BOUNDS        0x08298f04u
+#define OSOS_GFX_DRAW_LINE            0x0825aab8u
+#define OSOS_RECORD_FILE_PATH         0x0806060cu
+#define OSOS_BAR_PROPERTY             0x44
+#define OSOS_BAR_RECT                 0x80
+#define OSOS_BAR_VALUE                0xa8
+#define OSOS_BAR_MIN                  0xac
+#define OSOS_BAR_MAX                  0xb0
+#define OSOS_BAR_KNOB                 0xc0   /* the knob image's ID: not 0 on the scrubbing bar only */
+#define OSOS_BAR_KNOB_IMAGE           0xc4   /* the knob's image, made from it by vt+0x134 (the draw runs that first) */
+#define OSOS_BAR_LOAD_IMAGES          0x134
+#define OSOS_IMAGE_GET_BOUNDS         0x0828fd74u  /* (rect out, image): {0, 0, height, width} */
+#define OSOS_IMAGE_DRAW               0x0828fbb0u  /* (image, ctx, source rect, rect in the view, alpha) */
+#define OSOS_NP_POSITION_PROPERTY     0x7f0fu

@@ -400,4 +400,9 @@
 #define OSOS_BAR_VALUE                0xa8
 #define OSOS_BAR_MIN                  0xac
 #define OSOS_BAR_MAX                  0xb0
+#define OSOS_BAR_KNOB                 0xc0   /* the knob image's ID: not 0 on the scrubbing bar only */
+#define OSOS_BAR_KNOB_IMAGE           0xc4   /* the knob's image, made from it by vt+0x134 (the draw runs that first) */
+#define OSOS_BAR_LOAD_IMAGES          0x134
+#define OSOS_IMAGE_GET_BOUNDS         0x0828e490u  /* (rect out, image): {0, 0, height, width} */
+#define OSOS_IMAGE_DRAW               0x0828e2ccu  /* (image, ctx, source rect, rect in the view, alpha) */
 #define OSOS_NP_POSITION_PROPERTY     0x7f0fu

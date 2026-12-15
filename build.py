@@ -175,13 +175,13 @@ PROFILES = {
                              "flac/flac_decoder.c", "flac/flac_arm.S"],
     ),
     # Now Playing's position bar as the track's loudness waveform, from a sidecar next to the track's file (its name +
-    # ".wave", NTWV): src/features/waveform.c. The cache of waveforms is in the high section. Opt-in (FEATURE_OPT_IN).
+    # ".wave", NTWV): src/features/waveform.c. The cache of waveforms is in the high section. In full, not in default.
     "waveform": dict(sources=FRAMEWORK + ["core/ui.c"],
                      high_sources=["features/waveform.c"],
                      hooks=["features/waveform_hooks.c"],
                      high=True,
                      defines=["CFW_HEAP_PUSH_ONLY", "CFW_FEATURE_WAVEFORM"],
-                     firmwares=["2.0.4", "1.1.2"]),
+                     firmwares=list(CLASSIC)),
     # Now Playing on 1.3 shows the track's rating under the album, as the
     # Classic's does: copies of the
     # song-line Views with five star slots under the album, which the
@@ -198,7 +198,7 @@ PROFILES = {
     # Everything the firmware supports in one bundle: core framework, Bluetooth
     # (CFW_EXTRA) with its status-bar icon and the BLE companion, the resampler
     # lock (BT-gated), Album Year, Clicker, the additional formats, the 24-hour idle
-    # clock, the USB DAC, Simple iAP and on 1.1.2 the LBA48 patch. Needs the high section for its
+    # clock, the USB DAC, Simple iAP, the waveform seek bar and on 1.1.2 the LBA48 patch. Needs the high section for its
     # menu resources and the formats' decoders. On 1.3: everything its port offers,
     # the opt-ins included (compose(["albumyear", "bt", "clicker", "formats",
     # "nowplaying", "rating", "sysinfo"], "1.3"); FULL_OPT_IN).
@@ -220,15 +220,16 @@ PROFILES = {
                              "features/album_year.c", "features/clicker.c",
                              "features/now_playing_year.c", "features/resampler_lock.c",
                              "features/simple_iap.c"],
-        high_sources=[*FORMATS_SOURCES, "features/usb_dac.c"],
+        high_sources=[*FORMATS_SOURCES, "features/usb_dac.c", "features/waveform.c"],
         dsp_programs=FORMATS_PROGRAMS,
         ui=["bluetooth.ui", "usb_dac.ui", "usb_dac_screen.ui"],
         hooks=["bt/bt_hooks.c", "features/album_year_hooks.c", "formats/formats_hooks.c",
-               "features/usb_dac_hooks.c"],
+               "features/usb_dac_hooks.c", "features/waveform_hooks.c"],
         defines=["CFW_HEAP_PUSH_ONLY", "CFW_LOAD_EXTRA", "CFW_FEATURE_RESAMPLER_LOCK",
                  "CFW_FEATURE_RESAMPLER_LOCK_BT_GATED", "CFW_FEATURE_CLICKER",
                  "CFW_FEATURE_BT_STATUSBAR", "CFW_FEATURE_BT_DEEP_SLEEP",
-                 "CFW_FEATURE_USBDAC", "CFW_FEATURE_SIMPLEIAP", "CFW_FEATURE_FORMATS"],
+                 "CFW_FEATURE_USBDAC", "CFW_FEATURE_SIMPLEIAP", "CFW_FEATURE_FORMATS",
+                 "CFW_FEATURE_WAVEFORM"],
         extra=["bt/extra_entry.S", "bt/extra_main.c", "bt/bt.c", "bt/bt_menu.c",
                "bt/bt_devices.c", "bt/bt_power.c", "bt/bt_debug.c",
                "bt/bt_uart.c", "core/ui.c", "core/irq.c"],
@@ -271,12 +272,13 @@ DESCRIPTIONS = {
                   "the album art page and the lyrics (iPod Video).",
     "full": "Everything for this firmware: Bluetooth with the BLE companion, Album "
             "Year, Clicker, the resampler lock, the additional formats (FLAC, Opus, Vorbis), the 24-hour idle clock, the USB DAC, "
-            "Simple iAP and disks above 128 GiB (1.1.2); on the iPod Video (1.3): Bluetooth with the resampler lock, Album "
+            "Simple iAP, the waveform seek bar and disks above 128 GiB (1.1.2); on the iPod Video (1.3): Bluetooth with the resampler lock, Album "
             "Year, Clicker, FLAC, the rating on Now Playing, a simpler Now Playing and the "
             "build name for the computer.",
     "default": "A lean build for the Classic: Bluetooth (no BLE companion), Clicker, the "
                "24-hour idle clock and, on 1.1.2, disks above 128 GiB -- `full` without the "
-               "BLE companion, Album Year, the USB DAC, the additional formats or Simple iAP.",
+               "BLE companion, Album Year, the USB DAC, the additional formats, Simple iAP or the waveform "
+               "seek bar.",
     "lba": "Stock firmware plus support for disks above 128 GiB (1.1.2).",
     "usbdac": "Settings > USB DAC: the iPod is a USB sound card for a computer, which plays "
               "through its headphone output, with the volume shared both ways, mute, and "
@@ -352,7 +354,7 @@ FEATURE_GROUPS = {"bluetooth": ("bt", "ble")}
 # lock itself, gated on an active link.
 FEATURE_EXCLUDES = {"resampler": ("bt", "ble")}
 # Opt-in: never part of full (the presets), only chosen on their own.
-FEATURE_OPT_IN = ("sysinfo", "rating", "waveform")
+FEATURE_OPT_IN = ("sysinfo", "rating")
 # ...except where full is everything the firmware offers: on 1.3 (the iPod
 # Video port), full is every feature of PP_FEATURES.
 FULL_OPT_IN = {"1.3": ("sysinfo", "rating")}
@@ -526,10 +528,10 @@ def full_preset(fw):
 
 
 # The `default` preset (the Classic firmwares): `full` with plain Bluetooth
-# instead of the BLE companion, and without Album Year, the USB DAC, the additional formats or
-# Simple iAP (only in full) -- a lean Bluetooth build. It stays a valid feature
+# instead of the BLE companion, and without Album Year, the USB DAC, the additional formats,
+# Simple iAP or the waveform seek bar (only in full) -- a lean Bluetooth build. It stays a valid feature
 # set (bt in, so the resampler lock stays out).
-DEFAULT_DROP = ("ble", "albumyear", "usbdac", "formats", "simpleiap")
+DEFAULT_DROP = ("ble", "albumyear", "usbdac", "formats", "simpleiap", "waveform")
 
 
 def default_preset(fw):
