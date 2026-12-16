@@ -1,0 +1,13 @@
+Build: {revision}
+
+Plugins loaded: @@BWL___
+
+On the iPod: @@BWI___
+
+Switched off: @@BWX___
+
+With debug: @@BWD___
+
+Built in: @@BWB___
+
+Safe mode: @@BWS___

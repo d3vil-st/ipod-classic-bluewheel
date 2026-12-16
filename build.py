@@ -611,6 +611,12 @@ def resolve_profile(name, fw):
 # off. An installer puts it there or leaves it out, and --plugins-off refuses
 # it.
 PLUGINS = {
+    # A developer's: Settings > CFW Info (what this start loaded), and while
+    # it is loaded each feature's debug sidecar loads after the feature. First
+    # in the order, so the loader knows before it comes to the features.
+    "debug": dict(sources=["core/debug.c"], ui=["debug.ui"], debug=True, title="Debug",
+                  description="For developers: Settings > CFW Info says which plugins this "
+                              "start loaded, and the features' debug pages load with them."),
     "simpleiap": dict(sources=["features/simple_iap.c"], defines=["CFW_FEATURE_SIMPLEIAP"]),
     "albumyear": dict(sources=["features/album_year.c", "features/now_playing_year.c",
                                "features/album_year_hooks.c"]),

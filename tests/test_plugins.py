@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import build  # noqa: E402
-from toolkit import compile, menus, plugin  # noqa: E402
+from toolkit import compile, menus, plugin, stock  # noqa: E402
 
 FLAGS = ["-std=gnu11", "-O2", "-g", "-Wall", "-Wextra", "-Werror", "-DCFW_HOST_TEST",
          f"-I{ROOT / 'src/core'}"]
@@ -373,6 +373,18 @@ def host_binary(directory, source):
     return binary
 
 
+def splice_menus(fw, ui, bank=None, first_id=None):
+    """`ui` generated as a plugin's (splice mode) into a scratch directory:
+    the Menus, with its splices."""
+    descriptor = build.json.loads((ROOT / "firmware" / fw / "firmware.json").read_text())
+    collected = menus.Menus(bank or stock.Stock(ROOT, fw, descriptor).bank(),
+                            descriptor["resources"],
+                            first_id or menus.plugin_first_id(build.PROFILE_BITS["debug"]),
+                            splice=True)
+    collected.compile(menus.parse(ROOT / "src/ui" / ui, {"revision": "r", "hash": "-"}))
+    return collected, descriptor
+
+
 class Menus(unittest.TestCase):
     """A plugin's menus (src/core/plugin_ui.h): its own block of IDs, and
     what it adds to the lists the stock UI and the other plugins share."""
@@ -384,12 +396,76 @@ class Menus(unittest.TestCase):
                                  text=True)
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
+    def test_a_plugins_settings_row_is_a_splice(self):
+        for fw in FIRMWARES:
+            with self.subTest(fw=fw):
+                collected, descriptor = splice_menus(fw, "debug.ui")
+                first = menus.plugin_first_id(build.PROFILE_BITS["debug"])
+                names = descriptor["resources"]
+                (insert, kind, rid, anchors, block, count), append = collected.splices
+                self.assertEqual((insert, kind, rid, count),
+                                 (menus.SPLICE_INSERT, "ITEM", names["SettingsMenu_Items"], 1))
+                self.assertEqual(anchors, [names["SettingsMenu_ListItem_Legal"]])
+                # The block: its size and kind words, a row whose item is the
+                # block of IDs' first.
+                self.assertEqual(struct.unpack_from("<II", block.data), (len(block) - 8, 0))
+                self.assertEqual(struct.unpack_from("<I", block.data, 8 + 0x30)[0], first)
+                self.assertEqual(append[:3] + append[5:],
+                                 (menus.SPLICE_APPEND, "CEVT", names["SettingsMenus_Main_Screen"], 1))
+                self.assertIn(f"list.pid.{first}.chosen".encode(), bytes(append[4].data))
+                # Nothing of the stock lists is replaced, and every ID is the block's.
+                self.assertNotIn(("ITEM", names["SettingsMenu_Items"]), collected.added)
+                self.assertNotIn(("CEVT", names["SettingsMenus_Main_Screen"]), collected.added)
+                for _, resource in collected.added:
+                    self.assertTrue(first + menus.ROOT_SLOTS <= resource < first + menus.PLUGIN_IDS)
+
     def test_blocks_of_ids_do_not_meet(self):
         blocks = sorted(menus.plugin_first_id(i, sidecar) for i in range(plugin.IDS)
                         for sidecar in (False, True))
         self.assertEqual(blocks[0], menus.FIRST_ID + menus.PLUGIN_IDS)  # the payload's own before
         self.assertTrue(all(b - a == menus.PLUGIN_IDS // 2 for a, b in zip(blocks, blocks[1:])))
         self.assertLessEqual(blocks[-1] + menus.PLUGIN_IDS // 2, 0x0D000000)  # resources.h's end
+
+    @unittest.skipUnless(shutil.which("gcc"), "host gcc missing")
+    def test_the_core_splices_as_the_generator_lists(self):
+        # The loader's splice of the row and the events into Apple's own
+        # Settings lists, against the generator's block-list code doing the
+        # same: with the firmware (skips without inputs/).
+        sys.path.insert(0, str(ROOT / "tests"))
+        from test_resources import _find_osos
+        done = 0
+        with tempfile.TemporaryDirectory() as tmp:
+            tool = host_binary(tmp, "test_plugin_ui")
+            for fw in FIRMWARES:
+                osos = _find_osos(fw)
+                if osos is None:
+                    continue
+                descriptor = build.json.loads((ROOT / "firmware" / fw / "firmware.json").read_text())
+                bank = menus.Bank(osos, descriptor["resource_bank"]["offset"],
+                                  descriptor["resource_bank"]["header"])
+                collected, _ = splice_menus(fw, "debug.ui", bank)
+                for op, kind, rid, anchors, block, count in collected.splices:
+                    stock_list = bank.get(kind, rid)
+                    (Path(tmp) / "list").write_bytes(bytes(stock_list.data))
+                    (Path(tmp) / "block").write_bytes(bytes(block.data))
+                    run = subprocess.run([str(tool), str(op), str(count), str(Path(tmp) / "list"),
+                                          str(Path(tmp) / "block"), *map(str, anchors)],
+                                         capture_output=True, text=True)
+                    self.assertEqual(run.returncode, 0, run.stderr)
+                    if op == menus.SPLICE_INSERT:
+                        rows = menus.split_blocks(stock_list)
+                        at = next(i for i, (_, data) in enumerate(rows)
+                                  if data.word(0x30) == anchors[0])
+                        rows.insert(at + 1, (0, block.slice(8, len(block))))
+                        expected = menus.join_blocks(rows)
+                    else:
+                        expected = menus.Blob(stock_list)
+                        expected.put(0, expected.word(0) + count)
+                        expected.append(block)
+                    self.assertEqual(run.stdout.strip(), bytes(expected.data).hex(), (fw, kind))
+                    done += 1
+        if not done:
+            self.skipTest("no stock firmware in inputs/")
 
 
 class Identify(unittest.TestCase):

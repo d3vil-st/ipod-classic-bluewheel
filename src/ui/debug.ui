@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The debug plugin's page (src/core/debug.c): Settings > CFW Info, a text
+     page like Legal. -->
+<ui>
+  <text id="CFW_Info" title="CFW Info" file="debug.txt"/>
+  <settings-entry menu="CFW_Info" after="SettingsMenu_ListItem_Legal"
+                  skip-preview="true"/>
+</ui>
