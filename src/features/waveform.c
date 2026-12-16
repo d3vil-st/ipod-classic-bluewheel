@@ -8,9 +8,9 @@
  * The database is read where the disk already spins: the audio source factory opens every track's file (the formats'
  * factory calls cfw_waveform_note, or waveform_hooks.c puts ours on its calls). Reading it when the bar draws would wake
  * the disk at each track change. The index stays in RAM until its header says it changed (a sync); each track's record
- * is read from its data file then. A small cache keeps the last tracks' waveforms, keyed on the file's folder and name
- * (the index's path key); the bar looks the playing track's file up in it (the database gives its path) and draws the
- * stock bar on a miss.
+ * is read from its data file then. A small cache keeps the last tracks' waveforms: a file open knows only the file, so its
+ * path key (the index has it) finds the track's entry; the bar knows the playing track's record, so it matches the
+ * cache on the track's iTunesDB id (the index has that too) and draws the stock bar on a miss.
  *
  * Geometry: the bar's element starts 6 rows higher and is 6 rows taller than stock (sites.h), so the waveform's box
  * is rows 0..24 of the view (screen rows 201..225, centre 213); the stock bar draws 6 rows down, where it always was. */
@@ -136,6 +136,7 @@ int cfw_wavedb_parse(const uint8_t *data, size_t size, struct cfw_wavedb_file *f
         uint32_t file = read_u16(data + at + 20);
         for (uint32_t f = 0; f < head.files; f++) {
             if (files[f].number == file) {
+                entries[count].dbid = (uint64_t)read_u32(data + at + 8) | (uint64_t)read_u32(data + at + 12) << 32;
                 entries[count].key = read_u32(data + at + 16);
                 entries[count].slot = read_u32(data + at + 24);
                 entries[count].file = file;
@@ -210,7 +211,8 @@ int cfw_wave_db_path(const char *track, const char *name, char *out, uint32_t ro
 #define LIVE         0x57415645u /* 'WAVE' */
 
 struct slot {
-    volatile uint32_t key;    /* 0: empty or being written */
+    volatile uint32_t full;   /* 0: empty or being written */
+    uint64_t dbid;            /* the track's iTunesDB id: what the bar matches the playing track on */
     uint32_t size;
     uint8_t data[CFW_WAVE_HEADER + CFW_WAVE_MAX_BARS];
 };
@@ -241,10 +243,10 @@ void cfw_waveform_boot(void)
     cache.live = LIVE;
 }
 
-static struct slot *slot_for(uint32_t key)
+static struct slot *slot_for(uint64_t dbid)
 {
     for (unsigned i = 0; i < CACHE_SLOTS; i++)
-        if (cache.slots[i].key == key)
+        if (cache.slots[i].full && cache.slots[i].dbid == dbid)
             return &cache.slots[i];
     return 0;
 }
@@ -291,7 +293,7 @@ static void forget_database(void)
     cache.entry_count = 0;
     cache.loaded = 0;
     for (unsigned i = 0; i < CACHE_SLOTS; i++)
-        cache.slots[i].key = 0;
+        cache.slots[i].full = 0;
 }
 
 /* The WaveformDB in RAM, read again when its header says it changed; 0 without a usable one. */
@@ -336,17 +338,9 @@ static int load_database(const char *track)
     return cache.loaded;
 }
 
-/* The track's record from its data file into `out` (`room` bytes); its size, or 0. */
-static uint32_t read_record(const char *track, uint32_t key, uint8_t *out, uint32_t room)
+/* An entry's record from its data file into `out` (`room` bytes); its size, or 0. */
+static uint32_t read_record(const char *track, const struct cfw_wavedb_entry *entry, uint8_t *out, uint32_t room)
 {
-    const struct cfw_wavedb_entry *entry = 0;
-    for (uint32_t i = 0; i < cache.entry_count; i++)
-        if (cache.entries[i].key == key) {
-            entry = &cache.entries[i];
-            break;
-        }
-    if (!entry)
-        return 0;
     uint32_t size = 0;
     for (uint32_t f = 0; f < cache.file_count; f++)
         if (cache.files[f].number == entry->file)
@@ -381,22 +375,30 @@ void cfw_waveform_note(const char *path)
         return;
     cache.busy = 1;
     barrier();
+    /* The file is all we know here: its path key finds the track's entries (more than one when two paths share the
+     * key). The bar then matches the playing track on its dbid, which only it knows. */
     uint32_t key = cfw_wave_path_key(path);
     if (load_database(path)) {
-        struct slot *slot = slot_for(key);
-        if (!slot) {
-            slot = &cache.slots[cache.next % CACHE_SLOTS];
-            cache.next = (cache.next + 1) % CACHE_SLOTS;
-        }
-        /* Readers (the UI task) check the key before and after they copy: it is 0 while the slot changes. */
-        slot->key = 0;
-        barrier();
-        struct cfw_wave wave;
-        uint32_t size = read_record(path, key, slot->data, sizeof slot->data);
-        if (size && cfw_wave_parse(slot->data, size, &wave) == 0) {
-            slot->size = size;
+        for (uint32_t i = 0; i < cache.entry_count; i++) {
+            const struct cfw_wavedb_entry *entry = &cache.entries[i];
+            if (entry->key != key)
+                continue;
+            struct slot *slot = slot_for(entry->dbid);
+            if (!slot) {
+                slot = &cache.slots[cache.next % CACHE_SLOTS];
+                cache.next = (cache.next + 1) % CACHE_SLOTS;
+            }
+            /* Readers (the UI task) check `full` and the dbid after they copy: `full` is 0 while the slot changes. */
+            slot->full = 0;
             barrier();
-            slot->key = key;
+            struct cfw_wave wave;
+            uint32_t size = read_record(path, entry, slot->data, sizeof slot->data);
+            if (size && cfw_wave_parse(slot->data, size, &wave) == 0) {
+                slot->dbid = entry->dbid;
+                slot->size = size;
+                barrier();
+                slot->full = 1;
+            }
         }
     }
     barrier();
@@ -423,15 +425,12 @@ static int playing_wave(uint8_t *data, struct cfw_wave *wave)
     struct osos_media_item_value item;
     if (!osos_player_current_item(player, &item))
         return 0;
-    void *record = (void *)item.word[2];
-    /* {u16 volume, the path}: the call clears 0x204 bytes */
-    uint32_t path[0x210 / 4];
-    if (!record || OSOS_CALL(OSOS_RECORD_FILE_PATH, int (*)(void *, void *))(record, path) != 0)
+    const uint8_t *record = (const uint8_t *)item.word[2];
+    if (!record)
         return 0;
-    char *text = (char *)path + 2;
-    text[0x210 - 3] = 0;
-    uint32_t key = cfw_wave_path_key(text);
-    struct slot *slot = slot_for(key);
+    uint64_t dbid = (uint64_t)FIELD(uint32_t, record, OSOS_RECORD_DBID) |
+                    (uint64_t)FIELD(uint32_t, record, OSOS_RECORD_DBID + 4) << 32;
+    struct slot *slot = slot_for(dbid);
     if (!slot)
         return 0;
     uint32_t size = slot->size;
@@ -440,7 +439,7 @@ static int playing_wave(uint8_t *data, struct cfw_wave *wave)
     for (uint32_t i = 0; i < size; i++)
         data[i] = slot->data[i];
     barrier();
-    if (slot->key != key)
+    if (!slot->full || slot->dbid != dbid)
         return 0;
     return cfw_wave_parse(data, size, wave) == 0;
 }

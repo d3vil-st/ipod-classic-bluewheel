@@ -340,7 +340,7 @@
 
 /* Waveform seek bar (src/features/waveform.c; see firmware/2.0.4/bindings.h). ProgressBar_Draw, the graphics context
  * calls and the view helpers are 2.0.4's instruction for instruction (calls aside); the bar's and the context's fields
- * are the same. SongRecord_FilePath is 2.0.4's with the record's location at +0xbc (2.0.4: +0xc0), the same path out. */
+ * are the same. */
 #define OSOS_PROGRESS_BAR_DRAW        0x081de364u
 #define OSOS_GFX_CONTEXT_INIT         0x0822abb4u
 #define OSOS_VIEW_PREPARE_CONTEXT     0x08232c78u
@@ -348,7 +348,6 @@
 #define OSOS_GFX_SURFACE_UNLOCK       0x080ad100u
 #define OSOS_VIEW_LOCAL_BOUNDS        0x082648c4u
 #define OSOS_GFX_DRAW_LINE            0x0822a664u
-#define OSOS_RECORD_FILE_PATH         0x08048930u
 #define OSOS_BAR_PROPERTY             0x44
 #define OSOS_BAR_RECT                 0x80
 #define OSOS_BAR_VALUE                0xa8
@@ -360,3 +359,5 @@
 #define OSOS_IMAGE_GET_BOUNDS         0x0825bf10u  /* (rect out, image): {0, 0, height, width} */
 #define OSOS_IMAGE_DRAW               0x0825bd4cu  /* (image, ctx, source rect, rect in the view, alpha) */
 #define OSOS_NP_POSITION_PROPERTY     0x7f0fu
+/* The song record's iTunesDB id (u64): the iTunesDB import stores the mhit's dbid (+0x70) there (0x080719e0). */
+#define OSOS_RECORD_DBID              0x110

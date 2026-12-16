@@ -46,6 +46,7 @@ struct cfw_wavedb_file {
     uint32_t number, slot_size;
 };
 struct cfw_wavedb_entry {
+    uint64_t dbid;              /* the track's iTunesDB id */
     uint32_t key, slot, file;   /* path key, slot, data file number */
 };
 

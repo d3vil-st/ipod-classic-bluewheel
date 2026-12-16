@@ -188,6 +188,7 @@ static void database(void)
     CHECK(file_count == 1 && files[0].number == 1 && files[0].slot_size == 216);
     CHECK(entries[0].key == cfw_wave_path_key("/iPod_Control/Music/F12/libgpod325022.m4a"));
     CHECK(entries[0].key == 0x0bc4ac88 && entries[0].slot == 0 && entries[0].file == 1);
+    CHECK(entries[0].dbid == 0x0123456789abcdefull);
 
     /* two data files (after a compaction W3 and another size in W2), an entry pointing at no listed file */
     uint8_t db[64 + 2 * 16 + 4 * 32];
@@ -196,7 +197,7 @@ static void database(void)
     size_t size = make_db(db, 2, file, 4, entry);
     CHECK(cfw_wavedb_parse(db, size, files, &file_count, entries) == 3);
     CHECK(file_count == 2 && files[1].number == 2 && files[1].slot_size == 112);
-    CHECK(entries[1].key == 0x22 && entries[1].file == 2 && entries[1].slot == 5);
+    CHECK(entries[1].key == 0x22 && entries[1].file == 2 && entries[1].slot == 5 && entries[1].dbid == 2);
     CHECK(entries[2].key == 0x44 && entries[2].slot == 300);
 
     /* an empty database still lists its data file */

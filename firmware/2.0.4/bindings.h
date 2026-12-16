@@ -392,9 +392,6 @@
 #define OSOS_GFX_SURFACE_UNLOCK       0x080c7240u  /* (surface + 4) */
 #define OSOS_VIEW_LOCAL_BOUNDS        0x0829761cu  /* (view, rect out) */
 #define OSOS_GFX_DRAW_LINE            0x08259254u  /* (ctx, x0, y0, x1, y1) */
-/* SongRecord_FilePath(record, path): the track's file as FS_Open takes it ({u16 volume, "iPod_Control\Music\Fxx\
- * name"}, 0x204 bytes cleared, 0x114 written), 0 when it has one; what MediaItem vt+0x10 makes its path text from. */
-#define OSOS_RECORD_FILE_PATH         0x08060568u
 #define OSOS_BAR_PROPERTY             0x44
 #define OSOS_BAR_RECT                 0x80
 #define OSOS_BAR_VALUE                0xa8
@@ -406,3 +403,5 @@
 #define OSOS_IMAGE_GET_BOUNDS         0x0828e490u  /* (rect out, image): {0, 0, height, width} */
 #define OSOS_IMAGE_DRAW               0x0828e2ccu  /* (image, ctx, source rect, rect in the view, alpha) */
 #define OSOS_NP_POSITION_PROPERTY     0x7f0fu
+/* The song record's iTunesDB id (u64): the iTunesDB import stores the mhit's dbid (+0x70) there (0x0808a710). */
+#define OSOS_RECORD_DBID              0x110
