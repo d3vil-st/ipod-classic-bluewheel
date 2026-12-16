@@ -632,6 +632,7 @@ PLUGINS = {
     "simpleiap": dict(sources=["features/simple_iap.c"], defines=["CFW_FEATURE_SIMPLEIAP"]),
     "albumyear": dict(sources=["features/album_year.c", "features/now_playing_year.c",
                                "features/album_year_hooks.c"]),
+    "clicker": dict(sources=["features/clicker.c"], defines=["CFW_FEATURE_CLICKER"]),
     "clock24": dict(sources=["features/clock24.c"]),
     # No resampler plugin: the lock is there for Bluetooth, whose plugin
     # carries it (the old builds' `resampler` profile stays what it was).

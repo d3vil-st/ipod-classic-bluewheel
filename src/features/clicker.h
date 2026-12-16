@@ -3,6 +3,15 @@
 #ifndef CFW_CLICKER_H
 #define CFW_CLICKER_H
 
+#include <stdint.h>
+
+/* What the clicker plugin publishes (plugin.h publish, under its id): the
+ * taps on the Clicker row so far, and the last one's state before and the
+ * state it asked for (0 Both, 1 Off, 2 Speaker, 3 Headphones). */
+struct cfw_clicker_state {
+    uint32_t taps, from, to;
+};
+
 /* One-shot CFW boot setup. Walks the native SettingsMenu_Items ITEM
  * table to find the Clicker row, rewrites that row's SORC so its
  * destination-10 (inline value label) binding points at a CFW-owned

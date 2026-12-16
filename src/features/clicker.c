@@ -27,7 +27,11 @@
  *
  * CFW Info sentinel: 'T NN p=XXXXXXXX n=XXXXXXXX' where p = state
  * symbol read from chain[0x56] on entry and n = the state symbol
- * we asked the dispatcher to switch to. */
+ * we asked the dispatcher to switch to.
+ *
+ * As a plugin (src/core/plugin.h) it has no page to write to: the same
+ * three numbers are its published interface (clicker.h), for a debug
+ * sidecar to show. */
 
 #include "clicker.h"
 #include "osos.h"
@@ -35,6 +39,25 @@
 #include "sites.h"
 
 
+#if defined(CFW_PLUGIN)
+#include "plugin.h"
+
+static struct cfw_clicker_state state;
+
+static void cfw_clicker_stamp(char stage, uint32_t cur, uint32_t nxt)
+{
+    (void)stage;
+    state.from = cur;
+    state.to = nxt;
+}
+
+int cfw_plugin_init(const struct cfw_core_api *api)
+{
+    api->publish(CFW_PLUGIN_ID, &state);
+    return 0;
+}
+#define cfw_clicker_tap_count state.taps
+#else
 /* --- diagnostic sentinel (surfaced via Settings -> CFW Info) ------------- */
 
 extern char cfw_x_slot[30];
@@ -73,6 +96,7 @@ static void cfw_clicker_stamp(char stage, uint32_t cur, uint32_t nxt)
 /* --- init -- kept as a no-op so settings.c's gated call still links ----- */
 
 void cfw_clicker_init(void) {}
+#endif
 
 /* --- hook ---------------------------------------------------------------- */
 

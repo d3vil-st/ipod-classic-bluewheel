@@ -247,6 +247,19 @@ class Builds(unittest.TestCase):
                          [compile.WORD] * 3 + [compile.CALL])
         self.assertEqual(relocs, [])  # its shim touches nothing of its own
 
+    def test_clicker(self):
+        # The row's handler replaced by a jump, six words of OSOS's own code
+        # changed; its state is published for a debug sidecar, not written
+        # to a page (the old builds' CFW Info line).
+        for fw in FIRMWARES:
+            with self.subTest(fw=fw):
+                built, _ = self.build("clicker", fw)
+                header, image, relocs, hooks = plugin.unpack(built.data)
+                self.assertNotEqual(header["init"], plugin.NONE)
+                self.assertEqual(header["bss_size"], 12)  # struct cfw_clicker_state
+                self.assertEqual(sorted(kind for kind, *_ in hooks),
+                                 [compile.WORD] * 6 + [compile.JUMP])
+
     def test_sysinfo_reports_the_loaded_plugins(self):
         built, _ = self.build("sysinfo", "2.0.4")
         header, image, relocs, hooks = plugin.unpack(built.data)
