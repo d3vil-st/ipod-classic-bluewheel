@@ -408,6 +408,7 @@
 #define OSOS_BAR_MIN                  0xac
 #define OSOS_BAR_MAX                  0xb0
 #define OSOS_BAR_KNOB                 0xc0   /* the knob image's ID: not 0 on the scrubbing bar only */
+#define OSOS_BAR_CHAPTERS             0xb4   /* the number of chapter marks the bar draws */
 #define OSOS_BAR_KNOB_IMAGE           0xc4   /* the knob's image, made from it by vt+0x134 (the draw runs that first) */
 #define OSOS_BAR_LOAD_IMAGES          0x134
 #define OSOS_BAR_EMPTY_IMAGE          0xcc   /* the unfilled bar's image (made from its ID at +0xc8 by vt+0x134) */
@@ -419,6 +420,14 @@
 #define OSOS_BAR_FULL_IMAGE           0xe4   /* the fill's image (from its ID at +0xe0) */
 #define OSOS_IMAGE_GET_BOUNDS         0x0828fd74u  /* (rect out, image): {0, 0, height, width} */
 #define OSOS_IMAGE_DRAW               0x0828fbb0u  /* (image, ctx, source rect, rect in the view, alpha) */
+/* What the image draw starts with: the image's pixels loaded (flag +8), into the context (+0xc4) it draws them from. */
+#define OSOS_IMAGE_LOAD               0x0828fdc0u
+#define OSOS_IMAGE_LOADED             0x8
+#define OSOS_IMAGE_CONTEXT            0xc4
+/* A pixmap's calls around a draw into it (pixmap, rect in its rows and columns): before, its watchers told; after,
+ * told again and the rect added to what changed. */
+#define OSOS_PIXMAP_BEGIN             0x0809f57cu
+#define OSOS_PIXMAP_END               0x080a7a90u
 #define OSOS_NP_POSITION_PROPERTY     0x7f0fu
 /* The song record's iTunesDB id (u64): the iTunesDB import stores the mhit's dbid (+0x70) there (0x0808a7ac). */
 #define OSOS_RECORD_DBID              0x110
@@ -430,9 +439,10 @@
 #define OSOS_PLAYER_ITEM_AT_SLOT      0x170
 /* The artwork library's queue processor; ArtworkLoadTask (0x082073c0) calls it each time its semaphore wakes it. */
 /* The artwork library as ArtworkLoadTask gets it (library(manager(), 0)), the task's starter (once: flag +0x73) and its
- * wake (vt+0x20: signals the task's semaphore, +0x4c), what an artwork request does. */
+ * wake (vt+0x28 of the vtable its constructor stores, called directly: signals the task's semaphore, +0x4c), what
+ * an artwork request does. */
 #define OSOS_ARTWORK_MANAGER          0x081afe58u
 #define OSOS_ARTWORK_LIBRARY          0x081afaecu
 #define OSOS_ARTWORK_START_TASK       0x082077acu
-#define OSOS_ARTWORK_WAKE_SLOT        0x20
+#define OSOS_ARTWORK_WAKE             0x08207f30u
 #define OSOS_ARTWORK_PROCESS          0x08208284u

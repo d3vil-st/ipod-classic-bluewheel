@@ -152,7 +152,7 @@ static void database(void)
     CHECK(cfw_wavedb_head(db, size, &head) == 0);
     CHECK(head.header == 32 && head.total == 496 && head.entries == 2 && head.entry_size == 16 &&
           head.generation == 1);
-    CHECK(cfw_wavedb_index(&head, db + head.header, entries) == 0);
+    CHECK(cfw_wavedb_index(&head, db + head.header, entries, 0, head.entries) == 0);
     CHECK(entries[0].dbid == 0x0123456789abcdefull && entries[0].offset == 0x40 && entries[0].size == 216);
     CHECK(entries[1].dbid == 0x0fedcba987654321ull && entries[1].offset == 0x118 && entries[1].size == 216);
     struct cfw_wave wave;
@@ -163,7 +163,7 @@ static void database(void)
     memcpy(empty, db, 32);
     put32(empty + 8, 32), put32(empty + 16, 0);
     CHECK(cfw_wavedb_head(empty, sizeof empty, &head) == 0 && head.entries == 0);
-    CHECK(cfw_wavedb_index(&head, empty + 32, entries) == 0);
+    CHECK(cfw_wavedb_index(&head, empty + 32, entries, 0, head.entries) == 0);
 
     /* refused: another version (v1), another tag, entries that don't fit before the end, a short entry size */
     example_db(db);
@@ -183,13 +183,32 @@ static void database(void)
     example_db(db);
     cfw_wavedb_head(db, size, &head);
     put32(db + 0x28, 0x30);
-    CHECK(cfw_wavedb_index(&head, db + head.header, entries) != 0);
+    CHECK(cfw_wavedb_index(&head, db + head.header, entries, 0, head.entries) != 0);
     example_db(db);
     put32(db + 0x38, 0x1f0);
-    CHECK(cfw_wavedb_index(&head, db + head.header, entries) != 0);
+    CHECK(cfw_wavedb_index(&head, db + head.header, entries, 0, head.entries) != 0);
     example_db(db);
     db[0x2c] = 12;
-    CHECK(cfw_wavedb_index(&head, db + head.header, entries) != 0);
+    CHECK(cfw_wavedb_index(&head, db + head.header, entries, 0, head.entries) != 0);
+
+    /* piece by piece: the same entries, and the order is checked across pieces */
+    example_db(db);
+    cfw_wavedb_head(db, size, &head);
+    memset(entries, 0, sizeof entries);
+    CHECK(cfw_wavedb_index(&head, db + head.header, entries, 0, 1) == 0);
+    CHECK(cfw_wavedb_index(&head, db + head.header + 16, entries, 1, 1) == 0);
+    CHECK(entries[0].dbid == 0x0123456789abcdefull && entries[1].dbid == 0x0fedcba987654321ull &&
+          entries[1].offset == 0x118);
+    memcpy(db + 0x30, db + 0x20, 8);
+    CHECK(cfw_wavedb_index(&head, db + head.header + 16, entries, 1, 1) != 0);
+
+    /* refused: an index out of dbid order, or with one dbid twice (the firmware's lookup is a binary search) */
+    example_db(db);
+    memcpy(db + 0x30, db + 0x20, 8);   /* the second entry's dbid = the first's */
+    CHECK(cfw_wavedb_index(&head, db + head.header, entries, 0, head.entries) != 0);
+    example_db(db);
+    db[0x37] = 0x00;                   /* the second dbid, 0x00edcba987654321, below the first */
+    CHECK(cfw_wavedb_index(&head, db + head.header, entries, 0, head.entries) != 0);
 
     /* a larger entry size (a later version's extra fields) is stepped over */
     uint8_t wide[32 + 2 * 20 + 2 * 216];
@@ -203,7 +222,7 @@ static void database(void)
         put32(wide + 32 + 20 * i + 8, 72 + 216 * (uint32_t)i);
         memcpy(wide + 72 + 216 * i, db + 0x40 + 216 * i, 216);
     }
-    CHECK(cfw_wavedb_head(wide, sizeof wide, &head) == 0 && cfw_wavedb_index(&head, wide + 32, entries) == 0);
+    CHECK(cfw_wavedb_head(wide, sizeof wide, &head) == 0 && cfw_wavedb_index(&head, wide + 32, entries, 0, head.entries) == 0);
     CHECK(entries[1].dbid == 0x0fedcba987654321ull && entries[1].offset == 72 + 216);
 }
 

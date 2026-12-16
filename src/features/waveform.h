@@ -44,13 +44,19 @@ struct cfw_wavedb_entry {
  * limits. */
 int cfw_wavedb_head(const uint8_t *data, size_t size, struct cfw_wavedb_head *head);
 
-/* The index (`data`: head->entries entries of head->entry_size bytes) into `entries`: 0, or -1 when an entry's record
- * isn't inside the file after the index or is no NTWV record's size. */
-int cfw_wavedb_index(const struct cfw_wavedb_head *head, const uint8_t *data, struct cfw_wavedb_entry *entries);
+/* `count` index entries from `first` on (`data`: their bytes, head->entry_size each) into entries[first...]: 0, or -1
+ * when an entry's record isn't inside the file after the index or is no NTWV record's size, or the dbids aren't in
+ * ascending order (entries[first - 1] is the one before these). The whole index at once or piece by piece. */
+int cfw_wavedb_index(const struct cfw_wavedb_head *head, const uint8_t *data, struct cfw_wavedb_entry *entries,
+                     uint32_t first, uint32_t count);
 
 /* A media type (the mhit's) the waveform is for: music, not a podcast, audiobook, video, iTunes U, ringtone, memo or
  * book. The same test as the tools'. */
 int cfw_wave_is_music(uint32_t media_type);
+
+/* Disk mode ended (the iPod may have been synced, the iTunesDB is read again): forget the WaveformDB and its cached
+ * waveforms, as OSOS rereads its ArtworkDB there. */
+void cfw_waveform_database_changed(void);
 
 void cfw_waveform_boot(void);
 

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Waveform seek bar (waveform.c): ProgressBar's draw, Now Playing's position bars lifted 6 rows and made 6 taller, and the
- * artwork task's call of its queue, which loads the waveforms first. */
+ * artwork task's call of its queue, which loads the waveforms first, and (without Bluetooth, which does it) disk mode's
+ * exit, after which the waveforms are read again. */
 #include "patch.h"
 #include "bindings.h"
 #include "sites.h"
@@ -12,4 +13,9 @@ PATCH_WORD(OSOS_NP_PROGRESS_BAR_HEIGHT, 28, 34);
 PATCH_WORD(OSOS_NP_SCRUB_BAR_TOP, 207, 201);
 PATCH_WORD(OSOS_NP_SCRUB_BAR_HEIGHT, 28, 34);
 PATCH_CALL(OSOS_ARTWORK_PROCESS_CALL, OSOS_ARTWORK_PROCESS, cfw_waveform_artwork_wake);
+#if !defined(CFW_LOAD_EXTRA)
+/* DiskMode_Exit's two calls (the disk-mode exit, the database load); with Bluetooth, its wrappers there call us */
+PATCH_CALL(OSOS_DISK_MODE_EXIT_CALL, OSOS_DISK_MODE_EXIT, cfw_waveform_disk_mode_exit);
+PATCH_CALL(OSOS_DISK_MODE_LOAD_CALL, OSOS_DISK_MODE_EXIT, cfw_waveform_disk_mode_exit);
+#endif
 #endif

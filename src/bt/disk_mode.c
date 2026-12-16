@@ -9,6 +9,9 @@
 #include "osos.h"
 #include "patch.h"
 #include "sites.h"
+#if defined(CFW_FEATURE_WAVEFORM)
+#include "waveform.h"
+#endif
 
 typedef int (*disk_mode_fn)(void *, void *, void *, void *);
 
@@ -25,5 +28,8 @@ PATCH_ARM int cfw_disk_mode_exit(void *a, void *b, void *c, void *d)
 {
     int result = OSOS_CALL(OSOS_DISK_MODE_EXIT, disk_mode_fn)(a, b, c, d);
     *(volatile uint32_t *)CFW_DISK_MODE_ADDR = 0;
+#if defined(CFW_FEATURE_WAVEFORM)
+    cfw_waveform_database_changed(); /* the iPod may have been synced: read the waveforms again */
+#endif
     return result;
 }
