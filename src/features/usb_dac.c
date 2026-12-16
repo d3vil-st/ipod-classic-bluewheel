@@ -989,7 +989,7 @@ typedef int (*set_fill_fn)(void *device, void *fill);
 PATCH_ARM int cfw_usbdac_set_fill(void *device, void *fill)
 {
     usbdac_stock_fill = fill;
-    return ((set_fill_fn)OSOS_USBDAC_I2S_SET_FILL)(device, fill ? (void *)cfw_usbdac_fill : 0);
+    return ((set_fill_fn)OSOS_I2S_SET_FILL)(device, fill ? (void *)cfw_usbdac_fill : 0);
 }
 
 typedef void (*idle_fn)(uint32_t);

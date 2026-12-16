@@ -30,7 +30,7 @@ PATCH_CALL(OSOS_USBDAC_SETUP_CONFIGURATIONS_CALL, OSOS_USBDAC_SETUP_CONFIGURATIO
            cfw_usbdac_setup_configurations);
 /* The sink: every fill callback the I2S device gets goes through ours; the
  * player's idle / wake leave the device alone while the DAC streams. */
-PATCH_POINTER(OSOS_USBDAC_I2S_SET_FILL_SLOT, OSOS_USBDAC_I2S_SET_FILL, cfw_usbdac_set_fill);
+PATCH_POINTER(OSOS_I2S_SET_FILL_SLOT, OSOS_I2S_SET_FILL, cfw_usbdac_set_fill);
 PATCH_CALL(OSOS_USBDAC_ENTER_IDLE_CALL, OSOS_USBDAC_ENTER_IDLE, cfw_usbdac_enter_idle);
 PATCH_CALL(OSOS_USBDAC_EXIT_IDLE_CALL, OSOS_USBDAC_EXIT_IDLE, cfw_usbdac_exit_idle);
 /* Volume and mute (the Feature Unit) and the sampling-frequency read. */

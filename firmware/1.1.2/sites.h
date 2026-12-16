@@ -159,8 +159,10 @@
 #define OSOS_USBDAC_HID_RESET                     0x081b2860u
 #define OSOS_USBDAC_HID_RESET_SLOT                0x088d9b84u
 #define OSOS_USBDAC_I2S_GET_INSTANCE              0x081c3eb8u
-#define OSOS_USBDAC_I2S_SET_FILL                  0x081c3fe8u
-#define OSOS_USBDAC_I2S_SET_FILL_SLOT             0x088dac4cu
+/* The I2S output device's SetFill (its vtable slot and the method): every fill callback the device gets passes it,
+ * for the USB DAC's sink and for the waveform learnt from playback. */
+#define OSOS_I2S_SET_FILL                       0x081c3fe8u
+#define OSOS_I2S_SET_FILL_SLOT                  0x088dac4cu
 #define OSOS_USBDAC_IRQ_HANDLER                   0x0805e4f4u
 #define OSOS_USBDAC_IRQ_HANDLER_LITERAL           0x080e2310u
 #define OSOS_USBDAC_SET_PERF_BOOST                0x080df0acu

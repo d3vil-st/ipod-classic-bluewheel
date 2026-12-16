@@ -430,7 +430,7 @@ PATCH_ARM void cfw_waveform_fill(uint32_t frames, void **out)
 PATCH_ARM int cfw_waveform_set_fill(void *device, void *fill)
 {
     stock_fill = fill;
-    return ((int (*)(void *, void *))OSOS_USBDAC_I2S_SET_FILL)(device, fill ? (void *)cfw_waveform_fill : 0);
+    return ((int (*)(void *, void *))OSOS_I2S_SET_FILL)(device, fill ? (void *)cfw_waveform_fill : 0);
 }
 #endif
 

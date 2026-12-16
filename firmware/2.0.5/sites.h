@@ -151,8 +151,10 @@
  * 0x08997e24: +8 SetFill, +0xc Start, +0x10 Stop, +0x30 SetFormat({rate,
  * bits, channels})), its getter, the audio power state (+1: idle, device
  * stopped) and the player task's idle / wake calls. */
-#define OSOS_USBDAC_I2S_SET_FILL_SLOT           0x08997e2cu
-#define OSOS_USBDAC_I2S_SET_FILL                0x081ea6e4u
+/* The I2S output device's SetFill (its vtable slot and the method): every fill callback the device gets passes it,
+ * for the USB DAC's sink and for the waveform learnt from playback. */
+#define OSOS_I2S_SET_FILL_SLOT                  0x08997e2cu
+#define OSOS_I2S_SET_FILL                       0x081ea6e4u
 #define OSOS_USBDAC_I2S_GET_INSTANCE            0x081ea5acu
 #define OSOS_USBDAC_AUDIO_POWER_STATE           0x089d3888u
 #define OSOS_USBDAC_ENTER_IDLE_CALL             0x081d4ed0u
