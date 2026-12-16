@@ -400,8 +400,29 @@
 #define OSOS_BAR_KNOB                 0xc0   /* the knob image's ID: not 0 on the scrubbing bar only */
 #define OSOS_BAR_KNOB_IMAGE           0xc4   /* the knob's image, made from it by vt+0x134 (the draw runs that first) */
 #define OSOS_BAR_LOAD_IMAGES          0x134
+#define OSOS_BAR_EMPTY_IMAGE          0xcc   /* the unfilled bar's image (made from its ID at +0xc8 by vt+0x134) */
+#define OSOS_BAR_FULL_IMAGE_ID        0xe0   /* the fill's image ID (the scrubbing bar has the unfilled bar's there) */
+#define OSOS_BAR_PROVIDER             0x38   /* the resources its images come from */
+/* Image(object of OSOS_IMAGE_BYTES, provider, resource ID): what the bar's image loader makes its images with. */
+#define OSOS_IMAGE_CONSTRUCT          0x08119b60u
+#define OSOS_IMAGE_BYTES              0xc8
+#define OSOS_BAR_FULL_IMAGE           0xe4   /* the fill's image (from its ID at +0xe0) */
 #define OSOS_IMAGE_GET_BOUNDS         0x0828e490u  /* (rect out, image): {0, 0, height, width} */
 #define OSOS_IMAGE_DRAW               0x0828e2ccu  /* (image, ctx, source rect, rect in the view, alpha) */
 #define OSOS_NP_POSITION_PROPERTY     0x7f0fu
 /* The song record's iTunesDB id (u64): the iTunesDB import stores the mhit's dbid (+0x70) there (0x0808a710). */
 #define OSOS_RECORD_DBID              0x110
+/* The song record's media type (the mhit's, +0xd0): the waveform is music's only. */
+#define OSOS_RECORD_MEDIA_TYPE        0xbc
+/* The bar's chapter marks: ProgressBar_DrawChapterMarks(bar, ctx, rect), vt+0x138 (the stock draw's last call). */
+#define OSOS_BAR_DRAW_CHAPTERS_SLOT   0x138
+/* The player's item at a play-queue index (Player_GetCurrentItem calls it with the current index, player +0x5c). */
+#define OSOS_PLAYER_ITEM_AT_SLOT      0x170
+/* The artwork library's queue processor; ArtworkLoadTask (0x082060c4) calls it each time its semaphore wakes it. */
+/* The artwork library as ArtworkLoadTask gets it (library(manager(), 0)), the task's starter (once: flag +0x73) and its
+ * wake (vt+0x20: signals the task's semaphore, +0x4c), what an artwork request does. */
+#define OSOS_ARTWORK_MANAGER          0x081af4d4u
+#define OSOS_ARTWORK_LIBRARY          0x081af168u
+#define OSOS_ARTWORK_START_TASK       0x082064b0u
+#define OSOS_ARTWORK_WAKE_SLOT        0x20
+#define OSOS_ARTWORK_PROCESS          0x08206f88u

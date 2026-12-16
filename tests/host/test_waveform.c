@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* src/features/waveform.c's OSOS-free part on the host: NTWV parsing, bars onto screen columns, the path key,
- * WaveformDB parsing and the paths of its files. */
+/* src/features/waveform.c's OSOS-free part on the host: NTWV parsing, bars onto screen columns, WaveformDB v2
+ * parsing (the spec's example) and the music-only media types. */
 #include <stdio.h>
 #include <string.h>
 
@@ -121,125 +121,110 @@ static void columns(void)
     CHECK(column(file, size, 0, 204) == 7 && column(file, size, 203, 204) == 7);
 }
 
-static void keys(void)
+static void put32(uint8_t *p, uint32_t v)
 {
-    /* the database's path and the audio source's agree: separators and case folded, the last two parts only */
-    uint32_t key = cfw_wave_path_key("iPod_Control\\Music\\F12\\libgpod325022.m4a");
-    CHECK(key == cfw_wave_path_key("/iPod_Control/Music/F12/libgpod325022.m4a"));
-    CHECK(key == cfw_wave_path_key(":iPod_Control:Music:f12:LIBGPOD325022.M4A"));
-    CHECK(key == cfw_wave_path_key("F12/libgpod325022.m4a"));
-    CHECK(key != cfw_wave_path_key("/iPod_Control/Music/F13/libgpod325022.m4a"));
-    CHECK(key != cfw_wave_path_key("/iPod_Control/Music/F12/libgpod325023.m4a"));
-    CHECK(cfw_wave_path_key("") != 0);
+    p[0] = (uint8_t)v, p[1] = (uint8_t)(v >> 8), p[2] = (uint8_t)(v >> 16), p[3] = (uint8_t)(v >> 24);
 }
 
-/* A WaveformDB: the given data files (number, slot size) and entries (path key, file number, slot). */
-static size_t make_db(uint8_t *out, unsigned files, const unsigned (*file)[2], unsigned entries,
-                      const unsigned (*entry)[3])
+/* The spec's example (WaveformDB v2 §6): two 216-byte records, 496 bytes. */
+static size_t example_db(uint8_t *out)
 {
-    size_t at = 64;
-    memset(out, 0, 64);
-    memcpy(out, "mhwd", 4);
-    out[4] = 64;
-    out[12] = 1;
-    out[16] = (uint8_t)files;
-    out[20] = (uint8_t)entries;
-    out[24] = 7;
-    for (unsigned i = 0; i < files; i++, at += 16) {
-        memset(out + at, 0, 16);
-        memcpy(out + at, "mhwf", 4);
-        out[at + 4] = 16;
-        out[at + 8] = (uint8_t)file[i][0];
-        out[at + 12] = (uint8_t)file[i][1];
-        out[at + 13] = (uint8_t)(file[i][1] >> 8);
-    }
-    for (unsigned i = 0; i < entries; i++, at += 32) {
-        memset(out + at, 0, 32);
-        memcpy(out + at, "mhwi", 4);
-        out[at + 4] = 32;
-        out[at + 8] = (uint8_t)(i + 1); /* dbid */
-        for (int b = 0; b < 4; b++)
-            out[at + 16 + b] = (uint8_t)(entry[i][0] >> (8 * b));
-        out[at + 20] = (uint8_t)entry[i][1];
-        for (int b = 0; b < 4; b++)
-            out[at + 24 + b] = (uint8_t)(entry[i][2] >> (8 * b));
-    }
-    out[8] = (uint8_t)at;
-    out[9] = (uint8_t)(at >> 8);
-    return at;
+    static const uint8_t head[64] = {
+        0x6d, 0x68, 0x77, 0x64, 0x20, 0, 0, 0, 0xf0, 0x01, 0, 0, 2, 0, 0, 0,
+        2, 0, 0, 0, 0x10, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0,
+        0xef, 0xcd, 0xab, 0x89, 0x67, 0x45, 0x23, 0x01, 0x40, 0, 0, 0, 0xd8, 0, 0, 0,
+        0x21, 0x43, 0x65, 0x87, 0xa9, 0xcb, 0xed, 0x0f, 0x18, 0x01, 0, 0, 0xd8, 0, 0, 0,
+    };
+    const uint8_t three[] = { 3 }, seven[] = { 7 };
+    memcpy(out, head, sizeof head);
+    make(out + 0x40, 204, 12, three, 1);
+    make(out + 0x118, 204, 12, seven, 1);
+    put32(out + 0x40 + 8, 183840), put32(out + 0x118 + 8, 183840);
+    return 496;
 }
 
 static void database(void)
 {
-    /* the spec's example, byte for byte: one data file (W1, 216-byte slots), one entry */
-    static const uint8_t example[112] = {
-        0x6d, 0x68, 0x77, 0x64, 0x40, 0, 0, 0, 0x70, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
-        [64] = 0x6d, 0x68, 0x77, 0x66, 0x10, 0, 0, 0, 1, 0, 0, 0, 0xd8, 0, 0, 0,
-        [80] = 0x6d, 0x68, 0x77, 0x69, 0x20, 0, 0, 0, 0xef, 0xcd, 0xab, 0x89, 0x67, 0x45, 0x23, 0x01,
-        0x88, 0xac, 0xc4, 0x0b, 1, 0, 0, 0, 0, 0, 0, 0,
-    };
+    uint8_t db[496];
+    size_t size = example_db(db);
     struct cfw_wavedb_head head;
-    struct cfw_wavedb_file files[CFW_WAVEDB_MAX_FILES];
-    struct cfw_wavedb_entry entries[8];
-    uint32_t file_count = 0;
-    CHECK(cfw_wavedb_head(example, sizeof example, &head) == 0);
-    CHECK(head.total == 112 && head.files == 1 && head.entries == 1 && head.generation == 1);
-    CHECK(cfw_wavedb_parse(example, sizeof example, files, &file_count, entries) == 1);
-    CHECK(file_count == 1 && files[0].number == 1 && files[0].slot_size == 216);
-    CHECK(entries[0].key == cfw_wave_path_key("/iPod_Control/Music/F12/libgpod325022.m4a"));
-    CHECK(entries[0].key == 0x0bc4ac88 && entries[0].slot == 0 && entries[0].file == 1);
-    CHECK(entries[0].dbid == 0x0123456789abcdefull);
+    struct cfw_wavedb_entry entries[4];
+    CHECK(cfw_wavedb_head(db, size, &head) == 0);
+    CHECK(head.header == 32 && head.total == 496 && head.entries == 2 && head.entry_size == 16 &&
+          head.generation == 1);
+    CHECK(cfw_wavedb_index(&head, db + head.header, entries) == 0);
+    CHECK(entries[0].dbid == 0x0123456789abcdefull && entries[0].offset == 0x40 && entries[0].size == 216);
+    CHECK(entries[1].dbid == 0x0fedcba987654321ull && entries[1].offset == 0x118 && entries[1].size == 216);
+    struct cfw_wave wave;
+    CHECK(cfw_wave_parse(db + entries[1].offset, entries[1].size, &wave) == 0 && wave.values[0] == 7);
 
-    /* two data files (after a compaction W3 and another size in W2), an entry pointing at no listed file */
-    uint8_t db[64 + 2 * 16 + 4 * 32];
-    const unsigned file[2][2] = { { 3, 216 }, { 2, 112 } };
-    const unsigned entry[4][3] = { { 0x11, 3, 0 }, { 0x22, 2, 5 }, { 0x33, 9, 1 }, { 0x44, 3, 300 } };
-    size_t size = make_db(db, 2, file, 4, entry);
-    CHECK(cfw_wavedb_parse(db, size, files, &file_count, entries) == 3);
-    CHECK(file_count == 2 && files[1].number == 2 && files[1].slot_size == 112);
-    CHECK(entries[1].key == 0x22 && entries[1].file == 2 && entries[1].slot == 5 && entries[1].dbid == 2);
-    CHECK(entries[2].key == 0x44 && entries[2].slot == 300);
+    /* an empty database: the header alone */
+    uint8_t empty[32];
+    memcpy(empty, db, 32);
+    put32(empty + 8, 32), put32(empty + 16, 0);
+    CHECK(cfw_wavedb_head(empty, sizeof empty, &head) == 0 && head.entries == 0);
+    CHECK(cfw_wavedb_index(&head, empty + 32, entries) == 0);
 
-    /* an empty database still lists its data file */
-    CHECK(cfw_wavedb_parse(db, make_db(db, 1, file, 0, entry), files, &file_count, entries) == 0);
-
-    /* refused: size other than total, wrong tag, version, no data file, a chunk that runs past the end */
-    size = make_db(db, 2, file, 4, entry);
-    CHECK(cfw_wavedb_parse(db, size - 1, files, &file_count, entries) == -1);
-    db[64] = 'X';
-    CHECK(cfw_wavedb_parse(db, size, files, &file_count, entries) == -1);
-    size = make_db(db, 2, file, 4, entry);
-    db[12] = 2;
+    /* refused: another version (v1), another tag, entries that don't fit before the end, a short entry size */
+    example_db(db);
+    db[12] = 1;
     CHECK(cfw_wavedb_head(db, size, &head) != 0);
-    size = make_db(db, 0, file, 0, entry);
-    CHECK(cfw_wavedb_head(db, size, &head) != 0);
-    size = make_db(db, 2, file, 4, entry);
-    db[64 + 32 + 3 * 32 + 4] = 64; /* the last entry claims 64 bytes */
-    CHECK(cfw_wavedb_parse(db, size, files, &file_count, entries) == -1);
+    example_db(db);
     db[0] = 'x';
     CHECK(cfw_wavedb_head(db, size, &head) != 0);
+    example_db(db);
+    put32(db + 8, 40);
+    CHECK(cfw_wavedb_head(db, size, &head) != 0);
+    example_db(db);
+    put32(db + 20, 12);
+    CHECK(cfw_wavedb_head(db, size, &head) != 0);
+
+    /* refused: a record inside the index, past the end, or of no NTWV size */
+    example_db(db);
+    cfw_wavedb_head(db, size, &head);
+    put32(db + 0x28, 0x30);
+    CHECK(cfw_wavedb_index(&head, db + head.header, entries) != 0);
+    example_db(db);
+    put32(db + 0x38, 0x1f0);
+    CHECK(cfw_wavedb_index(&head, db + head.header, entries) != 0);
+    example_db(db);
+    db[0x2c] = 12;
+    CHECK(cfw_wavedb_index(&head, db + head.header, entries) != 0);
+
+    /* a larger entry size (a later version's extra fields) is stepped over */
+    uint8_t wide[32 + 2 * 20 + 2 * 216];
+    example_db(db);
+    memcpy(wide, db, 32);
+    put32(wide + 20, 20);
+    put32(wide + 8, sizeof wide);
+    for (int i = 0; i < 2; i++) {
+        memset(wide + 32 + 20 * i, 0xee, 20);
+        memcpy(wide + 32 + 20 * i, db + 32 + 16 * i, 16);
+        put32(wide + 32 + 20 * i + 8, 72 + 216 * (uint32_t)i);
+        memcpy(wide + 72 + 216 * i, db + 0x40 + 216 * i, 216);
+    }
+    CHECK(cfw_wavedb_head(wide, sizeof wide, &head) == 0 && cfw_wavedb_index(&head, wide + 32, entries) == 0);
+    CHECK(entries[1].dbid == 0x0fedcba987654321ull && entries[1].offset == 72 + 216);
 }
 
-static void paths(void)
+static void media_types(void)
 {
-    char out[64];
-    CHECK(cfw_wave_db_path("/iPod_Control/Music/F12/x.m4a", "WaveformDB", out, sizeof out) &&
-          strcmp(out, "/iPod_Control/Waveforms/WaveformDB") == 0);
-    CHECK(cfw_wave_db_path("iPod_Control\\Music\\F01\\ABCD.mp3", "W1.wvd", out, sizeof out) &&
-          strcmp(out, "iPod_Control\\Waveforms\\W1.wvd") == 0);
-    CHECK(cfw_wave_db_path(":iPod_Control:Music:F01:ABCD.mp3", "W12.wvd", out, sizeof out) &&
-          strcmp(out, ":iPod_Control:Waveforms:W12.wvd") == 0);
-    CHECK(!cfw_wave_db_path("F01/ABCD.mp3", "WaveformDB", out, sizeof out));        /* too few parts */
-    CHECK(!cfw_wave_db_path("/iPod_Control/Music/F12/x.m4a", "WaveformDB", out, 20)); /* no room */
+    CHECK(cfw_wave_is_music(0x1));                 /* music */
+    CHECK(!cfw_wave_is_music(0x0));                /* nothing set */
+    CHECK(!cfw_wave_is_music(0x4) && !cfw_wave_is_music(0x5));  /* podcast */
+    CHECK(!cfw_wave_is_music(0x8) && !cfw_wave_is_music(0x9));  /* audiobook */
+    CHECK(!cfw_wave_is_music(0x20) && !cfw_wave_is_music(0x21)); /* music video */
+    CHECK(!cfw_wave_is_music(0x2) && !cfw_wave_is_music(0x40));  /* movie, TV show */
+    CHECK(!cfw_wave_is_music(0x200001));           /* iTunes U */
+    CHECK(!cfw_wave_is_music(0x4001) && !cfw_wave_is_music(0x100001)); /* ringtone, memo */
 }
 
 int main(void)
 {
     parsing();
     columns();
-    keys();
     database();
-    paths();
+    media_types();
     if (failures)
         return 1;
     printf("ok\n");

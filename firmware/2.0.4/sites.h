@@ -287,4 +287,6 @@
 #define OSOS_NP_PROGRESS_BAR_TOP      0x08824484u
 #define OSOS_NP_PROGRESS_BAR_HEIGHT   0x08824490u
 #define OSOS_NP_SCRUB_BAR_TOP         0x08824750u
+/* ArtworkLoadTask's bl of its queue processor, after its Semaphore_Wait: the waveforms load there first. */
+#define OSOS_ARTWORK_PROCESS_CALL     0x082060d8u
 #define OSOS_NP_SCRUB_BAR_HEIGHT      0x0882475cu

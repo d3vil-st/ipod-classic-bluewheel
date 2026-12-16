@@ -24,49 +24,33 @@ int cfw_wave_parse(const uint8_t *data, size_t size, struct cfw_wave *wave);
  * there are more bars than columns, the nearest when fewer), in 1..`half_out`. */
 unsigned cfw_wave_column(const struct cfw_wave *wave, unsigned x, unsigned width, unsigned half_out);
 
-/* The key of a track's file: the last two parts of its path (its Fxx folder and its name), separators and case folded,
- * so the audio source's path and the database's agree. Never 0. WaveformDB's entries carry it (path_key). */
-uint32_t cfw_wave_path_key(const char *path);
-
-/* WaveformDB v1 (iPod_Control/Waveforms/WaveformDB), as the tools that fill the iPod write it, little-endian Apple-style
- * chunks (tag, header length, ...): "mhwd" {total length +8, version 1 +12, data files +16, entries +20, generation
- * +24}, then per data file "mhwf" {file number u16 +8, slot size +12}, then per track "mhwi" {dbid u64 +8, path key +16,
- * file number u16 +20, slot +24}. Data file n is Waveforms/Wn.wvd: slots of its slot size, each one NTWV record of
- * exactly that size. */
-#define CFW_WAVEDB_HEAD_BYTES 28u   /* what cfw_wavedb_head reads of the database's start */
-#define CFW_WAVEDB_MAX_FILES  8u
+/* WaveformDB v2 (iPod_Control/Waveforms/WaveformDB), as the tools that fill the iPod write it, little-endian: the header
+ * "mhwd" {header length +4 (the index starts there), total length +8, version 2 +12, entries +16, entry size +20,
+ * generation +24}, the index sorted by dbid (per track {dbid u64 +0, record offset u32 +8, record size u16 +12}), then
+ * the NTWV records. Music tracks only. */
+#define CFW_WAVEDB_HEAD_BYTES  28u   /* what cfw_wavedb_head reads of the file's start */
+#define CFW_WAVEDB_ENTRY_BYTES 14u   /* what an index entry must hold at least */
 #define CFW_WAVEDB_MAX_ENTRIES 65535u
-#define CFW_WAVEDB_MAX_BYTES  (64u + 16u * CFW_WAVEDB_MAX_FILES + 32u * CFW_WAVEDB_MAX_ENTRIES)
 
 struct cfw_wavedb_head {
-    uint32_t total;       /* the file's size */
-    uint32_t files, entries, generation;
-};
-struct cfw_wavedb_file {
-    uint32_t number, slot_size;
+    uint32_t header, total, entries, entry_size, generation;
 };
 struct cfw_wavedb_entry {
     uint64_t dbid;              /* the track's iTunesDB id */
-    uint32_t key, slot, file;   /* path key, slot, data file number */
+    uint32_t offset, size;      /* its record, in the file */
 };
 
-/* 0 and *head filled when `data` (`size` bytes, at least CFW_WAVEDB_HEAD_BYTES) starts a version 1 database within our
+/* 0 and *head filled when `data` (`size` bytes, at least CFW_WAVEDB_HEAD_BYTES) starts a version 2 database within our
  * limits. */
 int cfw_wavedb_head(const uint8_t *data, size_t size, struct cfw_wavedb_head *head);
 
-/* The whole database `data` (`size` bytes) into `files` (CFW_WAVEDB_MAX_FILES) and `entries` (head.entries of them):
- * the entry count, or -1 when any chunk is malformed. Entries whose data file isn't listed are left out. */
-int cfw_wavedb_parse(const uint8_t *data, size_t size, struct cfw_wavedb_file *files, uint32_t *file_count,
-                     struct cfw_wavedb_entry *entries);
+/* The index (`data`: head->entries entries of head->entry_size bytes) into `entries`: 0, or -1 when an entry's record
+ * isn't inside the file after the index or is no NTWV record's size. */
+int cfw_wavedb_index(const struct cfw_wavedb_head *head, const uint8_t *data, struct cfw_wavedb_entry *entries);
 
-/* Waveforms/<name> next to the track's Music folder, in the track path's own form (separators and prefix as given):
- * "<...>iPod_Control/Music/F12/x.m4a" -> "<...>iPod_Control/Waveforms/<name>" into `out` (`room` bytes, terminated).
- * 0 without room or without three parts. */
-int cfw_wave_db_path(const char *track, const char *name, char *out, uint32_t room);
-
-/* The audio source factory saw `path` (the disk is spinning): read its waveform from the WaveformDB into the cache, or
- * forget the track when it has none. */
-void cfw_waveform_note(const char *path);
+/* A media type (the mhit's) the waveform is for: music, not a podcast, audiobook, video, iTunes U, ringtone, memo or
+ * book. The same test as the tools'. */
+int cfw_wave_is_music(uint32_t media_type);
 
 void cfw_waveform_boot(void);
 

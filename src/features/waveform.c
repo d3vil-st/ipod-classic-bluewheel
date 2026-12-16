@@ -1,19 +1,14 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Waveform seek bar. A track with a waveform in the iPod's WaveformDB (iPod_Control/Waveforms, packed like the
- * artwork: an index and data files of NTWV records; waveform.h; written by the tools that fill the iPod) shows Now
- * Playing's position bar as that waveform: one mirrored column per screen column, in the stock bar's blue gradient up to
- * the playhead and its unfilled grey after it, on Now Playing's own background; seeking fades it and puts the stock knob
- * at the playhead. Every other track keeps the stock bar.
+/* Waveform seek bar: Now Playing's position bar drawn as the playing track's waveform from the iPod's WaveformDB
+ * (waveform.h), one mirrored column per screen column, from the stock bar's own images: the fill up to the playhead, the
+ * unfilled bar after it; seeking fades it and adds the stock knob. Other tracks keep the stock bar.
  *
- * The database is read where the disk already spins: the audio source factory opens every track's file (the formats'
- * factory calls cfw_waveform_note, or waveform_hooks.c puts ours on its calls). Reading it when the bar draws would wake
- * the disk at each track change. The index stays in RAM until its header says it changed (a sync); each track's record
- * is read from its data file then. A small cache keeps the last tracks' waveforms: a file open knows only the file, so its
- * path key (the index has it) finds the track's entry; the bar knows the playing track's record, so it matches the
- * cache on the track's iTunesDB id (the index has that too) and draws the stock bar on a miss.
+ * The database is read the way Apple reads artwork: on OSOS's artwork task, when it wakes for a track change, before
+ * its own queue. The index stays in RAM until its header changes (a sync); the playing track's waveform and its
+ * neighbours' in the play queue go into a small cache, by iTunesDB id, which the bar matches the playing track on.
  *
- * Geometry: the bar's element starts 6 rows higher and is 6 rows taller than stock (sites.h), so the waveform's box
- * is rows 0..24 of the view (screen rows 201..225, centre 213); the stock bar draws 6 rows down, where it always was. */
+ * Geometry: the bar's element starts 6 rows higher and is 6 taller than stock (sites.h), so the waveform is rows
+ * 0..24 of the view (screen 201..225, centre 213); the stock bar draws 6 rows down, where it always was. */
 #include "waveform.h"
 
 static uint32_t read_u16(const uint8_t *p)
@@ -21,10 +16,19 @@ static uint32_t read_u16(const uint8_t *p)
     return (uint32_t)p[0] | (uint32_t)p[1] << 8;
 }
 
+static uint32_t read_u32(const uint8_t *p)
+{
+    return read_u16(p) | read_u16(p + 2) << 16;
+}
+
+static int tag_is(const uint8_t *p, const char *tag)
+{
+    return p[0] == (uint8_t)tag[0] && p[1] == (uint8_t)tag[1] && p[2] == (uint8_t)tag[2] && p[3] == (uint8_t)tag[3];
+}
+
 int cfw_wave_parse(const uint8_t *data, size_t size, struct cfw_wave *wave)
 {
-    if (size < CFW_WAVE_HEADER || data[0] != 'N' || data[1] != 'T' || data[2] != 'W' || data[3] != 'V' ||
-        data[4] != 1)
+    if (size < CFW_WAVE_HEADER || !tag_is(data, "NTWV") || data[4] != 1)
         return -1;
     uint32_t bars = read_u16(data + 5);
     if (bars == 0 || bars > CFW_WAVE_MAX_BARS || data[7] == 0 || size != CFW_WAVE_HEADER + bars)
@@ -51,147 +55,48 @@ unsigned cfw_wave_column(const struct cfw_wave *wave, unsigned x, unsigned width
         value = wave->values[i < bars ? i : bars - 1];
     }
     unsigned half = wave->half;
-    if (value > half)
-        value = half;
     if (half != half_out)
         value = (value * half_out + half / 2) / half;
-    if (value < 1)
-        value = 1;
-    if (value > half_out)
-        value = half_out;
-    return value;
-}
-
-uint32_t cfw_wave_path_key(const char *path)
-{
-    const char *end = path;
-    while (*end)
-        end++;
-    const char *start = end;
-    unsigned separators = 0;
-    while (start > path) {
-        char c = start[-1];
-        if ((c == '/' || c == '\\' || c == ':') && ++separators == 2)
-            break;
-        start--;
-    }
-    uint32_t hash = 2166136261u;
-    for (const char *p = start; p < end; p++) {
-        uint8_t c = (uint8_t)*p;
-        if (c == '\\' || c == ':')
-            c = '/';
-        else if (c >= 'A' && c <= 'Z')
-            c += 'a' - 'A';
-        hash = (hash ^ c) * 16777619u;
-    }
-    return hash ? hash : 1;
-}
-
-static uint32_t read_u32(const uint8_t *p)
-{
-    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
-}
-
-static int tag_is(const uint8_t *p, const char *tag)
-{
-    return p[0] == (uint8_t)tag[0] && p[1] == (uint8_t)tag[1] && p[2] == (uint8_t)tag[2] && p[3] == (uint8_t)tag[3];
+    return value < 1 ? 1 : value > half_out ? half_out : value;
 }
 
 int cfw_wavedb_head(const uint8_t *data, size_t size, struct cfw_wavedb_head *head)
 {
-    if (size < CFW_WAVEDB_HEAD_BYTES || !tag_is(data, "mhwd") || read_u32(data + 4) < CFW_WAVEDB_HEAD_BYTES ||
-        read_u32(data + 12) != 1)
+    if (size < CFW_WAVEDB_HEAD_BYTES || !tag_is(data, "mhwd") || read_u32(data + 12) != 2)
         return -1;
+    head->header = read_u32(data + 4);
     head->total = read_u32(data + 8);
-    head->files = read_u32(data + 16);
-    head->entries = read_u32(data + 20);
+    head->entries = read_u32(data + 16);
+    head->entry_size = read_u32(data + 20);
     head->generation = read_u32(data + 24);
-    if (head->total < read_u32(data + 4) || head->total > CFW_WAVEDB_MAX_BYTES || head->files == 0 ||
-        head->files > CFW_WAVEDB_MAX_FILES || head->entries > CFW_WAVEDB_MAX_ENTRIES)
+    if (head->header < CFW_WAVEDB_HEAD_BYTES || head->entry_size < CFW_WAVEDB_ENTRY_BYTES ||
+        head->entry_size > 64 || head->entries > CFW_WAVEDB_MAX_ENTRIES ||
+        head->total < head->header + head->entries * head->entry_size)
         return -1;
     return 0;
 }
 
-int cfw_wavedb_parse(const uint8_t *data, size_t size, struct cfw_wavedb_file *files, uint32_t *file_count,
-                     struct cfw_wavedb_entry *entries)
+int cfw_wavedb_index(const struct cfw_wavedb_head *head, const uint8_t *data, struct cfw_wavedb_entry *entries)
 {
-    struct cfw_wavedb_head head;
-    if (cfw_wavedb_head(data, size, &head) != 0 || head.total != size)
-        return -1;
-    size_t at = read_u32(data + 4);
-    for (uint32_t i = 0; i < head.files; i++) {
-        if (size - at < 16 || !tag_is(data + at, "mhwf") || read_u32(data + at + 4) < 16 ||
-            read_u32(data + at + 4) > size - at)
+    uint32_t records = head->header + head->entries * head->entry_size;
+    for (uint32_t i = 0; i < head->entries; i++, data += head->entry_size) {
+        entries[i].dbid = (uint64_t)read_u32(data) | (uint64_t)read_u32(data + 4) << 32;
+        entries[i].offset = read_u32(data + 8);
+        entries[i].size = read_u16(data + 12);
+        if (entries[i].offset < records || entries[i].size < CFW_WAVE_HEADER + 1 ||
+            entries[i].size > CFW_WAVE_HEADER + CFW_WAVE_MAX_BARS || entries[i].offset > head->total ||
+            entries[i].size > head->total - entries[i].offset)
             return -1;
-        files[i].number = read_u16(data + at + 8);
-        files[i].slot_size = read_u32(data + at + 12);
-        at += read_u32(data + at + 4);
     }
-    *file_count = head.files;
-    int count = 0;
-    for (uint32_t i = 0; i < head.entries; i++) {
-        if (size - at < 28 || !tag_is(data + at, "mhwi") || read_u32(data + at + 4) < 28 ||
-            read_u32(data + at + 4) > size - at)
-            return -1;
-        uint32_t file = read_u16(data + at + 20);
-        for (uint32_t f = 0; f < head.files; f++) {
-            if (files[f].number == file) {
-                entries[count].dbid = (uint64_t)read_u32(data + at + 8) | (uint64_t)read_u32(data + at + 12) << 32;
-                entries[count].key = read_u32(data + at + 16);
-                entries[count].slot = read_u32(data + at + 24);
-                entries[count].file = file;
-                count++;
-                break;
-            }
-        }
-        at += read_u32(data + at + 4);
-    }
-    return count;
+    return 0;
 }
 
-/* Waveforms/<name> next to the track's Music folder, in the track path's own form (the audio source's path is what
- * OSOS's file stream takes): "<...>iPod_Control/Music/F12/x.m4a" -> "<...>iPod_Control/Waveforms/<name>". 0 without
- * room or without three parts. */
-int cfw_wave_db_path(const char *track, const char *name, char *out, uint32_t room)
+int cfw_wave_is_music(uint32_t media_type)
 {
-    uint32_t length = 0;
-    while (track[length])
-        length++;
-    uint32_t at = length, separators = 0;
-    char separator = '/';
-    while (at > 0) {
-        char c = track[at - 1];
-        if (c == '/' || c == '\\' || c == ':') {
-            separator = c;
-            if (++separators == 3)
-                break;
-        }
-        at--;
-    }
-    if (separators < 3)
-        return 0;
-    static const char folder[] = "Waveforms";
-    uint32_t n = 0;
-    for (uint32_t i = 0; i < at; i++) {
-        if (n + 1 >= room)
-            return 0;
-        out[n++] = track[i];
-    }
-    for (const char *p = folder; *p; p++) {
-        if (n + 1 >= room)
-            return 0;
-        out[n++] = *p;
-    }
-    if (n + 1 >= room)
-        return 0;
-    out[n++] = separator;
-    for (const char *p = name; *p; p++) {
-        if (n + 1 >= room)
-            return 0;
-        out[n++] = *p;
-    }
-    out[n] = 0;
-    return 1;
+    /* movie, podcast, audiobook, music video, TV show, ringtone, rental, iTunes extra, memo, iTunes U, book */
+    const uint32_t other = 0x2u | 0x4u | 0x8u | 0x20u | 0x40u | 0x4000u | 0x8000u | 0x10000u | 0x100000u |
+                           0x200000u | 0x400000u;
+    return (media_type & 0x1u) && !(media_type & other);
 }
 
 #if !defined(CFW_HOST_TEST)
@@ -222,11 +127,12 @@ static struct {
     uint32_t live;
     uint32_t next;            /* the slot the next new track takes */
     struct slot slots[CACHE_SLOTS];
-    volatile uint32_t busy;   /* a note is running (the track loaders may run on two tasks) */
-    /* the WaveformDB as last read: its header's size and generation tell a new one (after a sync) */
+    uint64_t handled;         /* the playing track the artwork task last loaded for */
+    uint64_t requested;       /* the playing track the bar last woke the artwork task for (UI task) */
+    uint32_t fill_id;         /* the position bar's fill image (its ID, from the bar), for the scrubbing bar (UI task) */
+    void *fill_image;
+    /* the WaveformDB's index as last read: its header's size and generation tell a new one (after a sync) */
     uint32_t loaded, total, generation;
-    uint32_t file_count;
-    struct cfw_wavedb_file files[CFW_WAVEDB_MAX_FILES];
     uint32_t entry_count;
     struct cfw_wavedb_entry *entries;   /* OSOS heap */
 } cache;
@@ -251,13 +157,11 @@ static struct slot *slot_for(uint64_t dbid)
     return 0;
 }
 
-static struct osos_stream *open_file(const char *track, const char *name)
+/* The WaveformDB, opened by the path form OSOS's file stream takes (its tracks' paths: "/iPod_Control/Music/..."). */
+static struct osos_stream *open_database(void)
 {
-    char path[300];
-    if (!cfw_wave_db_path(track, name, path, sizeof path))
-        return 0;
     void *memory = cfw_osos_new(CFW_OSOS_STREAM_BYTES);
-    struct osos_stream *stream = memory ? cfw_osos_file_stream(memory, path) : 0;
+    struct osos_stream *stream = memory ? cfw_osos_file_stream(memory, "/iPod_Control/Waveforms/WaveformDB") : 0;
     if (!stream)
         return 0;
     if (stream->vtable->open(stream) != 0) {
@@ -296,125 +200,123 @@ static void forget_database(void)
         cache.slots[i].full = 0;
 }
 
-/* The WaveformDB in RAM, read again when its header says it changed; 0 without a usable one. */
-static int load_database(const char *track)
+/* The open database's index in RAM, read again when its header says it changed; 0 without a usable one. */
+static int load_index(struct osos_stream *stream)
 {
-    struct osos_stream *stream = open_file(track, "WaveformDB");
-    if (!stream) {
-        forget_database();
-        return 0;
-    }
     uint8_t first[CFW_WAVEDB_HEAD_BYTES];
     struct cfw_wavedb_head head;
     int ok = read_exact(stream, first, sizeof first) && cfw_wavedb_head(first, sizeof first, &head) == 0;
-    if (ok && cache.loaded && head.total == cache.total && head.generation == cache.generation) {
-        close_file(stream);
+    if (ok && cache.loaded && head.total == cache.total && head.generation == cache.generation)
         return 1;
-    }
-    /* new or changed: read it whole, keep its entries, and let every cached waveform go */
+    /* new or changed: read its index, and let every cached waveform go */
     forget_database();
-    uint8_t *data = ok ? cfw_osos_new(head.total) : 0;
+    uint32_t bytes = head.entries * head.entry_size;
+    uint8_t *data = ok ? cfw_osos_new(bytes ? bytes : 4) : 0;
     struct cfw_wavedb_entry *entries = ok ? cfw_osos_new(head.entries ? head.entries * sizeof *entries : 4) : 0;
-    if (data && entries) {
-        for (uint32_t i = 0; i < sizeof first; i++)
-            data[i] = first[i];
-        int count = read_exact(stream, data + sizeof first, head.total - sizeof first)
-                        ? cfw_wavedb_parse(data, head.total, cache.files, &cache.file_count, entries)
-                        : -1;
-        if (count >= 0) {
-            cache.entries = entries;
-            cache.entry_count = (uint32_t)count;
-            cache.total = head.total;
-            cache.generation = head.generation;
-            cache.loaded = 1;
-            entries = 0;
-        }
+    if (data && entries && stream->vtable->seek(stream, head.header, 0) == 0 && read_exact(stream, data, bytes) &&
+        cfw_wavedb_index(&head, data, entries) == 0) {
+        cache.entries = entries, cache.entry_count = head.entries;
+        cache.total = head.total, cache.generation = head.generation, cache.loaded = 1;
+    } else if (entries) {
+        cfw_osos_delete(entries);
     }
     if (data)
         cfw_osos_delete(data);
-    if (entries)
-        cfw_osos_delete(entries);
-    close_file(stream);
     return cache.loaded;
 }
 
-/* An entry's record from its data file into `out` (`room` bytes); its size, or 0. */
-static uint32_t read_record(const char *track, const struct cfw_wavedb_entry *entry, uint8_t *out, uint32_t room)
+/* A track's iTunesDB id, or 0 when it is no music (its waveform is music's only). */
+static uint64_t record_dbid(const struct osos_media_item_value *item)
 {
-    uint32_t size = 0;
-    for (uint32_t f = 0; f < cache.file_count; f++)
-        if (cache.files[f].number == entry->file)
-            size = cache.files[f].slot_size;
-    if (size < CFW_WAVE_HEADER || size > room)
-        return 0;
-    /* "W<n>.wvd" */
-    char name[12];
-    name[0] = 'W';
-    uint32_t n = 1, number = entry->file;
-    char digits[6];
-    uint32_t count = 0;
-    do {
-        digits[count++] = (char)('0' + number % 10);
-        number /= 10;
-    } while (number && count < sizeof digits);
-    while (count)
-        name[n++] = digits[--count];
-    name[n++] = '.', name[n++] = 'w', name[n++] = 'v', name[n++] = 'd', name[n] = 0;
-
-    struct osos_stream *stream = open_file(track, name);
-    if (!stream)
-        return 0;
-    int ok = stream->vtable->seek(stream, (int64_t)entry->slot * size, 0) == 0 && read_exact(stream, out, size);
-    close_file(stream);
-    return ok ? size : 0;
+    const uint8_t *record = (const uint8_t *)item->word[2];
+#if defined(OSOS_RECORD_MEDIA_TYPE_U16)
+    uint32_t media_type = record ? FIELD(uint16_t, record, OSOS_RECORD_MEDIA_TYPE) : 0;
+#else
+    uint32_t media_type = record ? FIELD(uint32_t, record, OSOS_RECORD_MEDIA_TYPE) : 0;
+#endif
+    return cfw_wave_is_music(media_type) ? (uint64_t)FIELD(uint32_t, record, OSOS_RECORD_DBID) |
+                                              (uint64_t)FIELD(uint32_t, record, OSOS_RECORD_DBID + 4) << 32
+                                        : 0;
 }
 
-void cfw_waveform_note(const char *path)
+/* The play queue's track `index` places from the current one: its dbid, or 0. */
+static uint64_t queue_dbid(void *player, int offset)
 {
-    if (cache.live != LIVE || !path || !path[0] || cache.busy)
+    int index = (int)FIELD(uint32_t, player, OSOS_PLAYER_INDEX) + offset;
+    if (index < 0)
+        return 0;
+    struct osos_media_item_value item;
+    void *mutex = (uint8_t *)player + OSOS_PLAYER_MUTEX;
+    OSOS_CALL(OSOS_MEDIA_ITEM_INIT, void *(*)(void *, void *, int))(&item, 0, 0);
+    OSOS_CALL(OSOS_PLAYER_LOCK, void (*)(void *))(mutex);
+    int ok = ((int (*)(void *, int, void *))osos_method(player, OSOS_PLAYER_ITEM_AT_SLOT))(player, index, &item);
+    OSOS_CALL(OSOS_PLAYER_UNLOCK, void (*)(void *))(mutex);
+    return ok && osos_media_item_valid((struct osos_media_item *)&item) ? record_dbid(&item) : 0;
+}
+
+/* A track's waveform from the open database into the cache, unless it is there or the database has none. */
+static void load_track(struct osos_stream *stream, uint64_t dbid)
+{
+    if (!dbid || slot_for(dbid))
         return;
-    cache.busy = 1;
-    barrier();
-    /* The file is all we know here: its path key finds the track's entries (more than one when two paths share the
-     * key). The bar then matches the playing track on its dbid, which only it knows. */
-    uint32_t key = cfw_wave_path_key(path);
-    if (load_database(path)) {
-        for (uint32_t i = 0; i < cache.entry_count; i++) {
-            const struct cfw_wavedb_entry *entry = &cache.entries[i];
-            if (entry->key != key)
-                continue;
-            struct slot *slot = slot_for(entry->dbid);
-            if (!slot) {
-                slot = &cache.slots[cache.next % CACHE_SLOTS];
-                cache.next = (cache.next + 1) % CACHE_SLOTS;
-            }
-            /* Readers (the UI task) check `full` and the dbid after they copy: `full` is 0 while the slot changes. */
-            slot->full = 0;
+    for (uint32_t i = 0; i < cache.entry_count; i++) {
+        const struct cfw_wavedb_entry *entry = &cache.entries[i];
+        if (entry->dbid != dbid)
+            continue;
+        struct slot *slot = &cache.slots[cache.next % CACHE_SLOTS];
+        cache.next = (cache.next + 1) % CACHE_SLOTS;
+        /* Readers (the UI task) check `full` and the dbid after they copy: `full` is 0 while the slot changes. */
+        slot->full = 0;
+        barrier();
+        struct cfw_wave wave;
+        if (stream->vtable->seek(stream, entry->offset, 0) == 0 && read_exact(stream, slot->data, entry->size) &&
+            cfw_wave_parse(slot->data, entry->size, &wave) == 0) {
+            slot->dbid = dbid;
+            slot->size = entry->size;
             barrier();
-            struct cfw_wave wave;
-            uint32_t size = read_record(path, entry, slot->data, sizeof slot->data);
-            if (size && cfw_wave_parse(slot->data, size, &wave) == 0) {
-                slot->dbid = entry->dbid;
-                slot->size = size;
-                barrier();
-                slot->full = 1;
+            slot->full = 1;
+        }
+        return;
+    }
+}
+
+/* OSOS's artwork task woke up (waveform_hooks.c): before its queue, as Apple's artwork goes, the waveforms of the playing
+ * track and its neighbours in the play queue, once per track. The artwork task reads the disk then anyway, and nothing
+ * here runs while a track's file opens. */
+PATCH_ARM void cfw_waveform_artwork_wake(void *library)
+{
+    void *player = cache.live == LIVE ? osos_player_peek() : 0;
+    uint64_t playing = player ? queue_dbid(player, 0) : 0;
+    if (playing && playing != cache.handled) {
+        struct osos_stream *stream = open_database();
+        if (!stream) {
+            forget_database();
+        } else {
+            if (load_index(stream)) {
+                cache.handled = playing;
+                static const signed char around[] = { 0, 1, 2, -1 };
+                for (unsigned i = 0; i < sizeof around; i++)
+                    load_track(stream, i ? queue_dbid(player, around[i]) : playing);
             }
+            close_file(stream);
         }
     }
-    barrier();
-    cache.busy = 0;
+    OSOS_CALL(OSOS_ARTWORK_PROCESS, void (*)(void *))(library);
 }
 
-#if !defined(CFW_FEATURE_FORMATS)
-/* Without the additional formats, both calls of the factory come here (waveform_hooks.c). */
-PATCH_ARM int cfw_waveform_source_factory(void *owner, const char *path, void **out)
+/* Wake OSOS's artwork task, starting it first if nothing has asked for artwork yet: what an artwork request does. */
+static void wake_artwork_task(void)
 {
-    cfw_waveform_note(path);
-    return OSOS_CALL(OSOS_SOURCE_FACTORY, int (*)(void *, const char *, void **))(owner, path, out);
+    void *manager = OSOS_CALL(OSOS_ARTWORK_MANAGER, void *(*)(void))();
+    void *library = manager ? OSOS_CALL(OSOS_ARTWORK_LIBRARY, void *(*)(void *, int))(manager, 0) : 0;
+    if (!library)
+        return;
+    OSOS_CALL(OSOS_ARTWORK_START_TASK, void (*)(void *))(library);
+    ((void (*)(void *))osos_method(library, OSOS_ARTWORK_WAKE_SLOT))(library);
 }
-#endif
 
-/* The playing track's waveform, copied into `data`; 0 without one in the cache. UI task. */
+/* The playing track's waveform, copied into `data`; 0 without one in the cache (the artwork task is then woken to load
+ * it, once per track: a track without artwork may not wake it). UI task. */
 static int playing_wave(uint8_t *data, struct cfw_wave *wave)
 {
     if (cache.live != LIVE)
@@ -425,14 +327,15 @@ static int playing_wave(uint8_t *data, struct cfw_wave *wave)
     struct osos_media_item_value item;
     if (!osos_player_current_item(player, &item))
         return 0;
-    const uint8_t *record = (const uint8_t *)item.word[2];
-    if (!record)
+    uint64_t dbid = record_dbid(&item);
+    struct slot *slot = dbid ? slot_for(dbid) : 0;
+    if (!slot) {
+        if (dbid && dbid != cache.requested) {
+            cache.requested = dbid;
+            wake_artwork_task();
+        }
         return 0;
-    uint64_t dbid = (uint64_t)FIELD(uint32_t, record, OSOS_RECORD_DBID) |
-                    (uint64_t)FIELD(uint32_t, record, OSOS_RECORD_DBID + 4) << 32;
-    struct slot *slot = slot_for(dbid);
-    if (!slot)
-        return 0;
+    }
     uint32_t size = slot->size;
     if (size > sizeof slot->data)
         return 0;
@@ -444,20 +347,19 @@ static int playing_wave(uint8_t *data, struct cfw_wave *wave)
     return cfw_wave_parse(data, size, wave) == 0;
 }
 
-/* Seeking fades the waveform to FADE % of its colour on white, so the knob and the mode stand out. */
-#define FADE 45
+/* Seeking fades the waveform to 45 % (a white wash at the rest over its shape), so the knob and the mode stand out. The
+ * image draw takes an alpha but doesn't blend with it (below 0xff nothing showed); a line in the blend mode does. */
+#define WASH_ALPHA 140   /* 55 % white */
+#define MODE_BLEND 0x22
+/* The outline of the waveform after the playhead: our grey, between the stock bar's lighter and darker edges. */
+#define OUTLINE_GREY 200
 
-static void set_pen(uint8_t *context, uint8_t r, uint8_t g, uint8_t b, int faded)
+static void set_pen(uint8_t *context, uint8_t grey, uint8_t alpha)
 {
-    if (faded) {
-        r = (uint8_t)((r * FADE + 255 * (100 - FADE)) / 100);
-        g = (uint8_t)((g * FADE + 255 * (100 - FADE)) / 100);
-        b = (uint8_t)((b * FADE + 255 * (100 - FADE)) / 100);
-    }
-    context[0x11] = r;
-    context[0x12] = g;
-    context[0x13] = b;
-    context[0x14] = 0xff;
+    context[0x11] = grey;
+    context[0x12] = grey;
+    context[0x13] = grey;
+    context[0x14] = alpha;
 }
 
 static void line(uint8_t *context, int x0, int y0, int x1, int y1)
@@ -465,37 +367,59 @@ static void line(uint8_t *context, int x0, int y0, int x1, int y1)
     OSOS_CALL(OSOS_GFX_DRAW_LINE, void (*)(void *, int, int, int, int))(context, x0, y0, x1, y1);
 }
 
-/* The stock bar's blue fill (NowPlaying_ProgressBar_Active_Fill_Image), its 14 rows top to bottom: the played part
- * takes it stretched over the waveform's rows. */
-static const uint8_t played_rows[14][3] = {
-    { 100, 131, 240 }, { 131, 157, 244 }, { 99, 132, 241 }, { 98, 132, 241 }, { 96, 132, 242 },
-    { 95, 136, 242 },  { 92, 139, 243 },  { 51, 118, 243 }, { 51, 127, 247 }, { 46, 144, 253 },
-    { 55, 159, 255 },  { 70, 165, 255 },  { 86, 174, 255 }, { 78, 143, 206 },
-};
-
-/* The stock bar's unfilled part (NowPlaying_ProgressBar_Active_Background_Image), its 14 rows of grey: a light gradient
- * between a 219 top row and a 186 bottom row, which (with the end caps) outline it on the white screen. The waveform's
- * outline is a grey between the two. */
-static const uint8_t unplayed_rows[14] = { 219, 253, 250, 246, 242, 238, 236, 226, 223, 223, 230, 235, 229, 186 };
-#define UNPLAYED_EDGE 200
-
 #define MAX_WIDTH 320
 
-enum { OUTSIDE, FILL, EDGE };
+enum { OUTSIDE, FILL, EDGE, PLAYED };
 
 static int inside(const uint8_t *height, int width, int x, int y)
 {
     return x >= 0 && x < width && y >= CENTRE - height[x] && y < CENTRE + height[x];
 }
 
-static int pixel_kind(const uint8_t *height, int width, int x, int y)
+/* What pixel (x, y) is: outside the shape, played (up to the playhead), or after it its inside or its edge (a pixel of
+ * the shape next to one outside it; the playhead is no edge). */
+static int pixel_kind(const uint8_t *height, int width, int played, int x, int y)
 {
     if (!inside(height, width, x, y))
         return OUTSIDE;
+    if (x < played)
+        return PLAYED;
     if (!inside(height, width, x - 1, y) || !inside(height, width, x + 1, y) ||
         !inside(height, width, x, y - 1) || !inside(height, width, x, y + 1))
         return EDGE;
     return FILL;
+}
+
+/* One of the bar's own images (the firmware's; nothing of them is in this code), as drawn into rows. */
+struct bar_image {
+    void *image;
+    int32_t width, rows;   /* rows of bar: the image's top half, its bottom half is the bar's reflection */
+};
+
+static int bar_image(void *image, struct bar_image *out)
+{
+    if (!image)
+        return 0;
+    int32_t bounds[4];
+    OSOS_CALL(OSOS_IMAGE_GET_BOUNDS, void (*)(int32_t *, void *))(bounds, image);
+    out->image = image;
+    out->width = bounds[3] - bounds[1];
+    out->rows = (bounds[2] - bounds[0]) / 2;
+    return out->width > 0 && out->rows > 0;
+}
+
+/* View row y, columns x0..x1-1: the image's row that y stands for (the bar's rows stretched over the waveform's),
+ * repeated at the image's width as the stock bar repeats it. */
+static void image_row(const struct bar_image *image, uint8_t *ctx, int y, int x0, int x1)
+{
+    int32_t row = (y - (CENTRE - HALF)) * image->rows / (2 * HALF);
+    for (int x = x0; x < x1; x += image->width) {
+        int32_t columns = x1 - x < image->width ? x1 - x : image->width;
+        int32_t source[4] = { row, 0, row + 1, columns };
+        int32_t target[4] = { y, x, y + 1, x + columns };
+        OSOS_CALL(OSOS_IMAGE_DRAW, void (*)(void *, void *, int32_t *, int32_t *, int))(image->image, ctx, source,
+                                                                                      target, 0xff);
+    }
 }
 
 /* The knob's rows the bar draws; the rest of its image is its reflection. */
@@ -520,12 +444,33 @@ static void draw_knob(void *bar, uint8_t *ctx, int x)
                                                                                   0xff);
 }
 
-static void draw_wave(void *bar, const struct cfw_wave *wave)
+/* The fill image for the played part. The scrubbing bar has none (its six images are all the unfilled bar's: stock
+ * scrubbing is grey with the knob), so it gets one image of ours, made once from the ID the position bar showed. */
+static void *fill_image(void *bar, int seeking)
 {
-    /* Seeking: the scrubbing bar, the one with a knob (its image is made by the call the stock draw starts with). */
+    if (!seeking) {
+        cache.fill_id = FIELD(uint32_t, bar, OSOS_BAR_FULL_IMAGE_ID);
+        return FIELD(void *, bar, OSOS_BAR_FULL_IMAGE);
+    }
+    if (!cache.fill_image && cache.fill_id) {
+        void *image = cfw_osos_new(OSOS_IMAGE_BYTES);
+        if (image)
+            cache.fill_image = OSOS_CALL(OSOS_IMAGE_CONSTRUCT, void *(*)(void *, void *, uint32_t))(
+                image, FIELD(void *, bar, OSOS_BAR_PROVIDER), cache.fill_id);
+    }
+    return cache.fill_image ? cache.fill_image : FIELD(void *, bar, OSOS_BAR_FULL_IMAGE);
+}
+
+/* 0 when the bar's images are missing (the stock bar draws then). */
+static int draw_wave(void *bar, const struct cfw_wave *wave)
+{
+    /* The bar's images, made from their IDs by the call the stock draw starts with: the unfilled bar, the fill and (the
+     * scrubbing bar, the one with a knob) the knob. */
+    ((void (*)(void *))osos_method(bar, OSOS_BAR_LOAD_IMAGES))(bar);
     int seeking = FIELD(uint32_t, bar, OSOS_BAR_KNOB) != 0;
-    if (seeking)
-        ((void (*)(void *))osos_method(bar, OSOS_BAR_LOAD_IMAGES))(bar);
+    struct bar_image empty, full;
+    if (!bar_image(FIELD(void *, bar, OSOS_BAR_EMPTY_IMAGE), &empty) || !bar_image(fill_image(bar, seeking), &full))
+        return 0;
 
     uint32_t context[0x80 / 4];
     uint8_t *ctx = (uint8_t *)context;
@@ -553,45 +498,47 @@ static void draw_wave(void *bar, const struct cfw_wave *wave)
             played = value >= high ? width
                                    : (int)((int64_t)(value - low) * width / (high - low));
 
-        /* after the playhead: the stock bar's unfilled look, row by row - its grey gradient inside and its outline
-         * grey on the waveform's edge (a pixel of the shape next to one outside it; the playhead is no edge) */
+        /* Row by row, in runs of one kind: the fill image's rows, the unfilled image's, or our outline grey */
         for (int y = CENTRE - HALF; y < CENTRE + HALF; y++) {
-            uint8_t fill = unplayed_rows[(y - (CENTRE - HALF)) * 14 / (2 * HALF)];
-            int x = played;
-            while (x < width) {
-                int kind = pixel_kind(height, width, x, y);
-                int start = x;
-                while (x < width && pixel_kind(height, width, x, y) == kind)
-                    x++;
-                if (kind == OUTSIDE)
-                    continue;
-                uint8_t grey = kind == EDGE ? UNPLAYED_EDGE : fill;
-                set_pen(ctx, grey, grey, grey, seeking);
-                line(ctx, start, y, x - 1, y);
-            }
-        }
-
-        /* up to it: row by row in the stock bar's gradient, a line per run of columns that reach the row */
-        for (int y = CENTRE - HALF; y < CENTRE + HALF; y++) {
-            const uint8_t *rgb = played_rows[(y - (CENTRE - HALF)) * 14 / (2 * HALF)];
-            set_pen(ctx, rgb[0], rgb[1], rgb[2], seeking);
-            int x = 0;
-            while (x < played) {
-                while (x < played && !(y >= CENTRE - height[x] && y < CENTRE + height[x]))
-                    x++;
-                int start = x;
-                while (x < played && y >= CENTRE - height[x] && y < CENTRE + height[x])
-                    x++;
-                if (x > start)
+            for (int x = 0; x < width;) {
+                int kind = pixel_kind(height, width, played, x, y), start = x;
+                while (++x < width && pixel_kind(height, width, played, x, y) == kind)
+                    ;
+                if (kind == PLAYED)
+                    image_row(&full, ctx, y, start, x);
+                else if (kind == FILL)
+                    image_row(&empty, ctx, y, start, x);
+                else if (kind == EDGE) {
+                    set_pen(ctx, OUTLINE_GREY, 0xff);
                     line(ctx, start, y, x - 1, y);
+                }
             }
         }
 
-        /* seeking: the stock knob at the playhead, over the faded waveform */
+        /* the stock chapter marks (ticks the bar's 14 rows tall), where the stock bar has them: its rows start LIFT down */
+        int32_t marks[4] = { LIFT, bounds[1], bounds[2], bounds[3] };
+        ((void (*)(void *, void *, int32_t *))osos_method(bar, OSOS_BAR_DRAW_CHAPTERS_SLOT))(bar, ctx, marks);
+
+        /* seeking: the white wash over the waveform's shape, row by row, then the stock knob at the playhead */
+        if (seeking) {
+            ctx[0x10] = MODE_BLEND;
+            set_pen(ctx, 0xff, WASH_ALPHA);
+            for (int y = CENTRE - HALF; y < CENTRE + HALF; y++) {
+                for (int x = 0; x < width;) {
+                    int in = inside(height, width, x, y), start = x;
+                    while (++x < width && inside(height, width, x, y) == in)
+                        ;
+                    if (in)
+                        line(ctx, start, y, x - 1, y);
+                }
+            }
+            ctx[0x10] = 0;
+        }
         if (seeking)
             draw_knob(bar, ctx, played);
     }
     OSOS_CALL(OSOS_GFX_SURFACE_UNLOCK, void (*)(void *))(surface + 4);
+    return 1;
 }
 
 /* ProgressBar's draw (its vtable slot, waveform_hooks.c): Now Playing's position bars with the lifted element get the
@@ -607,10 +554,8 @@ PATCH_ARM void cfw_waveform_bar_draw(void *bar, void *argument, const int32_t *d
     }
     uint32_t data[(CFW_WAVE_HEADER + CFW_WAVE_MAX_BARS + 3) / 4];
     struct cfw_wave wave;
-    if (playing_wave((uint8_t *)data, &wave)) {
-        draw_wave(bar, &wave);
+    if (playing_wave((uint8_t *)data, &wave) && draw_wave(bar, &wave))
         return;
-    }
     int32_t top = rect[0];
     rect[0] = top + LIFT;
     OSOS_CALL(OSOS_PROGRESS_BAR_DRAW, draw_fn)(bar, argument, dirty);

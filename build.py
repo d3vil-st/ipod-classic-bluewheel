@@ -174,8 +174,8 @@ PROFILES = {
         pp_extra=PP_EXTRA + ["pp/flac_media.c", "pp/flac_forward.S", "flac/flac.c",
                              "flac/flac_decoder.c", "flac/flac_arm.S"],
     ),
-    # Now Playing's position bar as the track's loudness waveform, from the iPod's WaveformDB (iPod_Control/Waveforms,
-    # an index and data files of NTWV records, packed like the artwork): src/features/waveform.c. The cache of waveforms is in the high section. In full, not in default.
+    # Now Playing's position bar as a music track's loudness waveform, from the iPod's WaveformDB
+    # (iPod_Control/Waveforms/WaveformDB: an index by iTunesDB id and NTWV records): src/features/waveform.c. The cache of waveforms is in the high section. In full, not in default.
     "waveform": dict(sources=FRAMEWORK + ["core/ui.c"],
                      high_sources=["features/waveform.c"],
                      hooks=["features/waveform_hooks.c"],
@@ -288,7 +288,7 @@ DESCRIPTIONS = {
                "features, so an installer can tell whether an update is available.",
     "formats": "Additional formats: FLAC, Ogg Opus and Ogg Vorbis tracks play like the formats the iPod "
                "already knows, decoded on its audio DSP. On the iPod Video: FLAC.",
-    "waveform": "Now Playing's position bar shows the track's waveform, blue up to the playhead, when the track "
+    "waveform": "Now Playing's position bar shows a music track's waveform, blue up to the playhead, when the track "
                 "has a waveform in the iPod's WaveformDB (written by the tools that fill the iPod); "
                 "other tracks keep the stock bar.",
     "simpleiap": "The iPod answers iAP Extended Interface commands (library browse and Now "

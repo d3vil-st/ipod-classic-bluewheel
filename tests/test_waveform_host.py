@@ -2,7 +2,7 @@
 """src/features/waveform.c (the waveform seek bar), its OSOS-free part compiled for the host.
 
 tests/host/test_waveform.c checks NTWV parsing and its refusals, the bars mapped onto screen columns (as they are,
-the highest when shrinking, the nearest when stretching, other half heights scaled to 12) and the cache's path key.
+the highest when shrinking, the nearest when stretching, other half heights scaled to 12) and WaveformDB parsing.
 Needs host gcc; no ARM toolchain, no Apple inputs.
 """
 
