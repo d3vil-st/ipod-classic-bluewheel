@@ -57,6 +57,15 @@
 #define OSOS_FILE_OPEN  0x080379b4u /* File_OpenLegacyPath */
 #define OSOS_FILE_READ  0x08037a68u /* File_ReadLegacyHandle */
 #define OSOS_FILE_CLOSE 0x08037914u /* File_CloseLegacyHandle */
+#define OSOS_FILE_WRITE 0x08038198u /* File_WriteLegacyHandle: (handle, buf, size, flags, &written), as 2.0.4's */
+/* Files by path on the data volume (a C string from the volume's root, '/' between its parts; the last argument is the
+ * volume, 0): delete a file (0, or 7 when there was none), rename one (the old path, then the new name alone: it stays
+ * in its folder; fails when a file of that name exists), whether a path exists (1), and a folder made with its parents
+ * (0, or 0xd when it was there). Task context: they wait for the volume. */
+#define OSOS_FS_DELETE_FILE 0x08061848u
+#define OSOS_FS_RENAME      0x080cf6ecu
+#define OSOS_FS_EXISTS      0x080cf678u
+#define OSOS_FS_MAKE_DIRS   0x080778d4u
 #define OSOS_FILE_GETSIZE 0x08037934u /* File_GetSizeLegacyHandle */
 
 /* Task services (RTXC kernel wrappers). Entry words are verified at assembly
@@ -355,6 +364,7 @@
 #define OSOS_BAR_MAX                  0xb0
 #define OSOS_BAR_KNOB                 0xc0   /* the knob image's ID: not 0 on the scrubbing bar only */
 #define OSOS_BAR_CHAPTERS             0xb4   /* the number of chapter marks the bar draws */
+#define OSOS_BAR_CHAPTER_IMAGE        0xbc   /* the chapter mark's image, made (from its ID, +0xb8) when they are drawn */
 #define OSOS_BAR_KNOB_IMAGE           0xc4   /* the knob's image, made from it by vt+0x134 (the draw runs that first) */
 #define OSOS_BAR_LOAD_IMAGES          0x134
 #define OSOS_BAR_EMPTY_IMAGE          0xcc   /* the unfilled bar's image (made from its ID at +0xc8 by vt+0x134) */

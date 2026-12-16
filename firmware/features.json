@@ -146,7 +146,7 @@
     {
       "name": "waveform",
       "title": "Waveform seek bar",
-      "description": "Now Playing's position bar shows a music track's waveform, blue up to the playhead, when the track has a waveform in the iPod's WaveformDB (written by the tools that fill the iPod); other tracks keep the stock bar.",
+      "description": "Now Playing's position bar shows a music track's waveform, blue up to the playhead, when the track has a waveform in the iPod's WaveformDB (written by the tools that fill the iPod); a music track without one learns it from its own playback and has it from the next time on. Other tracks keep the stock bar.",
       "firmwares": [
         "2.0.4",
         "2.0.5",

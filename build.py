@@ -177,7 +177,7 @@ PROFILES = {
     # Now Playing's position bar as a music track's loudness waveform, from the iPod's WaveformDB
     # (iPod_Control/Waveforms/WaveformDB: an index by iTunesDB id and NTWV records): src/features/waveform.c. The cache of waveforms is in the high section. In full, not in default.
     "waveform": dict(sources=FRAMEWORK + ["core/ui.c"],
-                     high_sources=["features/waveform.c"],
+                     high_sources=["features/waveform.c", "features/wavelearn.c"],
                      hooks=["features/waveform_hooks.c"],
                      high=True,
                      defines=["CFW_HEAP_PUSH_ONLY", "CFW_FEATURE_WAVEFORM"],
@@ -220,7 +220,7 @@ PROFILES = {
                              "features/album_year.c", "features/clicker.c",
                              "features/now_playing_year.c", "features/resampler_lock.c",
                              "features/simple_iap.c"],
-        high_sources=[*FORMATS_SOURCES, "features/usb_dac.c", "features/waveform.c"],
+        high_sources=[*FORMATS_SOURCES, "features/usb_dac.c", "features/waveform.c", "features/wavelearn.c"],
         dsp_programs=FORMATS_PROGRAMS,
         ui=["bluetooth.ui", "usb_dac.ui", "usb_dac_screen.ui"],
         hooks=["bt/bt_hooks.c", "features/album_year_hooks.c", "formats/formats_hooks.c",
@@ -290,7 +290,8 @@ DESCRIPTIONS = {
                "already knows, decoded on its audio DSP. On the iPod Video: FLAC.",
     "waveform": "Now Playing's position bar shows a music track's waveform, blue up to the playhead, when the track "
                 "has a waveform in the iPod's WaveformDB (written by the tools that fill the iPod); "
-                "other tracks keep the stock bar.",
+                "a music track without one learns it from its own playback and has it from the next time on. "
+                "Other tracks keep the stock bar.",
     "simpleiap": "The iPod answers iAP Extended Interface commands (library browse and Now "
                  "Playing) for any host or accessory, not only ones that complete the iAP "
                  "identification handshake. Over USB the host must select the accessory "

@@ -34,6 +34,9 @@
  * so a change takes effect the next time the iPod is plugged in. Off, every
  * hook is stock: two configurations, disk mode first. */
 #include <stdint.h>
+#if defined(CFW_FEATURE_WAVEFORM)
+#include "waveform.h"
+#endif
 #include "bindings.h"
 #include "irq.h"
 #include "osos.h"
@@ -938,8 +941,12 @@ PATCH_ARM void cfw_usbdac_fill(uint32_t frames, void **out)
 {
     if (!ready() || !dac.sink) {
         fill_fn stock = (fill_fn)usbdac_stock_fill;
-        if (stock)
+        if (stock) {
             stock(frames, out);
+#if defined(CFW_FEATURE_WAVEFORM)
+            cfw_waveform_audio_block(*out, frames);   /* a track without a waveform learns one from what plays */
+#endif
+        }
         return;
     }
     uint8_t *block = dac_blocks[dac.block];

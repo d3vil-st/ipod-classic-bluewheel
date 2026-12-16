@@ -39,6 +39,14 @@
 #define OSOS_FILE_OPEN 0x0804f784
 #define OSOS_FILE_READ 0x0804f838
 #define OSOS_FILE_CLOSE 0x0804f6e4
+/* Files by path on the data volume (a C string from the volume's root, '/' between its parts; the last argument is the
+ * volume, 0): delete a file (0, or 7 when there was none), rename one (the old path, then the new name alone: it stays
+ * in its folder; fails when a file of that name exists), whether a path exists (1), and a folder made with its parents
+ * (0, or 0xd when it was there). Task context: they wait for the volume. */
+#define OSOS_FS_DELETE_FILE 0x08079eecu
+#define OSOS_FS_RENAME      0x080e9cfcu
+#define OSOS_FS_EXISTS      0x080e9c88u
+#define OSOS_FS_MAKE_DIRS   0x08090840u
 /* FS_Write(handle, buf, size, flags, &written): 0 on success; flags bit 0
  * flushes (Preferences_Save 0x08063760: FS_Open(&path, 'data', 2, &h),
  * FS_Write(h, buf, size, 1, &n), FS_Close(h)). */
@@ -409,6 +417,7 @@
 #define OSOS_BAR_MAX                  0xb0
 #define OSOS_BAR_KNOB                 0xc0   /* the knob image's ID: not 0 on the scrubbing bar only */
 #define OSOS_BAR_CHAPTERS             0xb4   /* the number of chapter marks the bar draws */
+#define OSOS_BAR_CHAPTER_IMAGE        0xbc   /* the chapter mark's image, made (from its ID, +0xb8) when they are drawn */
 #define OSOS_BAR_KNOB_IMAGE           0xc4   /* the knob's image, made from it by vt+0x134 (the draw runs that first) */
 #define OSOS_BAR_LOAD_IMAGES          0x134
 #define OSOS_BAR_EMPTY_IMAGE          0xcc   /* the unfilled bar's image (made from its ID at +0xc8 by vt+0x134) */
