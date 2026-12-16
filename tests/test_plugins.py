@@ -1,0 +1,381 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Plugins: features as files on the rsrc volume (src/core/plugin.h).
+
+- The loader's OSOS-free half on the host (tests/host/test_plugins.c): the
+  checksum, the header's refusals, relocation, the hooks checked then
+  installed through trampolines, and the store's record: believed only whole,
+  written only into a block that is empty or already holds one. Needs host gcc.
+- The store's record as the packer seeds a bundle with it is the loader's,
+  and goes only into the bundle's empty stretch before its directory.
+- The file format as toolkit/plugin.py writes it is the one src/core/plugin.h
+  declares, and round-trips.
+- Each plugin of build.py's PLUGINS builds for its firmwares (needs the ARM
+  toolchain, no Apple inputs): its id is its feature's bit, its hook targets
+  are ARM code of the image, and its relocations are exactly what a link at
+  another base changes. What can't be relocated fails the build: a branch to
+  a fixed address.
+- The base's table names every plugin, and a plugin can only be asked for
+  with the base.
+- A base's recipe lists every plugin as a blob with its hash, for an
+  installer to choose from; other recipes list none.
+"""
+
+import argparse
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+import zlib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import build  # noqa: E402
+from toolkit import compile, menus, plugin  # noqa: E402
+
+FLAGS = ["-std=gnu11", "-O2", "-g", "-Wall", "-Wextra", "-Werror", "-DCFW_HOST_TEST",
+         f"-I{ROOT / 'src/core'}"]
+SANITIZE = ["-fsanitize=address,undefined", "-fno-sanitize-recover=all"]
+ARM = shutil.which("arm-none-eabi-gcc") and shutil.which("arm-none-eabi-objcopy")
+FIRMWARES = build.PROFILES["base"]["firmwares"]
+
+
+def host_loader(directory):
+    """tests/host/test_plugins.c built for the host, in `directory`."""
+    binary = Path(directory) / "test_plugins"
+    command = ["gcc", *FLAGS, str(ROOT / "tests/host/test_plugins.c"), "-o", str(binary)]
+    built = subprocess.run(command + SANITIZE, capture_output=True, text=True)
+    if built.returncode:  # no sanitizer runtimes on this host
+        built = subprocess.run(command, capture_output=True, text=True)
+    if built.returncode:
+        raise AssertionError(built.stderr)
+    return binary
+
+
+@unittest.skipUnless(shutil.which("gcc"), "host gcc missing")
+class LoaderHost(unittest.TestCase):
+    def test_loader(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = subprocess.run([str(host_loader(tmp))], capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+
+class Format(unittest.TestCase):
+    def test_constants_are_the_headers(self):
+        header = (ROOT / "src/core/plugin.h").read_text()
+
+        def define(name):
+            return int(re.search(rf"#define {name}\s+(\w+)", header).group(1).rstrip("u"), 0)
+
+        self.assertEqual(plugin.MAGIC, define("CFW_PLUGIN_MAGIC"))
+        self.assertEqual(plugin.MAGIC, struct.unpack("<I", b"BWPL")[0])
+        self.assertEqual(plugin.FORMAT, define("CFW_PLUGIN_FORMAT"))
+        self.assertEqual(plugin.API, define("CFW_PLUGIN_API"))
+        self.assertEqual(plugin.NONE, define("CFW_PLUGIN_NONE"))
+        self.assertEqual(plugin.IDS, define("CFW_PLUGIN_IDS"))
+        self.assertIn(f"sizeof(struct cfw_plugin_header) == {plugin.HEADER.size}", header)
+        self.assertIn(f"sizeof(struct cfw_plugin_hook) == {plugin.HOOK.size}", header)
+        # The loader looks where the build puts them, and only reads files:
+        # the plugins' on the rsrc volume, the way-out's name on the data volume.
+        loader = (ROOT / "src/core/plugins.c").read_text()
+        self.assertIn(f'#define DIRECTORY   "{plugin.DIRECTORY}/"', loader)
+        self.assertIn(f'#define SUFFIX      "{plugin.SUFFIX}"', loader)
+        self.assertIn(f'#define SAFE_FILE   "{plugin.SAFE_FILE}"', loader)
+        self.assertEqual(re.findall(r"file_open\((\w+), ", loader),
+                         ["DATA_VOLUME", "RSRC_VOLUME", "RSRC_VOLUME"])  # ..., a plugin, its sidecar
+        self.assertIn(f'#define SIDECAR     "{plugin.SIDECAR_SUFFIX}"', loader)
+        self.assertEqual(plugin.SIDECAR, define("CFW_PLUGIN_SIDECAR"))
+        self.assertEqual((plugin.ALWAYS, plugin.DEBUG),
+                         (define("CFW_PLUGIN_ALWAYS"), define("CFW_PLUGIN_DEBUG")))
+        self.assertNotIn("OSOS_FILE_WRITE", loader)
+        self.assertNotIn("OSOS_FILE_DELETE", loader)
+        # The store: one record, in the bundle's empty stretch before its directory.
+        self.assertEqual(plugin.STORE_MAGIC, define("CFW_STORE_MAGIC"))
+        self.assertEqual(plugin.STORE_MAGIC, struct.unpack("<I", b"BWST")[0])
+        self.assertEqual(plugin.STORE_VERSION, define("CFW_STORE_VERSION"))
+        self.assertEqual(plugin.STORE_OFFSET, define("CFW_STORE_OFFSET"))
+        self.assertEqual(plugin.STORE_BYTES, define("CFW_STORE_BYTES"))
+        self.assertIn(f"sizeof(struct cfw_store) == {plugin.STORE.size}", header)
+        self.assertEqual(struct.unpack("<I", b"]ih[")[0],
+                         int(re.search(r"#define FW_HEADER_MAGIC (\w+)", loader).group(1)
+                             .rstrip("u"), 0))
+
+    def test_round_trip(self):
+        image = bytes(range(64))
+        hooks = [compile.Hook(compile.WORD, 0x08001000, struct.pack("<I", 0x11), 0x22, ""),
+                 compile.Hook(compile.JUMP, 0x08002000, struct.pack("<II", 0x33, 0x44), 0x20, "f")]
+        data = plugin.pack(16, 0xF4368251, image, 8, [4, 60], hooks,
+                           {"cfw_plugin_ready": 0x11})
+        header, got_image, relocs, got_hooks = plugin.unpack(data)
+        self.assertEqual((header["magic"], header["format"], header["header_size"]),
+                         (plugin.MAGIC, plugin.FORMAT, 60))
+        self.assertEqual((header["resources"], header["flags"], header["parent"]),
+                         (plugin.NONE, 0, 0))
+        sidecar, *_ = plugin.unpack(plugin.pack(16, 0xF4368251, image, 8, [], [], {},
+                                                parent=0x1234ABCD))
+        self.assertEqual((sidecar["flags"], sidecar["parent"]), (plugin.SIDECAR, 0x1234ABCD))
+        self.assertEqual((header["firmware"], header["api"], header["id"]),
+                         (0xF4368251, plugin.API, 16))
+        self.assertEqual((header["image_size"], header["bss_size"]), (64, 8))
+        self.assertEqual((header["init"], header["ready"]), (plugin.NONE, 0x11))
+        self.assertEqual(header["crc32"], zlib.crc32(data[plugin.HEADER.size:]))
+        self.assertEqual((got_image, relocs), (image, [4, 60]))
+        self.assertEqual(got_hooks, [(compile.WORD, 0x08001000, 0x11, 0, 0x22),
+                                     (compile.JUMP, 0x08002000, 0x33, 0x44, 0x20)])
+
+    def test_pack_refusals(self):
+        for arguments in ((32, 0, bytes(8), 0, [], [], {}),          # no such id
+                          (1, 0, bytes(6), 0, [], [], {}),           # not whole words
+                          (1, 0, bytes(8), 0, [], [], {"cfw_plugin_init": 8})):
+            with self.assertRaises(SystemExit):
+                plugin.pack(*arguments)
+
+    @unittest.skipUnless(shutil.which("gcc"), "host gcc missing")
+    def test_the_store_is_the_loaders(self):
+        # The record the packer writes into a bundle is the one the loader seals.
+        with tempfile.TemporaryDirectory() as tmp:
+            loader = host_loader(tmp)
+            for disabled, flags in ((0, 0), (1 << 6, 0), (0x00010148, 1), (0xFFFFFFFF, 0)):
+                sealed = subprocess.run([str(loader), hex(disabled), hex(flags)],
+                                        capture_output=True, text=True).stdout.strip()
+                self.assertEqual(plugin.pack_store(disabled, flags).hex(), sealed)
+
+    def test_seeding_a_bundle(self):
+        header = bytearray(0x6000)
+        header[0x100:0x108] = b"]ih[" + struct.pack("<I", 0x4000)
+        untouched = bytes(header)
+        plugin.seed_store(header, 0)  # none switched off: the zeros say so
+        self.assertEqual(header, untouched)
+        plugin.seed_store(header, 1 << 6)
+        record = plugin.pack_store(1 << 6)
+        self.assertEqual(header[plugin.STORE_OFFSET : plugin.STORE_OFFSET + 20], record)
+        self.assertEqual(header[:plugin.STORE_OFFSET], untouched[:plugin.STORE_OFFSET])
+        self.assertFalse(any(header[plugin.STORE_OFFSET + 20 : 0x4000]))
+        # Not into a bundle that has something there, or another layout.
+        with self.assertRaises(SystemExit):
+            plugin.seed_store(header, 1)
+        other = bytearray(untouched)
+        other[0x104:0x108] = struct.pack("<I", 0x2000)  # its directory where the store would be
+        with self.assertRaises(SystemExit):
+            plugin.seed_store(other, 1)
+
+    def test_relocate(self):
+        image = struct.pack("<3I", 0x10, 0x08001234, 0xFFFFFFFC)
+        self.assertEqual(plugin.relocate(image, [0, 8], 0x0A000000),
+                         struct.pack("<3I", 0x0A000010, 0x08001234, 0x09FFFFFC))
+
+    def test_overlaps(self):
+        def hook(address, size=4):
+            return compile.Hook(compile.WORD, address, bytes(size), 0, "")
+
+        plugin.check_overlaps([("the base", [hook(0x100)]), ("a", [hook(0x104)])])
+        with self.assertRaisesRegex(SystemExit, "a and b both hook 0x108"):
+            plugin.check_overlaps([("a", [hook(0x104, 8)]), ("b", [hook(0x108)])])
+
+
+def arguments(**more):
+    return argparse.Namespace(prefix=compile.find_toolchain("arm-none-eabi-"), debug=False,
+                              revision="v9.8.7+dev-1a2b3c4", **more)
+
+
+@unittest.skipUnless(ARM, "ARM toolchain missing")
+class Builds(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.work = Path(self.tmp.name)
+
+    def build(self, name, fw):
+        descriptor = build.json.loads((ROOT / "firmware" / fw / "firmware.json").read_text())
+        return build.build_plugin(arguments(), fw, descriptor, name, self.work / fw / name), descriptor
+
+    def test_every_plugin_builds(self):
+        for fw in FIRMWARES:
+            for name in build.PLUGINS:
+                with self.subTest(fw=fw, plugin=name):
+                    built, descriptor = self.build(name, fw)
+                    header, image, relocs, hooks = plugin.unpack(built.data)
+                    self.assertEqual(header["id"], build.PROFILE_BITS[name])
+                    self.assertEqual(header["firmware"], build.firmware_tag(descriptor))
+                    self.assertEqual(f"{header['firmware']:08x}", descriptor["osos"]["sha256"][:8])
+                    self.assertEqual(header["crc32"], zlib.crc32(built.data[plugin.HEADER.size:]))
+                    self.assertTrue(hooks or header["resources"] != plugin.NONE)
+                    for kind, address, _, _, value in hooks:
+                        self.assertEqual(address % 4, 0)
+                        if kind != compile.WORD:  # ARM code of the image
+                            self.assertEqual(value % 4, 0)
+                            self.assertLess(value, len(image))
+                    self.assertEqual(relocs, sorted(set(relocs)))
+                    for where in relocs:  # each holds an address inside the plugin
+                        word, = struct.unpack_from("<I", image, where)
+                        self.assertLessEqual(word, len(image) + header["bss_size"])
+
+    @unittest.skipUnless(shutil.which("gcc"), "host gcc missing")
+    def test_the_loader_takes_the_built_files(self):
+        # The C loader's own checks on what the Python packer wrote: one
+        # format on both sides, and only for the firmware and id it is for.
+        loader = host_loader(self.work)
+        for fw in FIRMWARES:
+            for name in build.PLUGINS:
+                built, descriptor = self.build(name, fw)
+                path = self.work / f"{name}.bwp"
+                path.write_bytes(built.data)
+                tag, bit = build.firmware_tag(descriptor), build.PROFILE_BITS[name]
+
+                def status(*arguments):
+                    return subprocess.run([str(loader), str(path), *map(str, arguments)],
+                                          capture_output=True).returncode
+
+                with self.subTest(fw=fw, plugin=name):
+                    self.assertEqual(status(tag, bit), 0)
+                    self.assertEqual(status(tag ^ 1, bit), 3)   # CFW_PLUGIN_BAD_FIRMWARE
+                    self.assertEqual(status(tag, bit + 1), 5)   # CFW_PLUGIN_BAD_ID
+                    path.write_bytes(built.data[:-1] + bytes([built.data[-1] ^ 1]))
+                    self.assertEqual(status(tag, bit), 7)       # CFW_PLUGIN_BAD_FILE
+
+    def test_simpleiap(self):
+        built, _ = self.build("simpleiap", "2.0.4")
+        header, image, relocs, hooks = plugin.unpack(built.data)
+        self.assertEqual((header["init"], header["ready"]), (plugin.NONE, plugin.NONE))
+        self.assertEqual(sorted(kind for kind, *_ in hooks),
+                         [compile.WORD] * 3 + [compile.CALL])
+        self.assertEqual(relocs, [])  # its shim touches nothing of its own
+
+    def link(self, source, text):
+        path = self.work / source
+        path.write_text(text)
+        return plugin.build(arguments().prefix, "probe", 1, 0, [path], ["-DOSOS_FIRMWARE_204=1"],
+                            [ROOT / "firmware/2.0.4", ROOT / "src/core"], self.work / "probe")
+
+    def test_data_and_calls_relocate(self):
+        built = self.link("probe.c", """
+            #include "patch.h"
+            static int counter;
+            static int bump(void) { return ++counter; }
+            static int (*const table[])(void) = {bump};
+            int cfw_plugin_init(const void *api) { (void)api; return table[0]() - 1; }
+            PATCH_ARM int hooked(void) { return ((int (*)(void))0x08001000)() + bump(); }
+            PATCH_CALL(0x08000100, 0x08001000, hooked);
+        """)
+        header, image, relocs, hooks = plugin.unpack(built.data)
+        self.assertTrue(relocs)
+        self.assertEqual(header["bss_size"], 4)
+        self.assertEqual(header["init"] & 1, 1)  # Thumb, like the rest of the C
+        self.assertEqual(hooks[0][4] % 4, 0)
+        self.assertIn(struct.pack("<I", 0x08001000), image)  # OSOS's address stays as it is
+
+    def test_a_branch_to_a_fixed_address_is_refused(self):
+        with self.assertRaisesRegex(SystemExit, "branch at .* to a fixed address"):
+            self.link("probe.S", ".arm\n.text\n.global wrapper\nwrapper:\n"
+                                 "    mov r0, #1\n    b 0x08001004\n")
+
+    def test_a_thumb_hook_target_is_refused(self):
+        with self.assertRaisesRegex(SystemExit, "must be ARM code"):
+            self.link("probe.c", """
+                #include "patch.h"
+                int hooked(void) { return 1; }
+                PATCH_POINTER(0x08000100, 0x08001000, hooked);
+            """)
+
+
+class Profile(unittest.TestCase):
+    def test_the_base_names_every_plugin(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            table = build.plugin_names(Path(tmp)).read_text()
+        for name, spec in build.PLUGINS.items():
+            flags = ((plugin.ALWAYS if spec.get("always") else 0)
+                     | (plugin.DEBUG if spec.get("debug") else 0))
+            self.assertIn(f'{{{build.PROFILE_BITS[name]}, "{name}", {flags}}}', table)
+            self.assertLess(build.PROFILE_BITS[name], plugin.IDS)
+        self.assertIn(f"cfw_plugin_name_count = {len(build.PLUGINS)};", table)
+        self.assertIn("CFW_PLUGINS", build.PROFILES["base"]["defines"])
+
+    def test_plugins_need_the_base(self):
+        for argv in (["core", "--fw", "2.0.4", "--plugins", "albumyear"],
+                     ["base", "--fw", "2.0.4", "--plugins", "nonesuch"],
+                     ["base", "--fw", "2.0.4", "--plugins", "clock24", "--plugins-off", "clock24"],
+                     ["base", "--fw", "2.0.4", "--plugins", "all", "--without-firmware"]):
+            with self.subTest(argv=argv), self.assertRaises(SystemExit):
+                with open("/dev/null", "w") as null:
+                    stderr, sys.stderr = sys.stderr, null
+                    try:
+                        build.main(argv)
+                    finally:
+                        sys.stderr = stderr
+
+
+@unittest.skipUnless(ARM, "ARM toolchain missing")
+class Recipe(unittest.TestCase):
+    def test_a_base_recipe_lists_its_plugins(self):
+        # Without Apple's firmware, as an installer's build: the base's recipe
+        # and every plugin as a blob beside it, each with its hash.
+        import contextlib
+        import hashlib
+        import io
+        with tempfile.TemporaryDirectory() as tmp:
+            with contextlib.redirect_stdout(io.StringIO()):
+                build.main(["base", "--fw", "2.0.4", "--without-firmware", "--out", tmp,
+                            "--revision", "v9.8.7"])
+            out = Path(tmp) / "2.0.4" / "base"
+            manifest = build.json.loads((out / "recipe.json").read_text())["plugins"]
+            self.assertEqual((manifest["directory"], manifest["suffix"]),
+                             (plugin.DIRECTORY, plugin.SUFFIX))
+            self.assertEqual(manifest["store"], {"offset": plugin.STORE_OFFSET,
+                                                 "version": plugin.STORE_VERSION})
+            self.assertEqual(manifest["safe_file"], plugin.SAFE_FILE)
+            self.assertEqual([f["name"] for f in manifest["files"]], list(build.PLUGINS))
+            for entry in manifest["files"]:
+                data = (out / entry["blob"]).read_bytes()
+                header, image, _, hooks = plugin.unpack(data)
+                self.assertEqual(entry["sha256"], hashlib.sha256(data).hexdigest())
+                self.assertEqual(entry["size"], len(data))
+                self.assertEqual(entry["bit"], header["id"])
+                self.assertEqual(entry["always"],
+                                 bool(build.PLUGINS[entry["name"]].get("always")))
+                self.assertEqual(entry["ram"], len(image) + header["bss_size"] + 20 * len(hooks))
+                self.assertEqual(entry["title"], build.PLUGINS[entry["name"]].get("title")
+                                 or build.FEATURE_TITLES[entry["name"]])
+            # Another profile's recipe has none.
+            with contextlib.redirect_stdout(io.StringIO()):
+                build.main(["core", "--fw", "2.0.4", "--without-firmware", "--out", tmp])
+            self.assertNotIn("plugins", build.json.loads(
+                (Path(tmp) / "2.0.4" / "core" / "recipe.json").read_text()))
+
+
+def host_binary(directory, source):
+    """tests/host/<source>.c built for the host, in `directory`."""
+    binary = Path(directory) / source
+    command = ["gcc", *FLAGS, str(ROOT / "tests/host" / (source + ".c")), "-o", str(binary)]
+    built = subprocess.run(command + SANITIZE, capture_output=True, text=True)
+    if built.returncode:  # no sanitizer runtimes on this host
+        built = subprocess.run(command, capture_output=True, text=True)
+    if built.returncode:
+        raise AssertionError(built.stderr)
+    return binary
+
+
+class Menus(unittest.TestCase):
+    """A plugin's menus (src/core/plugin_ui.h): its own block of IDs, and
+    what it adds to the lists the stock UI and the other plugins share."""
+
+    @unittest.skipUnless(shutil.which("gcc"), "host gcc missing")
+    def test_splices_on_the_host(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = subprocess.run([str(host_binary(tmp, "test_plugin_ui"))], capture_output=True,
+                                 text=True)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+    def test_blocks_of_ids_do_not_meet(self):
+        blocks = sorted(menus.plugin_first_id(i, sidecar) for i in range(plugin.IDS)
+                        for sidecar in (False, True))
+        self.assertEqual(blocks[0], menus.FIRST_ID + menus.PLUGIN_IDS)  # the payload's own before
+        self.assertTrue(all(b - a == menus.PLUGIN_IDS // 2 for a, b in zip(blocks, blocks[1:])))
+        self.assertLessEqual(blocks[-1] + menus.PLUGIN_IDS // 2, 0x0D000000)  # resources.h's end
+
+
+if __name__ == "__main__":
+    unittest.main()

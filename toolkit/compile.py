@@ -237,14 +237,15 @@ class Blob:
 
 
 def build(prefix, sources, linker_script, defines, includes, work, name, high=(),
-          cpu=CLASSIC_CPU, thumb=True, link_symbols=None):
+          cpu=CLASSIC_CPU, thumb=True, link_symbols=None, link_flags=()):
     """`sources` as one flat binary, laid out by `linker_script` (which goes
     through the preprocessor), and its symbols; they link in their order. C is
     Thumb, or ARM with thumb=False; .S is ARM.
 
     high: the sources that go into the high section whole: their objects'
     sections become .high.* (payload.lds.S). link_symbols: an ELF whose
-    symbols the link may use (CFW_EXTRA calling the payload, on 1.3)."""
+    symbols the link may use (CFW_EXTRA calling the payload, on 1.3).
+    link_flags: more for the link (a plugin's, toolkit/plugin.py)."""
     gcc, objcopy = prefix + "gcc", prefix + "objcopy"
     settings = [*defines, *(f"-I{directory}" for directory in includes)]
     c_only = ["-std=c99"] if not thumb else ["-mthumb", "-std=c99"]
@@ -274,7 +275,7 @@ def build(prefix, sources, linker_script, defines, includes, work, name, high=()
     if link_symbols:
         linker.append(f"--just-symbols={link_symbols}")
     run([gcc, "-nostdlib", f"-mcpu={cpu}", "-mthumb-interwork",
-         *(part for word in linker for part in ("-Xlinker", word)),
+         *(part for word in linker for part in ("-Xlinker", word)), *link_flags,
          *objects, "-lgcc", "-o", elf])
     if _elf_undefined(elf.read_bytes()):
         raise SystemExit(f"undefined symbols in {name}:\n" + run([prefix + "nm", "-u", elf]).strip())

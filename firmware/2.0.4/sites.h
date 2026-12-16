@@ -292,3 +292,8 @@
 /* ArtworkLoadTask's bl of its queue processor, after its Semaphore_Wait: the waveforms load there first. */
 #define OSOS_ARTWORK_PROCESS_CALL     0x082060d8u
 #define OSOS_NP_SCRUB_BAR_HEIGHT      0x0882475cu
+/* Plugins (src/core/plugins.c): DiskMode_Exit's call of Rsrc_MountVolume,
+ * which mounts the rsrc volume (FS volume 4) at boot, after the preferences
+ * load, and again when disk mode ends; it returns 0 with the volume mounted. */
+#define OSOS_RSRC_MOUNT_VOLUME                  0x08058584u
+#define OSOS_RSRC_MOUNT_CALL                    0x0805d65cu

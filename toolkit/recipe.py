@@ -61,7 +61,7 @@ def _resolve(hook, symbols):
 
 
 def emit(out_dir, *, fw, profile_name, descriptor, blob, hooks, extra, mse_ops, generator,
-         lba48=None, description="", version=""):
+         lba48=None, description="", version="", plugins=None):
     """Write recipe.json + payload{.bin,.high.bin} (+ CFW_EXTRA.BIN) to
     `out_dir` (already created by build.py).
 
@@ -75,7 +75,8 @@ def emit(out_dir, *, fw, profile_name, descriptor, blob, hooks, extra, mse_ops, 
     high section, as build.py does). `version` is bluewheel's version
     (toolkit/version.py: "v0.2.0", "v0.2.1+dev-1a2b3c4"), the one a sysinfo
     build reports in its Bluewheel key, for an installer to tell whether an
-    iPod runs an older build.
+    iPod runs an older build. `plugins`: for a base, the manifest of its
+    plugins (build.py plugins_manifest), their blobs written by the caller.
     """
     out_dir = Path(out_dir)
     syms = blob.symbols
@@ -140,6 +141,8 @@ def emit(out_dir, *, fw, profile_name, descriptor, blob, hooks, extra, mse_ops, 
     }
     if high_info is not None:
         recipe["high"] = high_info
+    if plugins is not None:
+        recipe["plugins"] = plugins
     if lba48 is not None:
         # Sorted keys, as firmware/<fw>/stock.json keeps it: a build without
         # the firmware (lba48 from stock.json) writes the same bytes as one

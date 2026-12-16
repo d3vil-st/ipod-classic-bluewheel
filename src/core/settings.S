@@ -27,6 +27,12 @@ routine cfw_preferences_hook
     str r0, [r1]
     str r2, [r1, #4]
 #endif
+#if defined(CFW_PLUGINS)
+    @ Plugins (plugins.c): they get the record. r4 is saved above.
+    mov r4, r0
+    bl cfw_plugins_preferences
+    mov r0, r4
+#endif
 #if defined(CFW_FEATURE_FORMATS)
     @ Additional formats (src/formats/formats.c): clear its state (.high.bss is
     @ not zeroed) and find its DSP programs. r0 (the record) is kept in r4.
@@ -60,13 +66,13 @@ routine cfw_preferences_hook
 #endif
 #if defined(CFW_LOAD_EXTRA)
     bl cfw_extra_boot_start
-#elif defined(OSOS_FIRMWARE_112)
+#elif defined(OSOS_FIRMWARE_112) && !defined(CFW_PLUGINS) /* a base has no CFW_EXTRA */
     bl cfw_boot_test
 #endif
     pop {r4, pc}
 .ltorg
 
-#if defined(OSOS_FIRMWARE_112) || defined(CFW_LOAD_EXTRA)
+#if (defined(OSOS_FIRMWARE_112) && !defined(CFW_PLUGINS)) || defined(CFW_LOAD_EXTRA)
 /*
  * cfw_boot_test: the real CFW_EXTRA.BIN loader.
  *

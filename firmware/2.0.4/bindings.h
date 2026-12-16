@@ -445,3 +445,29 @@
 #define OSOS_ARTWORK_START_TASK       0x082064b0u
 #define OSOS_ARTWORK_WAKE             0x08206c34u
 #define OSOS_ARTWORK_PROCESS          0x08206f88u
+/* operator new: a block of OSOS's heap (never freed by us). Plugins load into
+ * one each (src/core/plugins.c). */
+#define OSOS_OPERATOR_NEW             0x0829fefcu
+/* The plugins' store (src/core/plugins.c), a block of the firmware partition
+ * read and written as OSOS does its `hash` component's: the disk service held
+ * meanwhile (ServiceRequest_Acquire(0x33, 1) / _Release(0x33, 1000)), disk 0
+ * (Disk_GetByIndex) made ready, the partition's first block from the system
+ * MBR (Disk_FindFirmwarePartition(disk, &start, &length): 0 when found), and
+ * a buffer the drive takes ({data, allocation}: alloc(&buffer, bytes),
+ * free(&buffer)). */
+#define OSOS_SERVICE_REQUEST_ACQUIRE  0x0803d128u
+#define OSOS_SERVICE_REQUEST_RELEASE  0x0803d068u
+#define OSOS_DISK_GET_BY_INDEX        0x081e6c54u
+#define OSOS_DISK_ENSURE_OPEN         0x08142ff4u
+#define OSOS_DISK_FIND_FIRMWARE_PARTITION 0x080a9104u
+#define OSOS_IO_BUFFER_ALLOC          0x0819d2ecu
+#define OSOS_IO_BUFFER_FREE           0x0819d32cu
+/* OSOS's own restart, as it ends a firmware update over USB (the eject after
+ * a flash): four calls in this order, none with a result: flush(), sync(0),
+ * wait(10), reset(), which does not return. The names are their places in
+ * that sequence; the second leads into the display driver. The Plugins
+ * menu's Restart (src/core/plugins.c). */
+#define OSOS_RESTART_FLUSH            0x0803d0d0u
+#define OSOS_RESTART_SYNC             0x08360318u
+#define OSOS_RESTART_WAIT             0x0802cf18u
+#define OSOS_RESTART_RESET            0x0835d028u
