@@ -181,6 +181,70 @@ class _Fat16:
             n = self.fat(n)
         return clusters
 
+    def slots(self, directory):
+        """The byte offsets of the entries of the root (`directory` None) or
+        of the directory at that cluster."""
+        if directory is None:
+            return [self.root + i * 32 for i in range(self.root_entries)]
+        return [self.at(n) + i * 32 for n in self.chain(directory)
+                for i in range(self.cluster // 32)]
+
+    def store(self, data):
+        """`data` into free clusters (one, zeroed, for none); the first."""
+        count = max(1, -(-len(data) // self.cluster))
+        chain = [n for n in range(2, self.clusters + 2) if self.fat(n) == 0][:count]
+        if len(chain) < count:
+            raise SystemExit("rsrc volume is full")
+        for i, n in enumerate(chain):
+            self.fat(n, chain[i + 1] if i + 1 < len(chain) else self.last)
+            chunk = data[i * self.cluster : (i + 1) * self.cluster]
+            self.mse[self.at(n) : self.at(n) + self.cluster] = chunk + bytes(self.cluster - len(chunk))
+        return chain[0]
+
+    def enter(self, directory, name, first, size, attributes):
+        """A long-name entry for `name` in `directory` (see slots), with a ~N
+        alias no entry there has; a full subdirectory grows by a cluster."""
+        slots = self.slots(directory)
+        taken = {bytes(self.mse[s : s + 11]) for s in slots
+                 if self.mse[s] not in (0x00, 0xE5) and self.mse[s + 11] != 0x0F}
+        short = next((alias for alias in (_short_name(name, n) for n in range(1, 1000))
+                      if alias not in taken), None)
+        if short is None:
+            raise SystemExit(f"rsrc: no free short name for {name}")
+        entries = _long_name(name, short) + [_short_entry(short, first, size, attributes)]
+        run = []
+        for slot in slots:
+            run = run + [slot] if self.mse[slot] in (0x00, 0xE5) else []
+            if len(run) == len(entries):
+                break
+        else:
+            if directory is None:
+                raise SystemExit("rsrc root directory is full")
+            more = self.store(bytes(self.cluster))
+            self.fat(self.chain(directory)[-1], more)
+            run = run + [self.at(more) + i * 32 for i in range(self.cluster // 32)]
+            run = run[: len(entries)]
+        for slot, entry in zip(run, entries):
+            self.mse[slot : slot + 32] = entry
+
+    def delete(self, directory, name):
+        """Remove the file `name` of `directory`, if there: its clusters and
+        its entries (the long name's too)."""
+        slot = self.find(directory, name)
+        if slot is None:
+            return
+        n = struct.unpack_from("<H", self.mse, slot + 26)[0]
+        while 2 <= n < self.end:
+            following = self.fat(n)
+            self.fat(n, 0)
+            n = following
+        slots = self.slots(directory)
+        at = slots.index(slot)
+        self.mse[slot] = 0xE5
+        while at and self.mse[slots[at - 1] + 11] == 0x0F and self.mse[slots[at - 1]] != 0xE5:
+            at -= 1
+            self.mse[slots[at]] = 0xE5
+
     def find(self, directory, name):
         """Offset of the entry called `name` (long or 8.3 name, any case) in
         the root (`directory` None) or the directory at that cluster."""
@@ -259,11 +323,41 @@ def add_rsrc_file(mse, name, data, span=None):
         mse[root + (slot + i) * 32 : root + (slot + i + 1) * 32] = entry
 
 
-def _short_name(name):
-    """The ~1 alias Windows would pick (our names are plain ASCII)."""
-    base, _, ext = name.upper().rpartition(".")
+def add_rsrc_path(mse, path, data, span=None):
+    """Write the file at `path` ("plugins_enabled/sysinfo.bwp") into the rsrc
+    volume, replacing one of that name and making the directories it lacks.
+    Every name gets a VFAT long name and a ~N alias of its own in its
+    directory. `span`: see _Fat16."""
+    volume = _Fat16(mse, span)
+    *directories, name = path.split("/")
+    parent = None
+    for directory in directories:
+        slot = volume.find(parent, directory)
+        if slot is None:
+            first = volume.store(bytes(volume.cluster))
+            dots = bytearray(volume.cluster)
+            dots[0:32] = _short_entry(b".".ljust(11), first, 0, 0x10)
+            dots[32:64] = _short_entry(b"..".ljust(11), parent or 0, 0, 0x10)
+            mse[volume.at(first) : volume.at(first) + volume.cluster] = dots
+            volume.enter(parent, directory, first, 0, 0x10)
+        elif not mse[slot + 11] & 0x10:
+            raise SystemExit(f"rsrc: {directory} is a file")
+        else:
+            first = struct.unpack_from("<H", mse, slot + 26)[0]
+        parent = first
+    volume.delete(parent, name)
+    volume.enter(parent, name, volume.store(data) if data else 0, len(data), 0x20)
+
+
+def _short_name(name, number=1):
+    """The ~1 alias Windows would pick (our names are plain ASCII); ~`number`
+    for the next ones of a directory."""
+    base, dot, ext = name.upper().rpartition(".")
+    if not dot:  # no extension: a directory
+        base, ext = ext, ""
     base = "".join(c if c.isalnum() or c in "_-" else "_" for c in base.replace(" ", ""))
-    return (base[:6] + "~1").ljust(8).encode() + ext[:3].ljust(3).encode()
+    tail = f"~{number}"
+    return (base[: 8 - len(tail)] + tail).ljust(8).encode() + ext[:3].ljust(3).encode()
 
 
 def _long_name(name, short):
@@ -284,9 +378,9 @@ def _long_name(name, short):
     return entries[::-1]  # highest sequence number first on disk
 
 
-def _short_entry(short, first_cluster, size):
+def _short_entry(short, first_cluster, size, attributes=0x20):
     entry = bytearray(32)  # timestamps stay zero
-    entry[0:11], entry[11] = short, 0x20
+    entry[0:11], entry[11] = short, attributes
     struct.pack_into("<HI", entry, 26, first_cluster, size)
     return bytes(entry)
 
