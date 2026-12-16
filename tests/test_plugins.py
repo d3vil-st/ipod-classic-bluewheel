@@ -18,6 +18,8 @@
   with the base.
 - A base's recipe lists every plugin as a blob with its hash, for an
   installer to choose from; other recipes list none.
+- flash.py --identify reads the sysinfo plugin's keys: the loaded plugins
+  with what the base has built in, and the plugins kept on the iPod.
 """
 
 import argparse
@@ -245,6 +247,18 @@ class Builds(unittest.TestCase):
                          [compile.WORD] * 3 + [compile.CALL])
         self.assertEqual(relocs, [])  # its shim touches nothing of its own
 
+    def test_sysinfo_reports_the_loaded_plugins(self):
+        built, _ = self.build("sysinfo", "2.0.4")
+        header, image, relocs, hooks = plugin.unpack(built.data)
+        # The core calls it once every plugin is loaded; the value is built then.
+        self.assertNotEqual(header["ready"], plugin.NONE)
+        self.assertGreater(header["bss_size"], 0)
+        self.assertTrue(relocs)
+        self.assertIn(b"v9.8.7+\0", image)
+        self.assertIn(b"+dev-1a2b3c4\0", image)
+        self.assertIn(b"BluewheelInstalled\0", image)
+        self.assertEqual([kind for kind, *_ in hooks], [compile.CALL])
+
     def link(self, source, text):
         path = self.work / source
         path.write_text(text)
@@ -298,6 +312,7 @@ class Profile(unittest.TestCase):
         for argv in (["core", "--fw", "2.0.4", "--plugins", "albumyear"],
                      ["base", "--fw", "2.0.4", "--plugins", "nonesuch"],
                      ["base", "--fw", "2.0.4", "--plugins", "clock24", "--plugins-off", "clock24"],
+                     ["base", "--fw", "2.0.4", "--plugins-off", "sysinfo"],  # a system plugin
                      ["base", "--fw", "2.0.4", "--plugins", "all", "--without-firmware"]):
             with self.subTest(argv=argv), self.assertRaises(SystemExit):
                 with open("/dev/null", "w") as null:
@@ -375,6 +390,37 @@ class Menus(unittest.TestCase):
         self.assertEqual(blocks[0], menus.FIRST_ID + menus.PLUGIN_IDS)  # the payload's own before
         self.assertTrue(all(b - a == menus.PLUGIN_IDS // 2 for a, b in zip(blocks, blocks[1:])))
         self.assertLessEqual(blocks[-1] + menus.PLUGIN_IDS // 2, 0x0D000000)  # resources.h's end
+
+
+class Identify(unittest.TestCase):
+    """flash.py --identify: what the sysinfo plugin's keys say of an iPod."""
+
+    def test_loaded_and_kept_plugins(self):
+        import flash
+        bits = build.PROFILE_BITS
+        loaded = sum(1 << bits[n] for n in ("simpleiap", "albumyear", "sysinfo", "lba48"))
+        installed = sum(1 << bits[n] for n in ("simpleiap", "albumyear", "sysinfo", "clock24"))
+        info = flash.bluewheel_fields({"Bluewheel": f"v0.9.0+{loaded}+dev-1a2b3c4",
+                                       "BluewheelInstalled": str(installed)})
+        self.assertEqual(info["BluewheelProfile"], "albumyear+lba48+simpleiap+sysinfo")
+        self.assertEqual(info["BluewheelVersion"], "v0.9.0+dev-1a2b3c4")
+        self.assertEqual(flash.plugins_report(info),
+                         "plugins on the iPod: albumyear+clock24+simpleiap+sysinfo "
+                         "(not loaded: clock24)")
+        # Everything loaded; a build without the plugin's second key; a key that is no number.
+        info = flash.bluewheel_fields({"Bluewheel": f"v0.9.0+{installed}",
+                                       "BluewheelInstalled": str(installed)})
+        self.assertEqual(flash.plugins_report(info),
+                         "plugins on the iPod: albumyear+clock24+simpleiap+sysinfo")
+        self.assertIsNone(flash.plugins_report(flash.bluewheel_fields({"Bluewheel": "v0.8.1+318"})))
+        self.assertIsNone(flash.plugins_report(
+            flash.bluewheel_fields({"Bluewheel": "v0.9.0+256", "BluewheelInstalled": "x"})))
+
+    def test_the_base_reports_what_it_has_built_in(self):
+        self.assertEqual(build.base_features("base"), 0)
+        self.assertEqual(build.base_features("base+lba48"), 1 << build.PROFILE_BITS["lba48"])
+        self.assertEqual(build.base_features("base+lba48+debug"),
+                         1 << build.PROFILE_BITS["lba48"] | 1 << build.PROFILE_BITS["debug"])
 
 
 if __name__ == "__main__":

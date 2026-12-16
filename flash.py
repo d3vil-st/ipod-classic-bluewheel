@@ -104,6 +104,22 @@ class CommandFailed(Exception):
     pass
 
 
+def bluewheel_fields(info):
+    """`info` with sysinfo's keys decoded: Bluewheel as BluewheelProfile,
+    BluewheelVersion and its BluewheelMask; the sysinfo plugin's
+    BluewheelInstalled (a decimal bitmask) as BluewheelInstalledMask."""
+    value = info.pop("Bluewheel", None)
+    if value is not None:
+        info["BluewheelProfile"], info["BluewheelVersion"] = bluewheel_key(value)
+        fields = value.split("+")
+        if info["BluewheelProfile"] != "unknown" and len(fields) > 1:
+            info["BluewheelMask"] = int(fields[1])
+    installed = info.pop("BluewheelInstalled", None)
+    if installed is not None and re.fullmatch(r"\d{1,10}", installed):
+        info["BluewheelInstalledMask"] = int(installed)
+    return info
+
+
 def profile_name(mask):
     """The bitmask in sysinfo's Bluewheel key, the build's name (build.py
     PROFILE_BITS), as the name: the features in alphabetical order, then the
@@ -130,6 +146,19 @@ def bluewheel_key(value):
         return "unknown", "unknown"
     name = profile_name(int(fields[1])) if len(fields) > 1 else "unknown"
     return name, "+".join([fields[0], *fields[2:]])
+
+
+def plugins_report(info):
+    """What an iPod with plugins holds (--identify), from sysinfo's keys: the
+    plugins with a file on it (BluewheelInstalled, as Bluewheel's bitmask) and
+    which of them are not loaded: kept in plugins/, or refused by the loader.
+    None when the iPod reports no BluewheelInstalled (no sysinfo plugin)."""
+    installed = info.get("BluewheelInstalledMask")
+    if installed is None:
+        return None
+    idle = installed & ~info.get("BluewheelMask", 0)
+    return (f"plugins on the iPod: {profile_name(installed) if installed else 'none'}"
+            + (f" (not loaded: {profile_name(idle)})" if idle else ""))
 
 
 class MassStorage:
@@ -203,7 +232,8 @@ class MassStorage:
                 break
         info = {}
         # Bluewheel: a build with the sysinfo feature names itself.
-        for key in ("BuildID", "VisibleBuildID", "SerialNumber", "UpdaterFamilyID", "Bluewheel"):
+        for key in ("BuildID", "VisibleBuildID", "SerialNumber", "UpdaterFamilyID", "Bluewheel",
+                    "BluewheelInstalled"):
             match = re.search((rf"<key>{key}</key>\s*<[^>]*>([^<]+)<").encode(), plist)
             if match:
                 info[key] = match.group(1).decode()
@@ -212,10 +242,7 @@ class MassStorage:
                 info["UpdaterFamilyID"] = int(info["UpdaterFamilyID"])
             except ValueError:
                 pass
-        if "Bluewheel" in info:
-            info["BluewheelProfile"], info["BluewheelVersion"] = bluewheel_key(
-                info.pop("Bluewheel"))
-        return info
+        return bluewheel_fields(info)
 
     def ipod(self, subcommand, fields=b"", data_out=None, timeout_ms=0):
         """Apple's 0xC6 updater command. Timeout 0 waits as long as the upstream tool does."""
@@ -581,6 +608,10 @@ def main():
     parser.add_argument("--path", help="skip the profile+fw lookup; flash this .mse")
     parser.add_argument("--timeout", type=float, default=60,
                         help="seconds to wait for the iPod over USB (default 60)")
+    parser.add_argument("--identify", action="store_true",
+                        help="only say what the connected iPod runs: its firmware, and with the "
+                             "sysinfo feature the build, its loaded plugins and the plugins "
+                             "kept on it; nothing is written")
     parser.add_argument("--dry-run", action="store_true",
                         help="resolve and hash the bundle, don't touch USB")
     parser.add_argument("--sync-clock", action="store_true",
@@ -599,7 +630,8 @@ def main():
         raise SystemExit("--disk and --restore are for --fw 1.3")
 
     # Resolve the bundle up-front when we can, so --dry-run doesn't need USB.
-    bundle_path = resolve_bundle(args) if (args.path or args.fw) else None
+    bundle_path = (resolve_bundle(args) if (args.path or args.fw) and not args.identify
+                   else None)
     if bundle_path:
         print(f"bundle: {bundle_path}")
         print(f"sha256: {hashlib.sha256(bundle_path.read_bytes()).hexdigest()}  "
@@ -624,6 +656,11 @@ def main():
               f"family {family} -> {detected or 'unknown'}"
               + (f", running bluewheel {info['BluewheelProfile']} {info['BluewheelVersion']}"
                  if "BluewheelProfile" in info else ""))
+        if args.identify:
+            report = plugins_report(info)
+            if report:
+                print(report)
+            return 0
         if detected and detected not in BUILT_FIRMWARE and args.fw != "1.3":
             raise SystemExit(f"refuse: this iPod runs firmware {detected} (UpdaterFamilyID {family}), "
                              f"which bluewheel doesn't build for ({', '.join(BUILT_FIRMWARE)} only)")

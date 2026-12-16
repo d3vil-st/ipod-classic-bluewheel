@@ -31,17 +31,73 @@
 #include "patch.h"
 #include "sites.h"
 
+typedef void (*add_string_fn)(void *writer, const char *key, const char *value, int depth);
+typedef void (*close_dict_fn)(void *writer, int depth);
+
+#if defined(CFW_PLUGIN)
+/* As a plugin (src/core/plugin.h) the features are the plugins the core
+ * loaded, known only once it has: cfw_plugin_ready writes the value, the
+ * version (CFW_SYSINFO_HEAD), the bits of the loaded plugins and of what the
+ * base has built in, and a development build's CFW_SYSINFO_TAIL. A second
+ * key, BluewheelInstalled, has the bits of the plugins with a file on the
+ * iPod, loaded or not. */
+#include "plugin.h"
+#if !defined(CFW_SYSINFO_HEAD) || !defined(CFW_SYSINFO_TAIL)
+#error "build.py defines CFW_SYSINFO_HEAD and CFW_SYSINFO_TAIL, the Bluewheel key's version"
+#endif
+
+static char value[96], installed[12];
+
+static char *put(char *out, const char *text)
+{
+    while (*text)
+        *out++ = *text++;
+    return out;
+}
+
+static char *put_decimal(char *out, uint32_t number)
+{
+    char digits[10];
+    int count = 0;
+    do {
+        digits[count++] = (char)('0' + number % 10);
+        number /= 10;
+    } while (number);
+    while (count)
+        *out++ = digits[--count];
+    return out;
+}
+
+void cfw_plugin_ready(const struct cfw_core_api *api)
+{
+    _Static_assert(sizeof CFW_SYSINFO_HEAD + sizeof CFW_SYSINFO_TAIL + 12 <= sizeof value,
+                   "the Bluewheel key's value");
+    char *out = put(value, CFW_SYSINFO_HEAD "+");
+    out = put_decimal(out, api->loaded | api->builtin);
+    if (sizeof CFW_SYSINFO_TAIL > 1)
+        out = put(out, "+" CFW_SYSINFO_TAIL);
+    *out = 0;
+    *put_decimal(installed, api->installed) = 0;
+}
+
+PATCH_ARM void cfw_sysinfo_close(void *writer, int depth)
+{
+    if (value[0]) {
+        ((add_string_fn)OSOS_PLIST_ADD_STRING)(writer, "Bluewheel", value, 1);
+        ((add_string_fn)OSOS_PLIST_ADD_STRING)(writer, "BluewheelInstalled", installed, 1);
+    }
+    ((close_dict_fn)OSOS_PLIST_CLOSE_DICT)(writer, depth);
+}
+#else
 #ifndef CFW_SYSINFO_VALUE
 #error "build.py defines CFW_SYSINFO_VALUE, the Bluewheel key's value"
 #endif
-
-typedef void (*add_string_fn)(void *writer, const char *key, const char *value, int depth);
-typedef void (*close_dict_fn)(void *writer, int depth);
 
 PATCH_ARM void cfw_sysinfo_close(void *writer, int depth)
 {
     ((add_string_fn)OSOS_PLIST_ADD_STRING)(writer, "Bluewheel", CFW_SYSINFO_VALUE, 1);
     ((close_dict_fn)OSOS_PLIST_CLOSE_DICT)(writer, depth);
 }
+#endif
 
 PATCH_CALL(OSOS_SYSINFO_CLOSE_CALL, OSOS_PLIST_CLOSE_DICT, cfw_sysinfo_close);

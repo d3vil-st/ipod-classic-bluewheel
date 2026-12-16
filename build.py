@@ -617,6 +617,10 @@ PLUGINS = {
     "clock24": dict(sources=["features/clock24.c"]),
     # No resampler plugin: the lock is there for Bluetooth, whose plugin
     # carries it (the old builds' `resampler` profile stays what it was).
+    # A system plugin: what flash.py --identify and an installer read of the
+    # iPod, in safe mode too. FEATURE_TITLES keeps the old builds' name.
+    "sysinfo": dict(sources=["features/sysinfo.c"], defines=["CFW_FEATURE_SYSINFO"],
+                    always=True, title="Version info over USB"),
 }
 
 
@@ -673,6 +677,13 @@ def build_plugin(args, fw, descriptor, name, work, bank=None):
             first_id=first, splice=True)
         defines.append(f"-DCFW_PLUGIN_FIRST_ID={first:#x}u")
     defines += ["-DCFW_DEBUG_UI=1"] if args.debug else []
+    if name == "sysinfo":
+        # The Bluewheel key's version; the plugin adds the loaded plugins' bits.
+        version = args.revision or git_version()
+        if not re.fullmatch(r"[A-Za-z0-9._+-]{1,64}", version):
+            raise SystemExit(f"sysinfo: version {version!r} needs [A-Za-z0-9._+-], at most 64")
+        head, _, tail = version.partition("+")
+        defines += [f'-DCFW_SYSINFO_HEAD="{head}"', f'-DCFW_SYSINFO_TAIL="{tail}"']
     includes = [ROOT / "firmware" / fw, SRC / "core", SRC / "bt", SRC / "features", work]
     return plugin_file.build(args.prefix, name, PROFILE_BITS[name], firmware_tag(descriptor),
                              sources, defines, includes, work)
