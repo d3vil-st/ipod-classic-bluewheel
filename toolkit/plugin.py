@@ -70,6 +70,7 @@ class Plugin:
     relocs: list       # image offsets
     hooks: list        # compile.Hook, value an image offset for the symbolic kinds
     symbols: dict      # as linked at 0
+    sidecar: "Plugin" = None  # its debug sidecar, when the build made one
 
 
 def relocations(elf, base, image_size):

@@ -617,6 +617,12 @@ def resolve_profile(name, fw):
 # the iPod, in safe mode too; it has no row in Settings > Plugins and no bit
 # in the store, so nothing switches it off. An installer puts it there or
 # leaves it out, and --plugins-off refuses it.
+#
+# A spec's sidecar (its sources and .ui files): the feature's debug code, a
+# file of its own beside the feature's (plugins/<name>-debug.bwp), built
+# against that very file and loaded after it while the debug plugin is
+# loaded. It goes where the feature and the debug plugin both go. The feature
+# is built the same with and without it.
 PLUGINS = {
     # Settings > Plugins (src/features/plugins_menu.c), a system plugin: in
     # safe mode it is where the plugin that broke a start is switched off.
@@ -632,7 +638,8 @@ PLUGINS = {
     "simpleiap": dict(sources=["features/simple_iap.c"], defines=["CFW_FEATURE_SIMPLEIAP"]),
     "albumyear": dict(sources=["features/album_year.c", "features/now_playing_year.c",
                                "features/album_year_hooks.c"]),
-    "clicker": dict(sources=["features/clicker.c"], defines=["CFW_FEATURE_CLICKER"]),
+    "clicker": dict(sources=["features/clicker.c"], defines=["CFW_FEATURE_CLICKER"],
+                    sidecar=dict(sources=["features/clicker_debug.c"], ui=["clicker_debug.ui"])),
     "clock24": dict(sources=["features/clock24.c"]),
     # No resampler plugin: the lock is there for Bluetooth, whose plugin
     # carries it (the old builds' `resampler` profile stays what it was).
@@ -697,12 +704,27 @@ def plugin_names(work):
     return out
 
 
-def build_plugin(args, fw, descriptor, name, work, bank=None):
-    """The plugin `name` for fw (toolkit/plugin.py build). `bank`: Apple's
-    resource bank, from osos.bin or stock.json, for a plugin with menus (its
-    `ui`: toolkit/menus.py in splice mode, IDs from the plugin's own block);
-    stock.json's when none is given."""
-    spec = PLUGINS[name]
+def debug_menus(fw, descriptor, bank):
+    """The debug plugin's menus by name, each its (ITEM table, screen): where
+    the sidecars' pages get their rows (toolkit/menus.py hosts). Its .ui
+    files generated once more, for the IDs alone."""
+    host = next(name for name, spec in PLUGINS.items() if spec.get("debug"))
+    collected = menus.Menus(bank, descriptor["resources"],
+                            menus.plugin_first_id(PROFILE_BITS[host]), splice=True)
+    for ui in PLUGINS[host].get("ui", []):
+        collected.compile(menus.parse(SRC / "ui" / ui, {"revision": "-", "hash": "-"}))
+    return collected.tables
+
+
+def build_plugin(args, fw, descriptor, name, work, bank=None, parent=None):
+    """The plugin `name` for fw (toolkit/plugin.py build), or with `parent`
+    (the plugin, built) its debug sidecar. `bank`: Apple's resource bank,
+    from osos.bin or stock.json, for a plugin with menus (its `ui`:
+    toolkit/menus.py in splice mode, IDs from the plugin's own block, a
+    sidecar's from the block's second half); stock.json's when none is
+    given."""
+    spec = PLUGINS[name]["sidecar"] if parent else PLUGINS[name]
+    bank = bank or stock.Stock(ROOT, fw, descriptor).bank()
     work.mkdir(parents=True, exist_ok=True)
     sources = [SRC / s for s in spec["sources"]]
     defines = [f"-D{descriptor['define']}=1"] + [f"-D{d}=1" for d in spec.get("defines", [])]
@@ -711,17 +733,17 @@ def build_plugin(args, fw, descriptor, name, work, bank=None):
     if spec.get("menu"):
         ui_files.append(plugins_menu_ui(work))
     if ui_files:
-        first = menus.plugin_first_id(PROFILE_BITS[name])
+        first = menus.plugin_first_id(PROFILE_BITS[name], sidecar=bool(parent))
         sources += menus.generate(
-            ui_files=ui_files,
-            bank=bank or stock.Stock(ROOT, fw, descriptor).bank(), names=descriptor["resources"],
+            ui_files=ui_files, bank=bank, names=descriptor["resources"],
             out=work, segmented=True, load_offset=descriptor["load_offset"],
             # No hash: the bundle's stamp would change the file under its checksum.
             substitutions={"revision": args.revision or git_revision(), "hash": "-"},
-            first_id=first, splice=True)
+            first_id=first, splice=True,
+            hosts=debug_menus(fw, descriptor, bank) if parent else None)
         defines.append(f"-DCFW_PLUGIN_FIRST_ID={first:#x}u")
     defines += ["-DCFW_DEBUG_UI=1"] if args.debug else []
-    if name == "sysinfo":
+    if name == "sysinfo" and not parent:
         # The Bluewheel key's version; the plugin adds the loaded plugins' bits.
         version = args.revision or git_version()
         if not re.fullmatch(r"[A-Za-z0-9._+-]{1,64}", version):
@@ -729,8 +751,9 @@ def build_plugin(args, fw, descriptor, name, work, bank=None):
         head, _, tail = version.partition("+")
         defines += [f'-DCFW_SYSINFO_HEAD="{head}"', f'-DCFW_SYSINFO_TAIL="{tail}"']
     includes = [ROOT / "firmware" / fw, SRC / "core", SRC / "bt", SRC / "features", work]
-    return plugin_file.build(args.prefix, name, PROFILE_BITS[name], firmware_tag(descriptor),
-                             sources, defines, includes, work)
+    return plugin_file.build(args.prefix, name + "-debug" if parent else name,
+                             PROFILE_BITS[name], firmware_tag(descriptor), sources, defines,
+                             includes, work, parent=parent)
 
 
 # The Bluetooth status-bar icon (src/core/statusbar.c, toolkit/statusbar.py).
@@ -1461,29 +1484,41 @@ def _main(argv=None):
     # The bundle gets the chosen plugins; a base's recipe lists every plugin,
     # each a blob beside it, for the installer to choose from (recipe.py).
     listed = "CFW_PLUGINS" in (profile.get("defines") or []) and args.emit_recipe
-    plugins = []
+    # A feature's debug sidecar goes with it when the debug plugin goes too.
+    with_debug = any(PLUGINS[p].get("debug") for p in chosen)
+    plugins, files = [], {}  # files: what goes into the bundle's plugins/
     for plugin_name in (p for p in PLUGINS if listed or p in chosen):  # in load order
         built = build_plugin(args, fw, descriptor, plugin_name, work / "plugins" / plugin_name,
                              bank)
-        if osos is not None:
-            plugin_file.check_sites(built, osos, descriptor["load_offset"], image.RUNTIME_BASE)
-        plugin_file.check_overlaps([("the base", hooks), (built.name, built.hooks)])
+        both = [built]
+        if "sidecar" in PLUGINS[plugin_name] and (listed or with_debug):
+            built.sidecar = build_plugin(args, fw, descriptor, plugin_name,
+                                         work / "plugins" / (plugin_name + "-debug"), bank,
+                                         parent=built)
+            both.append(built.sidecar)
         plugins.append(built)
-        where = "for the recipe"
-        if plugin_name in chosen:
-            where = "loaded at boot" if chosen[plugin_name] else "switched off"
-            target = out / plugin_file.DIRECTORY / (plugin_name + plugin_file.SUFFIX)
-            target.parent.mkdir(exist_ok=True)
-            target.write_bytes(built.data)
-        print(f"plugin {plugin_name}: {len(built.data):,} bytes ({len(built.image):,} image, "
-              f"{built.bss_size:,} BSS, {len(built.relocs)} relocations, {len(built.hooks)} "
-              f"hooks), {where}")
+        for one in both:
+            if osos is not None:
+                plugin_file.check_sites(one, osos, descriptor["load_offset"], image.RUNTIME_BASE)
+            plugin_file.check_overlaps([("the base", hooks), (one.name, one.hooks)])
+            where = "for the recipe"
+            if plugin_name in chosen:
+                where = "loaded at boot" if chosen[plugin_name] else "switched off"
+                files[one.name + plugin_file.SUFFIX] = one.data
+            print(f"plugin {one.name}: {len(one.data):,} bytes ({len(one.image):,} image, "
+                  f"{one.bss_size:,} BSS, {len(one.relocs)} relocations, {len(one.hooks)} "
+                  f"hooks), {where}")
     # Plugins loaded together may not patch the same word: the loader would
     # refuse the second.
-    plugin_file.check_overlaps([(p.name, p.hooks) for p in plugins if chosen.get(p.name)])
+    plugin_file.check_overlaps([(one.name, one.hooks) for p in plugins if chosen.get(p.name)
+                                for one in (p, p.sidecar) if one])
+    if files:
+        (out / plugin_file.DIRECTORY).mkdir(exist_ok=True)
     for stale in (out / plugin_file.DIRECTORY).glob("*" + plugin_file.SUFFIX):
-        if stale.name[: -len(plugin_file.SUFFIX)] not in chosen:  # of an earlier build
+        if stale.name not in files:  # of an earlier build
             stale.unlink()
+    for file_name, data in files.items():
+        (out / plugin_file.DIRECTORY / file_name).write_bytes(data)
     lba48_op = None
     if "lba48" in addons and args.without_firmware:
         lba48_op = known.lba48()
@@ -1509,10 +1544,8 @@ def _main(argv=None):
         mse = bundle.assemble(stock_mse, patched.data)
     if extra is not None:
         bundle.add_rsrc_file(mse, "CFW_EXTRA.BIN", extra)
-    for built in plugins:
-        if built.name in chosen:
-            bundle.add_rsrc_path(mse, f"{plugin_file.DIRECTORY}/{built.name}{plugin_file.SUFFIX}",
-                                 built.data)
+    for file_name, data in files.items():
+        bundle.add_rsrc_path(mse, f"{plugin_file.DIRECTORY}/{file_name}", data)
     if "CFW_PLUGINS" in (profile.get("defines") or []):
         # The store the iPod starts with: the plugins put there switched off.
         plugin_file.seed_store(mse, sum(1 << PROFILE_BITS[p] for p, on in chosen.items() if not on))
@@ -1559,11 +1592,19 @@ def plugins_manifest(plugins, out):
     bit set in the store's record, which it writes at the store's offset of
     the bundle (toolkit/plugin.py pack_store; no record: none switched off).
     The goldens are the base's alone, each plugin answering for itself with
-    its sha256."""
-    files = []
-    for built in plugins:
+    its sha256. A plugin's `sidecar` is its debug code, a file of its own
+    (<name>-debug<suffix>) to put beside it when the debug plugin goes on the
+    iPod too."""
+    def blob_of(built):
         blob = f"plugin-{built.name}{plugin_file.SUFFIX}"
         (out / blob).write_bytes(built.data)
+        return {"blob": blob, "size": len(built.data),
+                "sha256": hashlib.sha256(built.data).hexdigest(),
+                # What it takes of OSOS's heap while loaded.
+                "ram": len(built.image) + built.bss_size + plugin_file.HOOK.size * len(built.hooks)}
+
+    files = []
+    for built in plugins:
         files.append({
             "name": built.name, "bit": PROFILE_BITS[built.name],
             "title": PLUGINS[built.name].get("title") or FEATURE_TITLES[built.name],
@@ -1571,10 +1612,10 @@ def plugins_manifest(plugins, out):
                             or FEATURE_DESCRIPTIONS[built.name]),
             # A system plugin: put there or left out, never switched off.
             "always": bool(PLUGINS[built.name].get("always")),
-            "blob": blob, "size": len(built.data),
-            "sha256": hashlib.sha256(built.data).hexdigest(),
-            # What it takes of OSOS's heap while loaded.
-            "ram": len(built.image) + built.bss_size + plugin_file.HOOK.size * len(built.hooks),
+            # The plugin while it is loaded its sidecars are: an installer's debug switch.
+            "debug": bool(PLUGINS[built.name].get("debug")),
+            **blob_of(built),
+            **({"sidecar": blob_of(built.sidecar)} if built.sidecar else {}),
         })
     return {"schema": "bluewheel-plugins-v1", "directory": plugin_file.DIRECTORY,
             "suffix": plugin_file.SUFFIX,

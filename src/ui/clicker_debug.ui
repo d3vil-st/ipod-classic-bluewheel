@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The clicker plugin's debug sidecar (src/features/clicker_debug.c):
+     Settings > Debug > Clicker, a text page whose numbers are written when
+     it opens. -->
+<ui>
+  <text id="CFW_CKD" title="Clicker" file="clicker_debug.txt"/>
+  <settings-entry menu="CFW_CKD" in="CFW_Debug" open="CFW_CKD_Open"/>
+</ui>

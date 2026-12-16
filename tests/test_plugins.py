@@ -260,6 +260,30 @@ class Builds(unittest.TestCase):
                 self.assertEqual(sorted(kind for kind, *_ in hooks),
                                  [compile.WORD] * 6 + [compile.JUMP])
 
+    def test_a_sidecar_is_tied_to_its_feature_file(self):
+        # A debug sidecar (every plugin's that has one): the feature's id, its
+        # resource IDs from the block's second half, and the feature file's
+        # checksum as its parent, so the loader takes it only beside that very
+        # file. It hooks nothing: it reads what the feature publishes.
+        with_sidecar = [name for name, spec in build.PLUGINS.items() if "sidecar" in spec]
+        self.assertIn("clicker", with_sidecar)
+        for fw in FIRMWARES:
+            for name in with_sidecar:
+                with self.subTest(fw=fw, plugin=name):
+                    feature, descriptor = self.build(name, fw)
+                    sidecar = build.build_plugin(arguments(), fw, descriptor, name,
+                                                 self.work / fw / (name + "-debug"), parent=feature)
+                    header, image, relocs, hooks = plugin.unpack(sidecar.data)
+                    self.assertEqual(sidecar.name, name + "-debug")
+                    self.assertEqual(header["id"], build.PROFILE_BITS[name])
+                    self.assertEqual((header["flags"], header["parent"]),
+                                     (plugin.SIDECAR, feature.crc))
+                    self.assertEqual(plugin.unpack(feature.data)[0]["flags"], 0)
+                    self.assertNotEqual(header["resources"], plugin.NONE)
+                    self.assertEqual(hooks, [])
+                    first = menus.plugin_first_id(build.PROFILE_BITS[name], sidecar=True)
+                    self.assertIn(struct.pack("<I", first), image)  # its row's item
+
     def test_sysinfo_reports_the_loaded_plugins(self):
         built, _ = self.build("sysinfo", "2.0.4")
         header, image, relocs, hooks = plugin.unpack(built.data)
@@ -368,6 +392,14 @@ class Recipe(unittest.TestCase):
                 self.assertEqual(entry["ram"], len(image) + header["bss_size"] + 20 * len(hooks))
                 self.assertEqual(entry["title"], build.PLUGINS[entry["name"]].get("title")
                                  or build.FEATURE_TITLES[entry["name"]])
+                self.assertEqual(entry["debug"], bool(build.PLUGINS[entry["name"]].get("debug")))
+                # Its debug sidecar, a blob of its own, built against the plugin's.
+                self.assertEqual("sidecar" in entry, "sidecar" in build.PLUGINS[entry["name"]])
+                if "sidecar" in entry:
+                    side = (out / entry["sidecar"]["blob"]).read_bytes()
+                    self.assertEqual(entry["sidecar"]["sha256"], hashlib.sha256(side).hexdigest())
+                    self.assertEqual(plugin.unpack(side)[0]["parent"], header["crc32"])
+            self.assertEqual([f["name"] for f in manifest["files"] if f["debug"]], ["debug"])
             # Another profile's recipe has none.
             with contextlib.redirect_stdout(io.StringIO()):
                 build.main(["core", "--fw", "2.0.4", "--without-firmware", "--out", tmp])
@@ -432,6 +464,43 @@ class Menus(unittest.TestCase):
                 self.assertNotIn(("CEVT", names["SettingsMenus_Main_Screen"]), collected.added)
                 for _, resource in collected.added:
                     self.assertTrue(first + menus.ROOT_SLOTS <= resource < first + menus.PLUGIN_IDS)
+
+    def test_a_sidecars_row_goes_into_the_debug_menu(self):
+        # <settings-entry in>: the row is spliced into the debug plugin's menu
+        # (its ITEM table, at the end: no anchor) and the event that opens the
+        # page into that menu's screen, by the IDs the debug plugin's own
+        # build gives them.
+        for fw in FIRMWARES:
+            with self.subTest(fw=fw):
+                descriptor = build.json.loads((ROOT / "firmware" / fw / "firmware.json").read_text())
+                bank = stock.Stock(ROOT, fw, descriptor).bank()
+                hosts = build.debug_menus(fw, descriptor, bank)
+                first = menus.plugin_first_id(build.PROFILE_BITS["clicker"], sidecar=True)
+                collected = menus.Menus(bank, descriptor["resources"], first, splice=True,
+                                        hosts=hosts)
+                collected.compile(menus.parse(ROOT / "src/ui/clicker_debug.ui", {}))
+                table, screen = hosts["CFW_Debug"]
+                debug_first = menus.plugin_first_id(build.PROFILE_BITS["debug"])
+                for rid in (table, screen):  # the debug plugin's own, not the sidecar's half
+                    self.assertTrue(debug_first <= rid < debug_first + menus.PLUGIN_IDS // 2)
+                (insert, kind, rid, anchors, block, count), append = collected.splices
+                self.assertEqual((insert, kind, rid, anchors, count),
+                                 (menus.SPLICE_INSERT, "ITEM", table, [], 1))
+                self.assertEqual(struct.unpack_from("<I", block.data, 8 + 0x30)[0], first)
+                self.assertEqual(append[:4], (menus.SPLICE_APPEND, "CEVT", screen, []))
+                self.assertIn(b"CFW_CKD_Open", bytes(append[4].data))
+                for _, resource in collected.added:
+                    self.assertTrue(first <= resource < first + menus.PLUGIN_IDS // 2)
+
+    def test_a_row_goes_after_a_row_or_into_a_menu(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for entry in ('menu="CFW_T"', 'menu="CFW_T" after="SettingsMenu_ListItem_About" in="X"'):
+                ui = Path(tmp) / "t.ui"
+                ui.write_text(f'<ui><text id="CFW_T" title="T" file="t.txt"/>'
+                              f'<settings-entry {entry}/></ui>')
+                (Path(tmp) / "t.txt").write_text("text\n")
+                with self.assertRaisesRegex(ValueError, "`after` or `in`"):
+                    menus.parse(ui, {})
 
     def test_blocks_of_ids_do_not_meet(self):
         blocks = sorted(menus.plugin_first_id(i, sidecar) for i in range(plugin.IDS)

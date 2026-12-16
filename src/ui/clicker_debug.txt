@@ -1,0 +1,7 @@
+Taps on the row: @@CKT___
+
+State before the last: @@CKF___
+
+State it asked for: @@CKN___
+
+0 Both, 1 Off, 2 Speaker, 3 Headphones
