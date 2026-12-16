@@ -120,6 +120,25 @@ static inline void osos_resource_register(const char *name, uint32_t id)
 /* The UI resource service; its vtable +0x58 posts change notifications. */
 OSOS_NATIVE(void *, osos_ui_resources, OSOS_MENU_ITEM_CHANGED, void);
 
+#if defined(OSOS_RESOURCE_GET_BITMAP) && defined(OSOS_UI_SELECTION)
+/* The image `id` as the views draw it (what a property read of type 'BMap'
+ * gives), or 0. UI task. */
+static inline void *osos_ui_bitmap(uint32_t id)
+{
+    void *resources = osos_ui_resources();
+    return resources ? OSOS_CALL(OSOS_RESOURCE_GET_BITMAP, void *(*)(void *, uint32_t))(resources,
+                                                                                       id)
+                     : 0;
+}
+
+/* The row the list on the screen rests on, from 0. UI task. */
+static inline uint32_t osos_ui_selected_row(void)
+{
+    void *selection = OSOS_CALL(OSOS_UI_SELECTION, void *(*)(void))();
+    return (*(uint32_t (***)(void *))selection)[0x168 / 4](selection);
+}
+#endif
+
 /* The Str `id` in the current language (falling back to the main bank), or 0.
  * UI task. */
 static inline const char *osos_localized_string(uint32_t id)

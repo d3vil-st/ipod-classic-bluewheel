@@ -166,6 +166,11 @@
  * 0x0825cf7c. Resource_GetString 0x082362f8. */
 #define OSOS_RESOURCE_MANAGER         0x08949370u
 #define OSOS_RESOURCE_GET_STRING      0x082362f8u
+/* The image `id` as the UI draws it, bitmap(resources, id), beside the string
+ * getter; and the UI's selection, whose vtable +0x168 gives the row the
+ * shown list rests on: as Settings > Main Menu draws its check marks. */
+#define OSOS_RESOURCE_GET_BITMAP      0x082362e8u
+#define OSOS_UI_SELECTION             0x0815db50u
 
 /* UART0 interrupt (see firmware/2.0.4/bindings.h): Irq_RegisterBootHandlers
  * 0x08035734 registers IRQ 24 with UART_IrqStub (literal 0x080358ac);

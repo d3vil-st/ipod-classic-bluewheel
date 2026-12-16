@@ -189,6 +189,10 @@
     "btlog": {
       "description": "Also saves the Bluetooth log to the iPod's disk every few seconds.",
       "bit": 11
+    },
+    "plugins": {
+      "description": "Settings > Plugins: the plugins on the iPod, each switched on or off for the next start. It always loads, also after a start a plugin broke.",
+      "bit": 18
     }
   },
   "presets": {

@@ -232,6 +232,11 @@
  * first, then the main bank. */
 #define OSOS_RESOURCE_MANAGER         0x089d0188u
 #define OSOS_RESOURCE_GET_STRING      0x082674c4u
+/* The image `id` as the UI draws it, bitmap(resources, id), beside the string
+ * getter; and the UI's selection, whose vtable +0x168 gives the row the
+ * shown list rests on: as Settings > Main Menu draws its check marks. */
+#define OSOS_RESOURCE_GET_BITMAP      0x082674b4u
+#define OSOS_UI_SELECTION             0x0817d524u
 
 /* UART0 interrupt: IRQ 24 runs
  * UART_IrqStub, registered at boot by Irq_RegisterBootHandlers. Kernel veneers

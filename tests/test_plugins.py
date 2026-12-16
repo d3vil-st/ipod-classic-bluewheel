@@ -313,6 +313,7 @@ class Profile(unittest.TestCase):
                      ["base", "--fw", "2.0.4", "--plugins", "nonesuch"],
                      ["base", "--fw", "2.0.4", "--plugins", "clock24", "--plugins-off", "clock24"],
                      ["base", "--fw", "2.0.4", "--plugins-off", "sysinfo"],  # a system plugin
+                     ["base", "--fw", "2.0.4", "--plugins-off", "plugins"],
                      ["base", "--fw", "2.0.4", "--plugins", "all", "--without-firmware"]):
             with self.subTest(argv=argv), self.assertRaises(SystemExit):
                 with open("/dev/null", "w") as null:
@@ -425,6 +426,48 @@ class Menus(unittest.TestCase):
         self.assertEqual(blocks[0], menus.FIRST_ID + menus.PLUGIN_IDS)  # the payload's own before
         self.assertTrue(all(b - a == menus.PLUGIN_IDS // 2 for a, b in zip(blocks, blocks[1:])))
         self.assertLessEqual(blocks[-1] + menus.PLUGIN_IDS // 2, 0x0D000000)  # resources.h's end
+
+    def test_a_check_row(self):
+        # <toggle style="check">: the row style of Settings > Main Menu's rows
+        # and the image at the right bound to the row's value, which the
+        # plugin answers; a plain toggle beside it keeps its blue text. With
+        # the firmware (skips without inputs/).
+        sys.path.insert(0, str(ROOT / "tests"))
+        from test_resources import _find_osos
+        done = 0
+        with tempfile.TemporaryDirectory() as tmp:
+            ui = Path(tmp) / "check.ui"
+            ui.write_text('<ui><menu id="CFW_T" title="T" style="list">'
+                          '<toggle id="CFW_T_A" title="A" style="check"/>'
+                          '<toggle id="CFW_T_B" title="B"/></menu>'
+                          '<settings-entry menu="CFW_T" after="SettingsMenu_ListItem_About"'
+                          ' open="CFW_T_Open" skip-preview="true"/></ui>')
+            for fw in FIRMWARES:
+                osos = _find_osos(fw)
+                if osos is None:
+                    continue
+                descriptor = build.json.loads((ROOT / "firmware" / fw / "firmware.json").read_text())
+                names = descriptor["resources"]
+                collected = menus.Menus(
+                    menus.Bank(osos, descriptor["resource_bank"]["offset"],
+                               descriptor["resource_bank"]["header"]),
+                    names, menus.plugin_first_id(build.PROFILE_BITS["debug"]), splice=True)
+                ids, _ = collected.compile(menus.parse(ui, {}))
+                self.assertEqual(ids["CFW_UI_CheckBlack"],
+                                 names["Settings_MainMenu_CheckmarkBlack_Image"])
+                styles = {}
+                for (kind, _), table in collected.added.items():
+                    if kind != "ITEM":
+                        continue
+                    for _, row in menus.split_blocks(table):
+                        bound = [struct.unpack("<III", bytes(b.data)) for _, b in
+                                 menus.split_blocks(collected.added["SORC", row.word(0x68)])]
+                        styles[row.word(0x30)] = (row.word(0x60), bound[-1])
+                self.assertEqual(styles[ids["CFW_T_A_Item"]], (3, (0x8900, ids["CFW_T_A_Value"], 12)))
+                self.assertEqual(styles[ids["CFW_T_B_Item"]], (12, (0x8900, ids["CFW_T_B_Value"], 10)))
+                done += 1
+        if not done:
+            self.skipTest("no firmware inputs")
 
     @unittest.skipUnless(shutil.which("gcc"), "host gcc missing")
     def test_the_core_splices_as_the_generator_lists(self):
