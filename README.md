@@ -194,6 +194,109 @@ Developer builds (output directory `<profile>+debug`, `<profile>+debug+btlog`,
   Forget, the Settings rows. Pairings last until the iPod restarts. Flash with
   the same flags: `python3 flash.py full --debug --demo`.
 
+## Plugins
+
+A second way to put the features on a Classic, beside the profiles and feature
+sets above, which build as before. One firmware per iPod firmware, the `base`:
+the framework and a loader, with no feature of its own. Each feature is a file
+of its own, a plugin (`.bwp`), kept in `plugins/` on the firmware's rsrc volume
+and loaded at boot when it is there and not switched off. A plugin that is not
+loaded costs nothing but its file. So there is one build per plugin and
+firmware, not one per set of features, and an installer manages a firmware as
+a base plus files.
+
+```sh
+python3 build.py base --fw 2.0.4 --plugins all
+python3 build.py base --fw 1.1.2 --with lba48 --plugins plugins,sysinfo,bt,formats --plugins-off clicker
+python3 flash.py --path build/2.0.4/base/firmware-base.mse
+python3 flash.py --identify              # what the connected iPod runs; writes nothing
+```
+
+`--plugins` lists what goes onto the iPod and is loaded (`all`: every plugin
+but `ble`); `--plugins-off` what goes there switched off. `lba48` stays an
+addon of the base: a disk driver patch has to be there before any file is
+read. Classic only (2.0.4, 2.0.5, 1.1.2).
+
+| Plugin | What it is |
+|---|---|
+| `plugins` | Settings › Plugins: a row with a check mark per plugin on the iPod, and Restart iPod, which is when a change takes effect. A system plugin |
+| `sysinfo` | The `Bluewheel` key a computer reads over USB: the version, what is loaded, and in `BluewheelInstalled` what is on the iPod. `flash.py --identify` prints both. A system plugin |
+| `debug` | For developers: Settings › Debug, with CFW Info (what this start loaded) and the pages of the other plugins' debug sidecars |
+| `bt` | Bluetooth, as the `bt` profile: the menu, the status-bar icon, the resampler lock while a link is up, the earlier deep sleep |
+| `ble` | `bt` with the phone companion, as the `ble` profile. An iPod gets `bt` or `ble`, not both |
+| `usbdac` | Settings › USB Mode and the USB DAC, as the `usbdac` profile |
+| `formats` | FLAC, Opus and Vorbis, as the `formats` profile; the three DSP programs are in its file |
+| `waveform` | The waveform seek bar, as the `waveform` profile |
+| `albumyear`, `clicker`, `clock24`, `simpleiap` | As their profiles |
+
+There is no `resampler` plugin: the lock is there for Bluetooth, whose plugins
+carry it.
+
+**System plugins** (`plugins`, `sysinfo`) load whenever their file is on the
+iPod and are not switched off anywhere; an installer puts them there or leaves
+them out.
+
+**What is switched off** is a bitmask in a block of the firmware partition
+that every stock bundle leaves empty (bundle offset 0x2000), not a file: the
+rsrc volume is read-only to OSOS, and nothing on the music partition decides
+what code the iPod runs. The same block is the watchdog. The loader marks it
+before loading and clears the mark after half a minute of running; a start
+that finds the mark loads the system plugins alone, so Settings › Plugins is
+there to switch the culprit off; if that start fails too, the next loads
+nothing. A file `iPod_Control/Device/NoPlugins` on the music partition also
+makes the iPod start with no plugin at all, for an iPod that only the
+bootloader's disk mode still reaches.
+
+**Debug** does not change how a plugin is built. A feature's debug code is a
+second file, its sidecar (`plugins/<name>-debug.bwp`), built against the
+feature's own file and loaded after it only while the `debug` plugin is
+loaded; a bundle gets a feature's sidecar when it gets `debug`. The clicker,
+Bluetooth and the USB DAC have one: Debug › Clicker, › Bluetooth and
+› Bluetooth Log, › USB DAC. `--bt-log` with the base makes Bluetooth's sidecar
+save its log to `iPod_Control\Device\CFWBTnn.TXT`; `--demo` builds the
+Bluetooth plugin with the pretend module, and there a cable in the dock
+connector does not hold Bluetooth off, so the workflow runs on the USB cable.
+
+**For installers.** `build.py base --fw <fw> --emit-recipe` (with the
+firmware or `--without-firmware`) writes the base's recipe with a `plugins`
+entry (schema `bluewheel-plugins-v1`) and every plugin as a blob beside it:
+
+- `directory`, `suffix`: a chosen plugin's blob goes to
+  `<directory>/<name><suffix>` on the rsrc volume (FAT16, long names).
+- `files[]`: `name`, `bit` (its bit in the masks below and in sysinfo's keys),
+  `title`, `description`, `blob`, `size`, `sha256`, `ram` (what it takes of
+  the iPod's heap while loaded), and
+  - `always`: a system plugin, with no switched-off state;
+  - `debug`: the plugin that is the debug switch;
+  - `sidecar` (`blob`, `size`, `sha256`, `ram`): its debug file, to put at
+    `<directory>/<name>-debug<suffix>` when the debug plugin goes too;
+  - `instead_of`: the plugin it stands in for (`ble` for `bt`): one of the two;
+  - `cjk_glyphs`: the bundle's CJK fonts get the signal meter's glyphs when
+    this plugin goes onto the iPod (the `cjk_glyphs` op of a Bluetooth
+    recipe).
+- `store` (`offset`, `version`): to put plugins there switched off, write at
+  that offset of the bundle 20 bytes: `'BWST'`, the version and the size 20
+  (two u16), the mask of the switched-off plugins' bits, 0 (the watchdog's
+  flags), and the CRC-32 (zlib's) of the 16 bytes before it, all
+  little-endian (`toolkit/plugin.py` `pack_store`). All zero, as the bundle has it, means
+  none switched off.
+- `safe_file`: the `NoPlugins` path.
+
+The recipe's goldens are the base's alone; a plugin answers for itself with
+its `sha256`. `--list-sets` names the bases after the feature sets
+(`<fw>/base`, and `1.1.2/base+lba48`), so a release records and verifies
+their recipes, plugin blobs included, with the rest. The files are tied to the firmware (a plugin names the stock
+`osos.bin` it was built for, and the loader refuses another's) and to the
+base's version of the plugin interface.
+
+**State.** Checked on a 1.1.2 iPod: loading, the store, a failed start
+followed by a safe one, `NoPlugins`, Settings › Plugins, the debug menu and
+the three sidecars, the clicker, and Bluetooth's menus against the pretend
+module (on, search, connect, the status-bar icon, through disk mode, off).
+Not yet run on a device: Bluetooth with the module and its audio, the USB DAC,
+the formats' playback, the waveform bar and the BLE companion as plugins, the
+second level of the safe start, and anything of this on 2.0.4 or 2.0.5.
+
 ## Requirements
 
 - Python 3.11+ and an `arm-none-eabi-` GCC (`--cross-prefix` for another one).
@@ -231,6 +334,7 @@ python3 build.py bt --fw 2.0.4
 python3 build.py bt --fw 1.1.2 --with lba48      # lba48 also needs inputs/2.0.4
 python3 build.py full --fw 2.0.4 --debug         # + CFW Info, Bluetooth › Debug / Log
 python3 flash.py full --debug                    # iPod connected, OSOS running
+python3 build.py base --fw 2.0.4 --plugins all   # the base and its plugins (see Plugins)
 ```
 
 `build/<fw>/<profile>/` gets `firmware-<profile>.mse`, a copy named after its hash
@@ -270,15 +374,32 @@ re-flash the stock bootloader on the next boot.
   entries, translated like the menus.
 - **Bundle.** `toolkit/bundle.py` puts the patched OSOS into the stock MSE layout,
   drops aupd, writes `CFW_EXTRA.BIN` into rsrc and stamps the hash.
+- **Plugins.** The `base` profile's payload is the framework and a loader
+  (`src/core/plugins.c`), hooked where OSOS mounts the rsrc volume at boot. A
+  plugin (`src/core/plugin.h`, `toolkit/plugin.py`) is a feature's own sources
+  linked at 0, with the words to relocate (the build links it at two bases and
+  proves them) and its hook records. The loader checks the file (the firmware
+  it is for, its CRC), loads it into a block of OSOS's heap, relocates it and
+  installs its hooks only when every site holds what the plugin expects; calls
+  and branches go through trampolines in the base. Its menus come from a
+  block of resource IDs of its own and are spliced into the stock lists as
+  they are when it loads (`src/core/plugin_ui.c`), so a plugin file holds
+  nothing of Apple's. What several plugins want of OSOS is the base's and
+  asked of it (`struct cfw_core_api`): the Settings actions and property
+  reads, the audio output's fill, disk mode's enter and exit; what they want
+  of each other they publish (`src/core/plugin_interfaces.h`).
 
 ```
 build.py, prepare.py   entry points
 release.py             a release commit: every set's goldens at the new version
 toolkit/               menus (.ui → resources), bitmap (PNG → BMap), compile, image
                        patching, bundle, lba48, libusb (flash.py)
-src/core/              framework: hooks, resource install, Settings dispatch, loader
-src/bt/                Bluetooth: worker (bt*.c), UART driver, CFW_EXTRA entry and link script
-src/features/          album year, clicker, resampler lock, 24-hour idle clock
+src/core/              framework: hooks, resource install, Settings dispatch, loader; the base's
+                       plugin loader, its API and shared hooks (plugin*.c/.h), the debug plugin
+src/bt/                Bluetooth: worker (bt*.c), UART driver, CFW_EXTRA entry and link script; as a
+                       plugin bt_plugin.c, its debug sidecar bt_sidecar.c
+src/features/          album year, clicker, resampler lock, 24-hour idle clock, USB DAC, waveform
+                       seek bar, the Plugins menu, the features' debug sidecars (*_debug.c)
 src/formats/           additional formats on the Classic: the DSP driver's hooks, the audio sources, Vorbis's
                        setup headers read into the DSP program's table
 src/flac/              FLAC on the ARM (1.3): libffmpegFLAC (ffmpeg/, LGPL-2.1+; its arm.S GPL-2.0+), stream wrapper
@@ -314,7 +435,8 @@ iPod over USB (OSOS running: its own disk mode; not the button-combo Disk
 Mode), writes the bundle with Apple's 0xC6 updater commands and
 ejects it, so it reboots. There is no DFU step, so freeboot's ONB must already
 be installed. `--dry-run` only prints the bundle and its hash. `--path <mse>`
-skips the lookup. `--sync-clock` first sets the iPod's clock to this
+skips the lookup. `--identify` only reads the iPod: its firmware, and from sysinfo's keys the build, its
+loaded plugins and the plugins on it. `--sync-clock` first sets the iPod's clock to this
 computer's local time (SCSI WRITE BUFFER, as libgpod's ipod-time-sync does) and
 reads it back. Not tested across a flash yet: OSOS may restore the old time on
 the reboot that follows.
@@ -369,6 +491,14 @@ python3 -m unittest discover -s tests -v
   inputs. Its hashes are re-recorded only at a release (`release.py`), so
   after a change to the images it fails until the next release records
   them; review the change before releasing.
+- `tests/test_plugins.py`: the loader's OSOS-free half on the host (checksum,
+  header refusals, relocation, hooks through trampolines, the store's record
+  and the safe starts); the file format against the C header; every plugin and
+  sidecar built for the three firmwares with no Apple inputs (ids, relocations,
+  hook targets, no hook on a site the base shares out); the base's recipe and
+  its plugin list; the menus' splices against the generator's own lists; what
+  `--identify` reads. `tests/test_rsrc_volume.py`: files written into the rsrc
+  volume's directories, checked with fsck.fat and mtools.
 - `tests/test_pp_recipe.py` builds the 1.3 recipes with and without the
   firmware (core, each 1.3 feature on its own, `full`, and the `--demo` /
   `--debug` builds; every set is covered by a release's goldens steps),
