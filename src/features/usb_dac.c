@@ -44,7 +44,15 @@
 #include "sites.h"
 #include "usb_dac_ui.h"
 #include "usb_dac_screen_ui.h"
-#if defined(CFW_LOAD_EXTRA)
+#if defined(CFW_PLUGIN)
+/* As a plugin (src/core/plugin.h): cfw_plugin_init, at the end, in place of
+ * the payload's calls; the fill is the core's audio source, and the actions
+ * of the Backlight screen class come through the core. */
+#include "plugin.h"
+#include "plugin_interfaces.h"
+#include "usb_dac_debug.h"
+static const struct cfw_core_api *core;
+#elif defined(CFW_LOAD_EXTRA)
 #include "extra_abi.h"
 #endif
 
@@ -144,9 +152,11 @@ enum {
 };
 static uint8_t dac_ring[RING_BYTES];
 static uint8_t dac_blocks[BLOCKS][BLOCK_BYTES] __attribute__((aligned(32)));
+#if !defined(CFW_PLUGIN)
 /* The mixer's fill, as last handed to the I2S device. Outside `dac`: the
  * first SetFill can come before cfw_usbdac_boot clears that. */
 static void *volatile usbdac_stock_fill;
+#endif
 /* The DAC's Audio Control descriptors: the stock ones plus the Feature Unit. */
 static uint8_t dac_ctl_table[CTL_DAC_BYTES];
 /* The Audio Streaming descriptors with 44.1 kHz alone (dac.bt_rate). */
@@ -272,7 +282,10 @@ static void set_enabled(int on)
  * change without the host enumerating the iPod again. */
 static int bluetooth_on(void)
 {
-#if defined(CFW_LOAD_EXTRA)
+#if defined(CFW_PLUGIN)
+    const struct cfw_bt_interface *bt = core ? core->lookup(CFW_ID_BT) : 0;
+    return bt && ((bt->radio_on && bt->radio_on()) || (bt->output_active && bt->output_active()));
+#elif defined(CFW_LOAD_EXTRA)
     const volatile struct cfw_extra_abi *abi =
         (const volatile struct cfw_extra_abi *)CFW_EXTRA_ABI_RAM_ADDR;
     if (abi->magic != CFW_EXTRA_ABI_MAGIC)
@@ -700,6 +713,7 @@ int cfw_usbdac_property(uint32_t type, uint32_t property, uintptr_t *out)
     return 1;
 }
 
+#if !defined(CFW_PLUGIN) /* a plugin's actions of that class come through the core */
 typedef int (*backlight_action_fn)(void *controller, const char *action, uint32_t argument);
 
 /* Backlight's screen class drops actions it does not know; ours go to
@@ -711,6 +725,7 @@ PATCH_ARM int cfw_usbdac_backlight_action(void *controller, const char *action, 
         return cfw_usbdac_action(action, argument);
     return ((backlight_action_fn)OSOS_USBDAC_BACKLIGHT_ACTION)(controller, action, argument);
 }
+#endif
 
 /* --- the endpoint ------------------------------------------------------ */
 
@@ -937,6 +952,14 @@ static void ring_copy(uint8_t *to, uint32_t bytes)
 }
 
 /* I/O task: one block of 16-bit stereo for the I2S DMA. */
+#if defined(CFW_PLUGIN)
+/* The core's audio source (plugin.h): 0, the mixer's block, while the DAC
+ * has no sink. */
+PATCH_ARM static int dac_source(uint32_t frames, void **out)
+{
+    if (!ready() || !dac.sink)
+        return 0;
+#else
 PATCH_ARM void cfw_usbdac_fill(uint32_t frames, void **out)
 {
     if (!ready() || !dac.sink) {
@@ -949,6 +972,7 @@ PATCH_ARM void cfw_usbdac_fill(uint32_t frames, void **out)
         }
         return;
     }
+#endif
     uint8_t *block = dac_blocks[dac.block];
     dac.block = (uint8_t)((dac.block + 1) % BLOCKS);
     uint32_t want = frames * 4 > BLOCK_BYTES ? BLOCK_BYTES : frames * 4;
@@ -981,6 +1005,10 @@ PATCH_ARM void cfw_usbdac_fill(uint32_t frames, void **out)
     dcache_clean(block, want);
     dac.blocks++;
     *out = block;
+#if defined(CFW_PLUGIN)
+    return 1;
+}
+#else
 }
 
 typedef int (*set_fill_fn)(void *device, void *fill);
@@ -991,6 +1019,7 @@ PATCH_ARM int cfw_usbdac_set_fill(void *device, void *fill)
     usbdac_stock_fill = fill;
     return ((set_fill_fn)OSOS_I2S_SET_FILL)(device, fill ? (void *)cfw_usbdac_fill : 0);
 }
+#endif
 
 typedef void (*idle_fn)(uint32_t);
 
@@ -1769,3 +1798,47 @@ PATCH_ARM uint32_t cfw_usbdac_string(void *device, const char *text, uint8_t *ou
     return ((string_fn)OSOS_USBDAC_STRING_TO_DESCRIPTOR)(device, text, out);
 }
 #endif /* CFW_DEBUG_UI */
+
+#if defined(CFW_PLUGIN)
+static int plugin_action(void *controller, const char *action, uint32_t argument)
+{
+    (void)controller;
+    return cfw_usbdac_action(action, argument);
+}
+
+/* Every property read of the Settings model comes by (UI task): the first
+ * links the UI task and writes the row's value, as the payload's did. */
+static int plugin_property(uint32_t type, uint32_t property, uintptr_t *out)
+{
+    cfw_usbdac_settings_init(core->settings_model);
+    return cfw_usbdac_property(type, property, out);
+}
+
+/* The plugin is loaded after the Preferences are (the payload's boot ran
+ * before): the record is the one OSOS filled. */
+/* For the debug sidecar (usb_dac_debug.c): the counters a debug build of the
+ * old profile shows on the screen. */
+static const struct cfw_usbdac_debug debug_interface = {
+    .packets = &dac.packets,
+    .reclaimed = &dac.reclaimed,
+    .underruns = &dac.underruns,
+    .silent = &dac.silent,
+    .ring_write = &dac.ring_write,
+    .ring_read = &dac.ring_read,
+    .drops = &dac.drops,
+    .repeats = &dac.repeats,
+    .irqs = &dac.irqs,
+    .stuck = &dac.stuck,
+};
+
+int cfw_plugin_init(const struct cfw_core_api *api)
+{
+    core = api;
+    cfw_usbdac_boot(api->preferences);
+    api->publish(CFW_PLUGIN_ID, &debug_interface);
+    api->actions("CFW_DAC_", plugin_action);
+    api->properties(plugin_property);
+    api->audio_source(dac_source);
+    return 0;
+}
+#endif

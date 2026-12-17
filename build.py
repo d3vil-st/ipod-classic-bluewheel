@@ -641,6 +641,11 @@ PLUGINS = {
     "clicker": dict(sources=["features/clicker.c"], defines=["CFW_FEATURE_CLICKER"],
                     sidecar=dict(sources=["features/clicker_debug.c"], ui=["clicker_debug.ui"])),
     "clock24": dict(sources=["features/clock24.c"]),
+    # Its fill is the core's audio source and its Backlight-class actions come
+    # through the core (src/core/plugin_shared.c, plugin_settings.c).
+    "usbdac": dict(sources=["features/usb_dac.c", "features/usb_dac_hooks.c", "core/irq.c"],
+                   ui=["usb_dac.ui", "usb_dac_screen.ui"], defines=["CFW_FEATURE_USBDAC"],
+                   sidecar=dict(sources=["features/usb_dac_debug.c"], ui=["usb_dac_debug.ui"])),
     # The blocks it learns a waveform from and the end of disk mode come
     # from the core (src/core/plugin_shared.c).
     "waveform": dict(sources=["features/waveform.c", "features/wavelearn.c",
@@ -768,7 +773,6 @@ def build_plugin(args, fw, descriptor, name, work, bank=None, parent=None):
             first_id=first, splice=True, roots=plugin_roots(),
             hosts=debug_menus(fw, descriptor, bank) if parent else None)
         defines.append(f"-DCFW_PLUGIN_FIRST_ID={first:#x}u")
-    defines += ["-DCFW_DEBUG_UI=1"] if args.debug else []
     if name == "sysinfo" and not parent:
         # The Bluewheel key's version; the plugin adds the loaded plugins' bits.
         version = args.revision or git_version()

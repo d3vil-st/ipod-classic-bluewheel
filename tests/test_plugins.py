@@ -334,6 +334,16 @@ class Builds(unittest.TestCase):
         # four words of its place on Now Playing, the artwork task's call.
         self.payload_plugin("waveform", {compile.POINTER: 1, compile.WORD: 4, compile.CALL: 1})
 
+    def test_usbdac(self):
+        self.payload_plugin("usbdac", {compile.POINTER: 19, compile.CALL: 5}, resources=True)
+
+    def test_the_interfaces_header_has_the_plugins_ids(self):
+        text = (ROOT / "src/core/plugin_interfaces.h").read_text()
+        ids = dict(re.findall(r"^#define CFW_ID_(\w+)\s+(\d+)u$", text, re.M))
+        self.assertTrue(ids)
+        for name, value in ids.items():
+            self.assertEqual(int(value), build.PROFILE_BITS[name.lower()], name)
+
     def test_sysinfo_reports_the_loaded_plugins(self):
         built, _ = self.build("sysinfo", "2.0.4")
         header, image, relocs, hooks = plugin.unpack(built.data)

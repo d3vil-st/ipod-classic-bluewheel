@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The USB DAC plugin's debug sidecar (src/features/usb_dac_debug.c):
+     Settings > Debug > USB DAC, the stream's counters, written when the
+     page opens. -->
+<ui>
+  <text id="CFW_DACD" title="USB DAC" file="usb_dac_debug.txt"/>
+  <settings-entry menu="CFW_DACD" in="CFW_Debug" open="CFW_DACD_Open"/>
+</ui>

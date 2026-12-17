@@ -1,0 +1,17 @@
+Packets: @@DAP___
+
+Reclaimed: @@DAR___
+
+Underruns: @@DAU___
+
+Silent blocks: @@DAZ___
+
+Ring level: @@DAL___
+
+Dropped: @@DAD___
+
+Repeated: @@DAE___
+
+Interrupts: @@DAI___
+
+Stuck disables: @@DAS___

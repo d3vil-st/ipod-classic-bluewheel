@@ -28,9 +28,12 @@ PATCH_CALL(OSOS_USBDAC_STRING_CALL, OSOS_USBDAC_STRING_TO_DESCRIPTOR, cfw_usbdac
 #endif
 PATCH_CALL(OSOS_USBDAC_SETUP_CONFIGURATIONS_CALL, OSOS_USBDAC_SETUP_CONFIGURATIONS,
            cfw_usbdac_setup_configurations);
-/* The sink: every fill callback the I2S device gets goes through ours; the
- * player's idle / wake leave the device alone while the DAC streams. */
+/* The sink: every fill callback the I2S device gets goes through ours (a
+ * plugin's: through the core's, src/core/plugin_shared.c); the player's idle
+ * / wake leave the device alone while the DAC streams. */
+#if !defined(CFW_PLUGIN)
 PATCH_POINTER(OSOS_I2S_SET_FILL_SLOT, OSOS_I2S_SET_FILL, cfw_usbdac_set_fill);
+#endif
 PATCH_CALL(OSOS_USBDAC_ENTER_IDLE_CALL, OSOS_USBDAC_ENTER_IDLE, cfw_usbdac_enter_idle);
 PATCH_CALL(OSOS_USBDAC_EXIT_IDLE_CALL, OSOS_USBDAC_EXIT_IDLE, cfw_usbdac_exit_idle);
 /* Volume and mute (the Feature Unit) and the sampling-frequency read. */
@@ -42,12 +45,14 @@ PATCH_POINTER(OSOS_USBDAC_CTL_OUT_REQUEST_SLOT, OSOS_USBDAC_CTL_OUT_REQUEST,
               cfw_usbdac_ctl_out_request);
 PATCH_POINTER(OSOS_USBDAC_STREAM_IN_REQUEST_SLOT, OSOS_USBDAC_STREAM_IN_REQUEST,
               cfw_usbdac_stream_in_request);
-/* The DAC screen: our actions through Backlight's screen class, and the
- * cable coming out. */
+/* The DAC screen: our actions through Backlight's screen class (a plugin's:
+ * the core has those slots), and the cable coming out. */
+#if !defined(CFW_PLUGIN)
 PATCH_POINTER(OSOS_USBDAC_BACKLIGHT_ACTION_SLOT_A, OSOS_USBDAC_BACKLIGHT_ACTION,
               cfw_usbdac_backlight_action);
 PATCH_POINTER(OSOS_USBDAC_BACKLIGHT_ACTION_SLOT_B, OSOS_USBDAC_BACKLIGHT_ACTION,
               cfw_usbdac_backlight_action);
+#endif
 PATCH_CALL(OSOS_USBDAC_DISCONNECT_CALL, OSOS_USBDAC_DISCONNECT, cfw_usbdac_disconnect);
 #if defined(OSOS_USBDAC_DCFG_INIT_CALL)
 /* A DAC session connects at full speed (the core init's DCFG write). */
