@@ -14,6 +14,7 @@ enum { HOOK_WORD = 1, HOOK_POINTER, HOOK_CALL, HOOK_JUMP, HOOK_BRANCH }; /* patc
 
 #define ARM_LDR_PC 0xe51ff004u /* ldr pc, [pc, #-4]: jump to the next word */
 #define MAX_BYTES  0x400000u   /* no plugin is near 4 MiB */
+#define CACHE_LINE 32u
 #define MAX_HOOKS  256u
 
 /* zlib's CRC-32, a nibble at a time; chains like zlib.crc32(data, crc). */
@@ -413,6 +414,36 @@ static int read_exact(int handle, void *buffer, uint32_t size)
     return got == size;
 }
 
+/* The file's image, relocated to where it is, its BSS cleared and its hook
+ * records, each site checked: 0, or why the file is not taken. */
+static int read_image(int handle, const struct cfw_plugin_header *header, uint32_t *image,
+                      struct cfw_plugin_hook *hooks, uint32_t hook_bytes)
+{
+    if (!read_exact(handle, image, header->image_size))
+        return CFW_PLUGIN_BAD_FILE;
+    uint32_t crc = cfw_plugin_crc(0, image, header->image_size);
+    uint32_t chunk[32];
+    for (uint32_t left = header->reloc_count; left;) {
+        uint32_t count = left < 32 ? left : 32;
+        if (!read_exact(handle, chunk, count * 4))
+            return CFW_PLUGIN_BAD_FILE;
+        crc = cfw_plugin_crc(crc, chunk, count * 4);
+        if (cfw_plugin_relocate(image, header->image_size, (uint32_t)image, chunk, count))
+            return CFW_PLUGIN_BAD_RELOC;
+        left -= count;
+    }
+    if (!read_exact(handle, hooks, hook_bytes))
+        return CFW_PLUGIN_BAD_FILE;
+    if (cfw_plugin_crc(crc, hooks, hook_bytes) != header->crc32)
+        return CFW_PLUGIN_BAD_FILE;
+    for (uint32_t i = 0; i < header->bss_size / 4; i++)
+        image[header->image_size / 4 + i] = 0;
+    if (cfw_plugin_hooks_check(hooks, header->hook_count, header->image_size,
+                               (uint32_t)trampolines, trampolines_used))
+        return CFW_PLUGIN_BAD_HOOK;
+    return 0;
+}
+
 /* Load the open file as the plugin `id`, or with `parent` (its feature
  * file's crc32) as that plugin's sidecar. *crc_out: the file's own.
  * *ready_slot gets its cfw_plugin_ready. */
@@ -427,41 +458,27 @@ static int load_file(int handle, uint32_t id, const uint32_t *parent, uint32_t *
         return status;
     *crc_out = header.crc32;
 
-    /* One block: the image, its BSS, the hook records. A load that fails
-     * from here on leaves the block allocated; nothing of it is in use. */
+    /* One block: the image, its BSS, the hook records. The image starts on a
+     * data-cache line, so what a plugin aligns to one for the disk's or the
+     * USB's DMA (its link is from 0) is aligned in memory. */
     uint32_t hook_bytes = header.hook_count * sizeof(struct cfw_plugin_hook);
-    uint32_t *image = OSOS_CALL(OSOS_OPERATOR_NEW, void *(*)(uint32_t))(
-        header.image_size + header.bss_size + hook_bytes);
-    if (!image)
+    uint32_t block = (uint32_t)OSOS_CALL(OSOS_OPERATOR_NEW, void *(*)(uint32_t))(
+        header.image_size + header.bss_size + hook_bytes + CACHE_LINE - 1);
+    if (!block)
         return CFW_PLUGIN_NO_MEMORY;
-    uint32_t base = (uint32_t)image;
+    uint32_t base = (block + CACHE_LINE - 1) & ~(CACHE_LINE - 1);
+    uint32_t *image = (uint32_t *)base;
     struct cfw_plugin_hook *hooks =
         (struct cfw_plugin_hook *)(base + header.image_size + header.bss_size);
 
-    if (!read_exact(handle, image, header.image_size))
-        return CFW_PLUGIN_BAD_FILE;
-    uint32_t crc = cfw_plugin_crc(0, image, header.image_size);
-    uint32_t chunk[32];
-    for (uint32_t left = header.reloc_count; left;) {
-        uint32_t count = left < 32 ? left : 32;
-        if (!read_exact(handle, chunk, count * 4))
-            return CFW_PLUGIN_BAD_FILE;
-        crc = cfw_plugin_crc(crc, chunk, count * 4);
-        if (cfw_plugin_relocate(image, header.image_size, base, chunk, count))
-            return CFW_PLUGIN_BAD_RELOC;
-        left -= count;
+    status = read_image(handle, &header, image, hooks, hook_bytes);
+    if (status) { /* nothing of it has run or is pointed at: the block goes back */
+        OSOS_CALL(OSOS_CPP_DELETE, void (*)(void *))((void *)block);
+        return status;
     }
-    if (!read_exact(handle, hooks, hook_bytes))
-        return CFW_PLUGIN_BAD_FILE;
-    if (cfw_plugin_crc(crc, hooks, hook_bytes) != header.crc32)
-        return CFW_PLUGIN_BAD_FILE;
-    for (uint32_t i = 0; i < header.bss_size / 4; i++)
-        image[header.image_size / 4 + i] = 0;
-
-    if (cfw_plugin_hooks_check(hooks, header.hook_count, header.image_size,
-                               (uint32_t)trampolines, trampolines_used))
-        return CFW_PLUGIN_BAD_HOOK;
     cfw_cache_flush();
+    /* From here the block stays: a plugin that refuses the load in its init
+     * may have handed the core pointers into it. */
     if (header.init != CFW_PLUGIN_NONE &&
         ((int (*)(const struct cfw_core_api *))(base + header.init))(&cfw_core))
         return CFW_PLUGIN_REFUSED;
