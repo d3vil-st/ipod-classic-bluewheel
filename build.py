@@ -656,7 +656,8 @@ PLUGINS = {
     # Bluetooth, the old builds' payload part and CFW_EXTRA in one file
     # (src/bt/bt_plugin.c), with the status-bar icon, the resampler lock
     # while a link is up and the earlier deep sleep. Before the USB DAC,
-    # whose Settings row follows its row.
+    # whose Settings row follows its row. --demo: the pretend module in
+    # place of the dock UART's driver, as in the old builds.
     "bt": BLUETOOTH_PLUGIN,
     "ble": dict(BLUETOOTH_PLUGIN, ble=True, instead_of="bt",
                 defines=[*BLUETOOTH_PLUGIN["defines"], "CFW_BT_COMPANION"]),
@@ -784,7 +785,13 @@ def build_plugin(args, fw, descriptor, name, work, bank=None, parent=None):
     bank = bank or stock.Stock(ROOT, fw, descriptor).bank()
     work.mkdir(parents=True, exist_ok=True)
     sources = [SRC / s for s in spec["sources"]]
-    defines = [f"-D{descriptor['define']}=1"] + [f"-D{d}=1" for d in spec.get("defines", [])]
+    if getattr(args, "demo", False) and SRC / "bt/bt_uart.c" in sources:
+        # The pretend module answers in place of the dock UART (a developer's build of it).
+        sources[sources.index(SRC / "bt/bt_uart.c")] = SRC / "bt/bt_demo.c"
+        demo = ["-DCFW_BT_DEMO=1"]  # and a cable in the dock connector does not hold it off
+    else:
+        demo = []
+    defines = [f"-D{descriptor['define']}=1"] + [f"-D{d}=1" for d in spec.get("defines", [])] + demo
     defines.append(f"-DCFW_PLUGIN_ID={PROFILE_BITS[name]}u")  # its own id (plugin.h publish)
     if spec.get("dsp_programs"):
         sources.append(dsp_images(spec["dsp_programs"], work))
@@ -1472,7 +1479,8 @@ def _main(argv=None):
         parser.error("a base's recipe lists every plugin for the installer to choose from; "
                      "--plugins and --plugins-off are for a bundle built here")
     drivers = {"bt/bt_uart.c", "pp/uart.c"} & {*(profile.get("extra") or []),
-                                                *(profile.get("pp_extra") or [])}
+                                                *(profile.get("pp_extra") or []),
+                                                *(s for p in chosen for s in PLUGINS[p]["sources"])}
     if args.demo and not drivers:
         parser.error(f"--demo: {args.profile} has no Bluetooth worker")
     baked_in = (profile.get("addons", []) +

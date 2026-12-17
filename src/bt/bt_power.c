@@ -178,9 +178,11 @@ void hold(uint8_t reason)
  * Off state the cut-short sequence may overwrite. */
 void dock_check_early(void)
 {
+#if !defined(CFW_BT_DEMO)
     if (!in_hold && !(pm.held & HOLD_DOCK) &&
         *(volatile int8_t *)OSOS_ACCESSORY_ID != ACCESSORY_NONE)
         hold(HOLD_DOCK);
+#endif
 }
 
 void release(uint8_t reason)
@@ -321,10 +323,17 @@ void hold_check(void)
         else
             release(HOLD_SLEEP);
     }
+#if defined(CFW_BT_DEMO)
+    /* The plugin's demo build (build.py --demo): the pretend module is not on
+     * the dock connector, so a cable there holds nothing, and the workflow
+     * runs with the iPod on its USB cable. */
+    release(HOLD_DOCK);
+#else
     if (*(volatile int8_t *)OSOS_ACCESSORY_ID != ACCESSORY_NONE)
         hold(HOLD_DOCK);
     else
         release(HOLD_DOCK);
+#endif
     headphone_check();
     if ((pm.held & HOLD_BOOT) && !power_mode_down(mode) && osos_media_browser_ready()) {
         log_boot("release boot");
