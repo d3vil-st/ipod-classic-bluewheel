@@ -86,8 +86,8 @@ PROFILES = {
     # Its menus' resources come with the plugins (core/plugin_ui.c in place of
     # the framework's core/resources.c).
     "base": dict(sources=["core/irq.c", "core/bank.c", "core/settings.S",
-                          "core/plugin_settings.c", "core/plugin_ui.c", "core/plugins.c",
-                          "core/plugin_cache.S"],
+                          "core/plugin_settings.c", "core/plugin_shared.c", "core/plugin_ui.c",
+                          "core/plugins.c", "core/plugin_cache.S"],
                  defines=["CFW_PLUGINS"], firmwares=list(CLASSIC)),
     # Bluetooth (FSC-BT1036 on the dock UART, audio over I2S). The dead-zone
     # payload holds the framework, the menus and the CFW_EXTRA loader; the

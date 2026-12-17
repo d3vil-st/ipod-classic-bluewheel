@@ -231,6 +231,9 @@ static const void *api_lookup(uint32_t id);
 static void api_restart(void);
 void cfw_actions_add(const char *prefix, cfw_action_fn handler); /* plugin_settings.c */
 void cfw_properties_add(cfw_property_fn handler);
+void cfw_audio_source_set(cfw_audio_source_fn source); /* plugin_shared.c */
+void cfw_audio_observer_add(cfw_audio_block_fn observer);
+void cfw_events_add(cfw_event_fn listener);
 
 struct cfw_core_api cfw_core = {
     .version = CFW_PLUGIN_API,
@@ -240,6 +243,9 @@ struct cfw_core_api cfw_core = {
     .lookup = api_lookup,
     .actions = cfw_actions_add,
     .properties = cfw_properties_add,
+    .audio_source = cfw_audio_source_set,
+    .audio_observer = cfw_audio_observer_add,
+    .events = cfw_events_add,
     .restart = api_restart,
 };
 

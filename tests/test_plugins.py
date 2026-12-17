@@ -284,6 +284,33 @@ class Builds(unittest.TestCase):
                     first = menus.plugin_first_id(build.PROFILE_BITS[name], sidecar=True)
                     self.assertIn(struct.pack("<I", first), image)  # its row's item
 
+    def sites(self, fw):
+        """firmware/<fw>/sites.h and bindings.h: name -> value."""
+        found = {}
+        for header in ("sites.h", "bindings.h"):
+            for name, value in re.findall(r"^#define (OSOS_\w+)\s+(0x[0-9a-fA-F]+)u?\b",
+                                          (ROOT / "firmware" / fw / header).read_text(), re.M):
+                found[name] = int(value, 16)
+        return found
+
+    def test_no_plugin_hooks_what_the_base_shares_out(self):
+        # The audio output's fill, disk mode's enter and exit, the Settings
+        # and Backlight-class handlers: the base's own hooks, which the
+        # plugins ask for (src/core/plugin_shared.c, plugin_settings.c). A
+        # plugin with a record there would be refused when it loads.
+        shared = ("OSOS_I2S_SET_FILL_SLOT", "OSOS_DISK_MODE_ENTER_CALL", "OSOS_DISK_MODE_EXIT_CALL",
+                  "OSOS_DISK_MODE_LOAD_CALL", "OSOS_USBDAC_BACKLIGHT_ACTION_SLOT_A",
+                  "OSOS_USBDAC_BACKLIGHT_ACTION_SLOT_B", "OSOS_SETTINGS_PROPERTY_SLOT",
+                  "OSOS_RSRC_MOUNT_CALL")
+        for fw in FIRMWARES:
+            sites = self.sites(fw)
+            taken = {sites[name]: name for name in shared}
+            self.assertEqual(len(taken), len(shared))
+            for name in build.PLUGINS:
+                built, _ = self.build(name, fw)
+                for hook in plugin.unpack(built.data)[3]:
+                    self.assertNotIn(hook[1], taken, (fw, name))
+
     def test_sysinfo_reports_the_loaded_plugins(self):
         built, _ = self.build("sysinfo", "2.0.4")
         header, image, relocs, hooks = plugin.unpack(built.data)

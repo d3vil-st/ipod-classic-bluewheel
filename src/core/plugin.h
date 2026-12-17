@@ -124,6 +124,19 @@ typedef int (*cfw_action_fn)(void *controller, const char *action, uint32_t argu
  * ('BMap': *out takes the image, osos_ui_bitmap). 1 when the property is the
  * plugin's, read or not; 0 for the next handler and OSOS. UI task. */
 typedef int (*cfw_property_fn)(uint32_t type, uint32_t property, uintptr_t *out);
+/* The audio output's fill, from a plugin instead of OSOS's mixer: *out takes
+ * a block of `frames` frames of 16-bit stereo and 1 is returned, or 0 for
+ * the mixer to give this one. I/O task. */
+typedef int (*cfw_audio_source_fn)(uint32_t frames, void **out);
+/* A block the mixer gave the output: I/O task. */
+typedef void (*cfw_audio_block_fn)(const int16_t *pcm, uint32_t frames);
+/* What happens to the iPod as a whole (cfw_core_api.events). */
+enum {
+    CFW_EVENT_DISK_MODE_ENTER = 1, /* the computer is about to take the disk */
+    CFW_EVENT_DISK_MODE_EXIT,      /* the iPod has it back, the database is loaded:
+                                    * at boot too, and it may have been synced */
+};
+typedef void (*cfw_event_fn)(uint32_t event);
 
 /* What the core hands a plugin. Append only; a change of what is there is a
  * new CFW_PLUGIN_API. */
@@ -166,6 +179,14 @@ struct cfw_core_api {
     void (*restart)(void);
     /* The Settings model's property reads go through `handler` first. */
     void (*properties)(cfw_property_fn handler);
+    /* The places of OSOS more than one plugin wants, which are the base's
+     * hooks (plugin_shared.c); a plugin with a hook of its own there is not
+     * built. The audio output's fill: one plugin's `source` in place of the
+     * mixer (0 takes it away), and the blocks the mixer gives, to every
+     * observer. The iPod's events (CFW_EVENT_*), to every listener. */
+    void (*audio_source)(cfw_audio_source_fn source);
+    void (*audio_observer)(cfw_audio_block_fn observer);
+    void (*events)(cfw_event_fn listener);
 };
 
 /* A plugin may define these (toolkit/plugin.py finds them by name).
