@@ -1431,6 +1431,12 @@ def _main(argv=None):
                 print(f"{fw}/{name}")
                 if any(set(needs) & set(features) for needs in FEATURE_VARIANTS.values()):
                     print(f"{fw}/{name}+demo")
+        # The plugins' base, alone and with each addon of its firmware: its
+        # recipe lists every plugin, so a release's goldens hold them too.
+        for fw in PROFILES["base"]["firmwares"]:
+            print(f"{fw}/base")
+            for addon in (a for a, only in ADDONS.items() if only == fw):
+                print(f"{fw}/base+{addon}")
         return 0
     inputs = args.inputs or sorted(p for p in (ROOT / "inputs").glob("*") if p.is_dir())
     if args.sets:
@@ -1798,6 +1804,9 @@ def build_every_set(args, work, mode, targets=None):
         fw, name = target
         parts = name.split("+")
         flags = [SET_FLAGS[p] for p in parts if p in SET_FLAGS]
+        if parts[0] == "base":  # the plugins' base: no feature set, its addons are --with
+            flags += [a for p in parts[1:] if p in ADDONS for a in ("--with", p)]
+            return ["base", "--fw", fw, *flags, *mode, "--out", str(work), *passthrough]
         base = "+".join(p for p in parts if p not in SET_FLAGS) or "core"
         return [base, "--fw", fw, *flags, *mode, "--out", str(work), *passthrough]
 
