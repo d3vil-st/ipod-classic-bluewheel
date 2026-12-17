@@ -90,7 +90,9 @@ static struct {
 static uint8_t waiting[SM1P_MAX_BYTES + 1 > SM1V_PKT_BYTES ? SM1P_MAX_BYTES + 1 : SM1V_PKT_BYTES];
 
 extern const uint32_t cfw_formats_flac_image[], cfw_formats_opus_image[], cfw_formats_vorbis_image[];
+#if !defined(CFW_PLUGIN)
 extern uint8_t __high_end[], __high_bss_end[];
+#endif
 
 static void *heap_new(size_t bytes)
 {
@@ -132,11 +134,26 @@ static void programs_find(void)
 
 void cfw_formats_boot(void)
 {
+#if !defined(CFW_PLUGIN) /* a plugin's .bss is cleared when it is loaded */
     for (volatile uint8_t *byte = __high_end; byte < (volatile uint8_t *)__high_bss_end; byte++)
         *byte = 0;
+#endif
     programs_find();
     state.live = LIVE;
 }
+
+#if defined(CFW_PLUGIN)
+/* As a plugin (src/core/plugin.h): the DSP programs are part of its file and stay in OSOS's heap with it, where the
+ * driver's load copies them from at every set-up. */
+#include "plugin.h"
+
+int cfw_plugin_init(const struct cfw_core_api *api)
+{
+    (void)api;
+    cfw_formats_boot();
+    return 0;
+}
+#endif
 
 static int live(void)
 {

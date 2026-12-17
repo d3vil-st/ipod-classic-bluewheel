@@ -337,6 +337,10 @@ class Builds(unittest.TestCase):
     def test_usbdac(self):
         self.payload_plugin("usbdac", {compile.POINTER: 19, compile.CALL: 5}, resources=True)
 
+    def test_formats(self):
+        built = self.payload_plugin("formats", {compile.CALL: 4, compile.BRANCH: 1})
+        self.assertGreater(len(built.image), 170_000)  # the three DSP programs are in its file
+
     def test_the_interfaces_header_has_the_plugins_ids(self):
         text = (ROOT / "src/core/plugin_interfaces.h").read_text()
         ids = dict(re.findall(r"^#define CFW_ID_(\w+)\s+(\d+)u$", text, re.M))

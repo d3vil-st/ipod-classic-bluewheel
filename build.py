@@ -651,6 +651,10 @@ PLUGINS = {
     "waveform": dict(sources=["features/waveform.c", "features/wavelearn.c",
                               "features/waveform_hooks.c", "core/irq.c"],
                      defines=["CFW_FEATURE_WAVEFORM"]),
+    # FLAC, Opus and Vorbis on the audio DSP: its programs (dsp_programs,
+    # made by their generators) are in its file.
+    "formats": dict(sources=[*FORMATS_SOURCES, "formats/formats_hooks.c"],
+                    dsp_programs=FORMATS_PROGRAMS, defines=["CFW_FEATURE_FORMATS"]),
     # No resampler plugin: the lock is there for Bluetooth, whose plugin
     # carries it (the old builds' `resampler` profile stays what it was).
     # A system plugin: what flash.py --identify and an installer read of the
@@ -760,6 +764,8 @@ def build_plugin(args, fw, descriptor, name, work, bank=None, parent=None):
     sources = [SRC / s for s in spec["sources"]]
     defines = [f"-D{descriptor['define']}=1"] + [f"-D{d}=1" for d in spec.get("defines", [])]
     defines.append(f"-DCFW_PLUGIN_ID={PROFILE_BITS[name]}u")  # its own id (plugin.h publish)
+    if spec.get("dsp_programs"):
+        sources.append(dsp_images(spec["dsp_programs"], work))
     ui_files = [SRC / "ui" / u for u in spec.get("ui", [])]
     if spec.get("menu"):
         ui_files.append(plugins_menu_ui(work))
