@@ -20,6 +20,9 @@
  * fixed addresses. The USB DAC asks whether Bluetooth is on through the
  * interface published here (plugin_interfaces.h). */
 #include "bt.h"
+#include "bt_debug_interface.h"
+#include "bt_internal.h"
+#include "bt_uart.h"
 #include "extra.h"
 #include "extra_abi.h"
 #include "osos.h"
@@ -70,14 +73,31 @@ static void event(uint32_t what)
         *(volatile uint32_t *)CFW_DISK_MODE_ADDR = 0;
 }
 
+/* For the debug sidecar (bt_sidecar.c): the log's hook and what the Debug
+ * page reads. The disk-mode word's place is filled in at init (the page). */
+extern void (*volatile cfw_bt_log_hook)(const char *prefix, const char *text); /* bt_debug.c */
+static struct cfw_bt_debug_interface debug_interface = {
+    .log_hook = &cfw_bt_log_hook,
+    .bt = &bt,
+    .dbg = &dbg,
+    .vol = &vol,
+    .pm = &pm,
+    .uart_stats = &cfw_bt_uart_stats,
+    .remote_presses = &remote_presses,
+    .power_mode = power_mode,
+    .clock_ms = clock_ms,
+};
+
 static const struct cfw_bt_interface interface = {
     .radio_on = cfw_bt_radio_on,
     .output_active = cfw_bt_output_active,
+    .debug = &debug_interface,
 };
 
 int cfw_plugin_init(const struct cfw_core_api *api)
 {
     core = api;
+    debug_interface.disk_mode = (volatile uint32_t *)CFW_DISK_MODE_ADDR;
     volatile uintptr_t *prefs = (volatile uintptr_t *)CFW_PREFS_ADDR;
     prefs[0] = (uintptr_t)api->preferences;
     prefs[1] = (uintptr_t)api->preferences ^ CFW_PREFS_KEY;

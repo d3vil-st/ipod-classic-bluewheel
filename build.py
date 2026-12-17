@@ -634,7 +634,11 @@ BLUETOOTH_PLUGIN = dict(
              "core/irq.c", "features/resampler_lock.c"],
     ui=["bluetooth.ui"], statusbar=True, cjk_glyphs=True,
     defines=["CFW_LOAD_EXTRA", "CFW_FEATURE_RESAMPLER_LOCK", "CFW_FEATURE_RESAMPLER_LOCK_BT_GATED",
-             "CFW_FEATURE_BT_STATUSBAR", "CFW_FEATURE_BT_DEEP_SLEEP"])
+             "CFW_FEATURE_BT_STATUSBAR", "CFW_FEATURE_BT_DEEP_SLEEP"],
+    # Debug > Bluetooth and > Bluetooth Log; with --bt-log the log goes to a file too.
+    sidecar=dict(sources=["bt/bt_sidecar.c", "bt/bt_debug.c"],
+                 ui=["bt_debug_page.ui", "bt_log_page.ui"],
+                 defines=["CFW_DEBUG_UI", "CFW_BT_SIDECAR"], bt_log=True))
 PLUGINS = {
     # Settings > Plugins (src/features/plugins_menu.c), a system plugin: in
     # safe mode it is where the plugin that broke a start is switched off.
@@ -791,6 +795,8 @@ def build_plugin(args, fw, descriptor, name, work, bank=None, parent=None):
         demo = ["-DCFW_BT_DEMO=1"]  # and a cable in the dock connector does not hold it off
     else:
         demo = []
+    if spec.get("bt_log") and getattr(args, "bt_log", False):
+        demo.append("-DCFW_BT_LOG_FILE=1")  # --bt-log: the sidecar saves the log
     defines = [f"-D{descriptor['define']}=1"] + [f"-D{d}=1" for d in spec.get("defines", [])] + demo
     defines.append(f"-DCFW_PLUGIN_ID={PROFILE_BITS[name]}u")  # its own id (plugin.h publish)
     if spec.get("dsp_programs"):
@@ -818,6 +824,8 @@ def build_plugin(args, fw, descriptor, name, work, bank=None, parent=None):
         head, _, tail = version.partition("+")
         defines += [f'-DCFW_SYSINFO_HEAD="{head}"', f'-DCFW_SYSINFO_TAIL="{tail}"']
     includes = [ROOT / "firmware" / fw, SRC / "core", SRC / "bt", SRC / "features", work]
+    if parent:  # the feature's generated headers (its menus' IDs), after the sidecar's own
+        includes.append(work.parent / name)
     return plugin_file.build(args.prefix, name + "-debug" if parent else name,
                              PROFILE_BITS[name], firmware_tag(descriptor), sources, defines,
                              includes, work, parent=parent)

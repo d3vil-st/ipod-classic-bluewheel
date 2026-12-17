@@ -248,7 +248,7 @@ void resync_check(void)
  * it once the mode is up and the browser exists; the release runs the boot
  * check. Disk mode (a boot on USB) is kept out by the worker loop, which
  * does nothing else while it lasts (bt.c cfw_bt_task). */
-#ifdef CFW_DEBUG_UI
+#ifdef CFW_BT_LOGGING
 /* Bluetooth > Log: "# <text> m:<power mode> b:<media browser>". */
 static void log_boot(const char *text)
 {

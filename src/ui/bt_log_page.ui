@@ -1,0 +1,7 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The Bluetooth plugin's debug sidecar (src/bt/bt_sidecar.c): Settings >
+     Debug > Bluetooth Log, the UART traffic and events, newest first. -->
+<ui>
+  <text id="CFW_BTD_Log" title="Bluetooth Log" file="bt_log.txt"/>
+  <settings-entry menu="CFW_BTD_Log" in="CFW_Debug"/>
+</ui>

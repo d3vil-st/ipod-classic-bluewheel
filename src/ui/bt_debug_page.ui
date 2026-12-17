@@ -1,0 +1,7 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The Bluetooth plugin's debug sidecar (src/bt/bt_sidecar.c): Settings >
+     Debug > Bluetooth, the worker's state, rewritten twice a second. -->
+<ui>
+  <text id="CFW_BTD_State" title="Bluetooth" file="bt_debug.txt"/>
+  <settings-entry menu="CFW_BTD_State" in="CFW_Debug"/>
+</ui>

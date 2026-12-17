@@ -284,6 +284,18 @@ class Builds(unittest.TestCase):
                     first = menus.plugin_first_id(build.PROFILE_BITS[name], sidecar=True)
                     self.assertIn(struct.pack("<I", first), image)  # its row's item
 
+    def test_the_bluetooth_log_goes_through_a_hook(self):
+        # The plugin has the log's producers and a hook that is 0 until its
+        # sidecar is loaded; the ring and the pages' text are the sidecar's.
+        feature, descriptor = self.build("bt", "2.0.4")
+        self.assertIn("cfw_bt_log_hook", feature.symbols)
+        self.assertNotIn("cfw_bt_debug_dump", feature.symbols)
+        sidecar = build.build_plugin(arguments(), "2.0.4", descriptor, "bt",
+                                     self.work / "2.0.4" / "bt-debug", parent=feature)
+        for name in ("cfw_bt_debug_dump", "cfw_bt_log_dump", "log_line", "cfw_bt_debug_state"):
+            self.assertIn(name, sidecar.symbols)
+        self.assertNotIn("cfw_bt_log_hook", sidecar.symbols)
+
     def sites(self, fw):
         """firmware/<fw>/sites.h and bindings.h: name -> value."""
         found = {}

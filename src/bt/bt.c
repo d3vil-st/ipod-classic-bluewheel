@@ -98,7 +98,7 @@ static void idle(void)
     dbg.idle_ticks = (uint8_t)ticks;
     refresh_check();
     dbg.heartbeat += cfw_bt_uart_wait(ticks) ? ticks : 1;
-#ifdef CFW_DEBUG_UI
+#ifdef CFW_BT_LOGGING
     static uint32_t spurious_logged;
     uint32_t spurious = cfw_bt_uart_stats.spurious;
     if (spurious != spurious_logged && (!spurious_logged || spurious - spurious_logged >= 1000)) {
@@ -1262,7 +1262,7 @@ static int query(const char *command, const char *reply)
 
 /* --- command sequences --------------------------------------------------- */
 
-#ifdef CFW_DEBUG_UI
+#ifdef CFW_BT_LOGGING
 /* Bluetooth > Log: "# <text> m:<power mode> u:<UCON> o:<port open>". */
 static void log_uart_state(const char *text)
 {
@@ -2383,11 +2383,11 @@ void cfw_bt_task(int argc, char **argv)
     (void)argv;
     hold_at_start();
     cfw_bt_uart_wake_init();
-#ifdef CFW_DEBUG_UI
+#ifdef CFW_BT_LOGGING
     int taken_logged = 0;
 #endif
     for (;;) {
-#ifdef CFW_DEBUG_UI
+#ifdef CFW_BT_LOGGING
         /* UCON no longer ours with the port open: iAP opened it (F5, or
          * S_ACC_REINIT after a deep-sleep wake). */
         if (cfw_bt_uart_taken() != taken_logged) {

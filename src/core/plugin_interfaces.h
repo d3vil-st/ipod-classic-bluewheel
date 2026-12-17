@@ -13,10 +13,13 @@
 #define CFW_ID_WAVEFORM 17u
 
 /* Bluetooth. radio_on: the module is powered; output_active: the I2S output
- * feeds it (a link is up), so the output runs at 44.1 kHz. */
+ * feeds it (a link is up), so the output runs at 44.1 kHz. debug: for the
+ * plugin's own debug sidecar (struct cfw_bt_debug_interface,
+ * src/bt/bt_debug_interface.h). */
 struct cfw_bt_interface {
     int (*radio_on)(void);
     int (*output_active)(void);
+    const void *debug;
 };
 
 #endif

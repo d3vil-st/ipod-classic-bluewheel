@@ -1,10 +1,31 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Bluetooth > Debug and > Log pages. */
+/* Bluetooth > Debug and > Log pages.
+ *
+ * As plugins this file is built twice. In the Bluetooth plugin it is only
+ * the log's producers' end: log_line hands a line to cfw_bt_log_hook, which
+ * is 0 until the debug sidecar is loaded. In the sidecar (CFW_BT_SIDECAR,
+ * bt_sidecar.c) it is everything a debug build has here, the log's ring and
+ * both pages' text, reading the worker's state through the plugin's debug
+ * interface (bt_sidecar.h turns the names used below into reads of it). */
 
 #include "bt_internal.h"
 #include "bt_uart.h"
 #include "osos.h"
 #include "extra.h" /* CFW_DISK_MODE_ADDR */
+#if defined(CFW_BT_SIDECAR)
+#include "bt_sidecar.h"
+#endif
+
+#if defined(CFW_PLUGIN) && !defined(CFW_BT_SIDECAR)
+void (*volatile cfw_bt_log_hook)(const char *prefix, const char *text);
+
+void log_line(const char *prefix, const char *text)
+{
+    void (*hook)(const char *, const char *) = cfw_bt_log_hook;
+    if (hook)
+        hook(prefix, text);
+}
+#endif
 
 #ifdef CFW_DEBUG_UI
 /* Bluetooth > Log (debug builds): the last LOG_ENTRIES lines of UART
@@ -35,6 +56,9 @@ void log_line(const char *prefix, const char *text)
     at_log.written++;
 }
 
+#endif
+
+#ifdef CFW_BT_LOGGING
 static unsigned append_dec(char *dst, unsigned used, unsigned cap, uint32_t value)
 {
     char digits[10];
@@ -52,6 +76,10 @@ static unsigned append_dec(char *dst, unsigned used, unsigned cap, uint32_t valu
 /* "# <text> <a>", and " <b>" unless b is LOG_NONE; decimal. */
 void log_event(const char *text, uint32_t a, uint32_t b)
 {
+#if defined(CFW_PLUGIN) && !defined(CFW_BT_SIDECAR)
+    if (!cfw_bt_log_hook)
+        return;
+#endif
     char line[CFW_BT_DEBUG_COLS + 1];
     unsigned used = str_append(line, 0, sizeof(line), text);
     used = str_append(line, used, sizeof(line), " ");
@@ -64,6 +92,7 @@ void log_event(const char *text, uint32_t a, uint32_t b)
 }
 #endif
 
+#if !defined(CFW_PLUGIN) || defined(CFW_BT_SIDECAR) /* the pages: not in the plugin itself */
 struct dump {
     volatile char *buf;
     unsigned pos, line_end;
@@ -290,7 +319,11 @@ void cfw_bt_log_save(void) {}
 
 void cfw_bt_debug_dump(volatile char *buf)
 {
+#if defined(CFW_BT_SIDECAR) /* the name is the struct's too: no macro for it */
+    volatile struct cfw_bt_uart_stats *u = cfw_bt_debug_state->uart_stats;
+#else
     volatile struct cfw_bt_uart_stats *u = &cfw_bt_uart_stats;
+#endif
     struct dump d = { buf, 0, CFW_BT_DEBUG_COLS, CFW_BT_DEBUG_BYTES };
 
     dump_fit(&d, bt.status[0] ? bt.status + 8 : "-"); /* skip "Status: " */
@@ -381,4 +414,4 @@ void cfw_bt_debug_dump(volatile char *buf)
         dump_line(&d);
     }
 }
-
+#endif

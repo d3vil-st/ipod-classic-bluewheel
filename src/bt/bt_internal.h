@@ -349,7 +349,13 @@ static inline unsigned str_append(char *dst, unsigned used, unsigned cap, const 
     return used;
 }
 
-#ifdef CFW_DEBUG_UI
+/* The log (Bluetooth > Log): debug builds have it; a plugin always has its
+ * producers, which write through a hook that is 0 until the debug sidecar is
+ * loaded (bt_debug.c), so the plugin is one build with and without it. */
+#if defined(CFW_DEBUG_UI) || defined(CFW_PLUGIN)
+#define CFW_BT_LOGGING 1
+#endif
+#ifdef CFW_BT_LOGGING
 #define LOG_NONE 0xffffffffu
 void log_line(const char *prefix, const char *text);
 void log_event(const char *text, uint32_t a, uint32_t b); /* "# text a b" */
