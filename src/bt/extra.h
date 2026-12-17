@@ -48,6 +48,12 @@
 #define CFW_EXTRA_ABI_ADDR         0x00738800
 #define CFW_EXTRA_LIMIT            0x007f0000
 #endif
+/* Bluetooth as one plugin (bt_plugin.c): no fixed address at all. The ABI
+ * page, with every word below, is a block of the plugin's own. */
+#if defined(CFW_PLUGIN) && !defined(__ASSEMBLER__)
+extern unsigned char cfw_bt_page[];
+#define CFW_EXTRA_ABI_ADDR         ((unsigned long)cfw_bt_page)
+#endif
 /* build.py passes LOAD_ADDR and LIMIT when the payload has a high section
  * (payload.lds.S): CFW_EXTRA then starts after it. These are the defaults. */
 #ifndef CFW_EXTRA_LOAD_ADDR

@@ -82,6 +82,23 @@ def add_slot(menus, template, view, source):
     menus.replace("View", template, join_blocks(blocks))
 
 
+def slots(menus):
+    """The slot in our own copies of the templates (the USB DAC screen's grey
+    bar, menus.py splash). By itself, for a plugin that has such copies and
+    is not the Bluetooth plugin: the stock templates and the sprites are that
+    plugin's, and its hook answers the slot's property wherever the slot is;
+    while it is not loaded the slot is empty, as it is with Bluetooth off.
+    Returns the slot's view ID and its sources by bar."""
+    sources = {}
+    for bar, prop in PROPERTIES.items():
+        sources[bar] = menus.allocate()
+        menus.add("SORC", sources[bar], join_blocks([(SORC, struct.pack("<III", POWER, prop, 1))]))
+    view = menus.allocate()
+    for copy, name in menus.statusbar_copies.items():
+        add_slot(menus, copy, view, sources[TEMPLATES[name]])
+    return view, sources
+
+
 def generate(menus, icons, out):
     """Bitmaps, the sources and the template overrides; writes statusbar_ui.h
     with the bitmap IDs. `icons` maps each of ICONS, and "dark-" + each, to a
@@ -93,16 +110,9 @@ def generate(menus, icons, out):
         menus.add("IMAG", rid, u32(rid))  # stock IMAGs hold their own ID
         menus.add("BMap", rid, bitmap.bmap_bgra(width, height, rgba))
         ids[name] = rid
-    sources = {}
-    for bar, prop in PROPERTIES.items():
-        sources[bar] = menus.allocate()
-        menus.add("SORC", sources[bar], join_blocks([(SORC, struct.pack("<III", POWER, prop, 1))]))
-    view = menus.allocate()
+    view, sources = slots(menus)
     for name, bar in TEMPLATES.items():
         add_slot(menus, menus.native(name), view, sources[bar])
-    # Our copies of them (the USB DAC screen's grey bar, menus.py splash).
-    for copy, name in menus.statusbar_copies.items():
-        add_slot(menus, copy, view, sources[TEMPLATES[name]])
     lines = ["#ifndef STATUSBAR_UI_GENERATED_H", "#define STATUSBAR_UI_GENERATED_H", ""]
     lines += [f"#define CFW_STATUSBAR_{name.upper().replace('-', '_')}_BMAP {rid:#x}u"
               for name, rid in ids.items()]

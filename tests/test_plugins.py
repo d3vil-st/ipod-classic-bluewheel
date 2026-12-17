@@ -341,6 +341,13 @@ class Builds(unittest.TestCase):
         built = self.payload_plugin("formats", {compile.CALL: 4, compile.BRANCH: 1})
         self.assertGreater(len(built.image), 170_000)  # the three DSP programs are in its file
 
+    def test_bluetooth(self):
+        # bt and ble: the status-bar getter and the codec's rate (pointers),
+        # the deep-sleep alarm and the resampler's two calls.
+        for name in ("bt", "ble"):
+            self.payload_plugin(name, {compile.POINTER: 2, compile.CALL: 3}, resources=True,
+                                ready=True)
+
     def test_the_interfaces_header_has_the_plugins_ids(self):
         text = (ROOT / "src/core/plugin_interfaces.h").read_text()
         ids = dict(re.findall(r"^#define CFW_ID_(\w+)\s+(\d+)u$", text, re.M))
@@ -414,6 +421,7 @@ class Profile(unittest.TestCase):
                      ["base", "--fw", "2.0.4", "--plugins", "nonesuch"],
                      ["base", "--fw", "2.0.4", "--plugins", "clock24", "--plugins-off", "clock24"],
                      ["base", "--fw", "2.0.4", "--plugins-off", "sysinfo"],  # a system plugin
+                     ["base", "--fw", "2.0.4", "--plugins", "bt,ble"],  # one of the two
                      ["base", "--fw", "2.0.4", "--plugins-off", "plugins"],
                      ["base", "--fw", "2.0.4", "--plugins", "all", "--without-firmware"]):
             with self.subTest(argv=argv), self.assertRaises(SystemExit):
@@ -464,6 +472,13 @@ class Recipe(unittest.TestCase):
                     self.assertEqual(entry["sidecar"]["sha256"], hashlib.sha256(side).hexdigest())
                     self.assertEqual(plugin.unpack(side)[0]["parent"], header["crc32"])
             self.assertEqual([f["name"] for f in manifest["files"] if f["debug"]], ["debug"])
+            # The signal meter's glyphs go into the bundle's fonts with the Bluetooth plugin.
+            self.assertEqual([f["name"] for f in manifest["files"] if "cjk_glyphs" in f],
+                             [n for n, spec in build.PLUGINS.items() if spec.get("cjk_glyphs")])
+            self.assertEqual({f["name"]: f["instead_of"] for f in manifest["files"]
+                              if "instead_of" in f},
+                             {n: spec["instead_of"] for n, spec in build.PLUGINS.items()
+                              if "instead_of" in spec})
             # Another profile's recipe has none.
             with contextlib.redirect_stdout(io.StringIO()):
                 build.main(["core", "--fw", "2.0.4", "--without-firmware", "--out", tmp])

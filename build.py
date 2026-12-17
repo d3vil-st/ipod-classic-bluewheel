@@ -618,11 +618,23 @@ def resolve_profile(name, fw):
 # in the store, so nothing switches it off. An installer puts it there or
 # leaves it out, and --plugins-off refuses it.
 #
+# Bluetooth is two plugins, as it is two features (FEATURE_GROUPS): `bt`, and
+# `ble` with the phone companion, the same sources and hooks. An iPod gets
+# one of them (ble's spec: instead_of="bt"): a build with both is refused, and
+# --plugins all leaves ble out.
+#
 # A spec's sidecar (its sources and .ui files): the feature's debug code, a
 # file of its own beside the feature's (plugins/<name>-debug.bwp), built
 # against that very file and loaded after it while the debug plugin is
 # loaded. It goes where the feature and the debug plugin both go. The feature
 # is built the same with and without it.
+BLUETOOTH_PLUGIN = dict(
+    sources=["bt/bt_plugin.c", "bt/bt.c", "bt/bt_menu.c", "bt/bt_devices.c", "bt/bt_power.c",
+             "bt/bt_debug.c", "bt/bt_uart.c", "bt/deep_sleep.c", "core/statusbar.c", "core/ui.c",
+             "core/irq.c", "features/resampler_lock.c"],
+    ui=["bluetooth.ui"], statusbar=True, cjk_glyphs=True,
+    defines=["CFW_LOAD_EXTRA", "CFW_FEATURE_RESAMPLER_LOCK", "CFW_FEATURE_RESAMPLER_LOCK_BT_GATED",
+             "CFW_FEATURE_BT_STATUSBAR", "CFW_FEATURE_BT_DEEP_SLEEP"])
 PLUGINS = {
     # Settings > Plugins (src/features/plugins_menu.c), a system plugin: in
     # safe mode it is where the plugin that broke a start is switched off.
@@ -641,10 +653,19 @@ PLUGINS = {
     "clicker": dict(sources=["features/clicker.c"], defines=["CFW_FEATURE_CLICKER"],
                     sidecar=dict(sources=["features/clicker_debug.c"], ui=["clicker_debug.ui"])),
     "clock24": dict(sources=["features/clock24.c"]),
+    # Bluetooth, the old builds' payload part and CFW_EXTRA in one file
+    # (src/bt/bt_plugin.c), with the status-bar icon, the resampler lock
+    # while a link is up and the earlier deep sleep. Before the USB DAC,
+    # whose Settings row follows its row.
+    "bt": BLUETOOTH_PLUGIN,
+    "ble": dict(BLUETOOTH_PLUGIN, ble=True, instead_of="bt",
+                defines=[*BLUETOOTH_PLUGIN["defines"], "CFW_BT_COMPANION"]),
     # Its fill is the core's audio source and its Backlight-class actions come
     # through the core (src/core/plugin_shared.c, plugin_settings.c).
     "usbdac": dict(sources=["features/usb_dac.c", "features/usb_dac_hooks.c", "core/irq.c"],
                    ui=["usb_dac.ui", "usb_dac_screen.ui"], defines=["CFW_FEATURE_USBDAC"],
+                   # Its screen's status bar has the Bluetooth plugin's icon too.
+                   statusbar_slots=True,
                    sidecar=dict(sources=["features/usb_dac_debug.c"], ui=["usb_dac_debug.ui"])),
     # The blocks it learns a waveform from and the end of disk mode come
     # from the core (src/core/plugin_shared.c).
@@ -723,13 +744,14 @@ def plugin_roots():
     the n-th ID of its plugin's block (toolkit/menus.py ROOT_SLOTS), in the
     order of the plugin's .ui files. For a row that goes `after` another
     plugin's when that plugin is on the iPod (usb_dac.ui: after CFW_BT). A
-    name two plugins have has both rows' items."""
+    name two plugins have (bt and ble: CFW_BT) has both rows' items."""
     roots = {}
     for name, spec in PLUGINS.items():
         first = menus.plugin_first_id(PROFILE_BITS[name])
         rows = []
         for ui in spec.get("ui", []):
-            document = menus.parse(SRC / "ui" / ui, {"revision": "-", "hash": "-"})
+            document = menus.parse(SRC / "ui" / ui, {"revision": "-", "hash": "-"},
+                                   ble=bool(spec.get("ble")))
             if document.root.kind != "splash" and not document.host:
                 rows.append(document.root.name)
         if spec.get("menu"):
@@ -776,7 +798,9 @@ def build_plugin(args, fw, descriptor, name, work, bank=None, parent=None):
             out=work, segmented=True, load_offset=descriptor["load_offset"],
             # No hash: the bundle's stamp would change the file under its checksum.
             substitutions={"revision": args.revision or git_revision(), "hash": "-"},
-            first_id=first, splice=True, roots=plugin_roots(),
+            first_id=first, splice=True, roots=plugin_roots(), ble=bool(spec.get("ble")),
+            statusbar_icons=STATUSBAR_ICONS if spec.get("statusbar") else None,
+            statusbar_slots=bool(spec.get("statusbar_slots")),
             hosts=debug_menus(fw, descriptor, bank) if parent else None)
         defines.append(f"-DCFW_PLUGIN_FIRST_ID={first:#x}u")
     if name == "sysinfo" and not parent:
@@ -1428,7 +1452,8 @@ def _main(argv=None):
         parser.error("--with, --high and --bt-log are for the Classic firmwares")
     chosen = {}  # plugin -> loaded at boot (False: on the iPod, switched off)
     for names, loaded in ((args.plugins, True), (args.plugins_off, False)):
-        for plugin_name in (PLUGINS if names == "all" else filter(None, names.split(","))):
+        everything = [p for p in PLUGINS if "instead_of" not in PLUGINS[p]]
+        for plugin_name in (everything if names == "all" else filter(None, names.split(","))):
             if plugin_name not in PLUGINS:
                 parser.error(f"unknown plugin {plugin_name} (plugins: {', '.join(PLUGINS)})")
             if plugin_name in chosen:
@@ -1437,6 +1462,10 @@ def _main(argv=None):
                 parser.error(f"{plugin_name} is a system plugin: on the iPod it always loads, "
                              "so it is in --plugins or left out")
             chosen[plugin_name] = loaded
+    for plugin_name in chosen:
+        other = PLUGINS[plugin_name].get("instead_of")
+        if other in chosen:
+            parser.error(f"{plugin_name} is {other} and more: an iPod gets one of the two")
     if chosen and "CFW_PLUGINS" not in (profile.get("defines") or []):
         parser.error(f"--plugins needs a profile with the plugin loader (base), not {args.profile}")
     if chosen and (args.emit_recipe or args.without_firmware):
@@ -1585,9 +1614,10 @@ def _main(argv=None):
     if "CFW_PLUGINS" in (profile.get("defines") or []):
         # The store the iPod starts with: the plugins put there switched off.
         plugin_file.seed_store(mse, sum(1 << PROFILE_BITS[p] for p, on in chosen.items() if not on))
-    if "bluetooth.ui" in profile.get("ui", []) and fw in SIGNAL_METER_FIRMWARES:
+    if (("bluetooth.ui" in profile.get("ui", []) or any(PLUGINS[p].get("cjk_glyphs") for p in chosen))
+            and fw in SIGNAL_METER_FIRMWARES):
         # The signal meter (Devices rows, right panel), baked by the font
-        # preflight hook (cfw_next_screen).
+        # preflight hook (cfw_next_screen). With the Bluetooth plugin too.
         for ppem in (16, 11):
             bundle.patch_rsrc_file(mse, f"Resources/Fonts/CJK{ppem}.ttf",
                                    lambda font, ppem=ppem: glyphs.patch_cjk(font, ppem))
@@ -1650,6 +1680,14 @@ def plugins_manifest(plugins, out):
             "always": bool(PLUGINS[built.name].get("always")),
             # The plugin while it is loaded its sidecars are: an installer's debug switch.
             "debug": bool(PLUGINS[built.name].get("debug")),
+            # The plugin this one stands in for: an iPod gets one of the two.
+            **({"instead_of": PLUGINS[built.name]["instead_of"]}
+               if "instead_of" in PLUGINS[built.name] else {}),
+            # What the bundle needs beside the plugin's file when it goes on
+            # the iPod: the signal meter's glyphs in the CJK fonts, the op a
+            # Bluetooth build's recipe has (mse_ops cjk_glyphs).
+            **({"cjk_glyphs": {"font": "Resources/Fonts/CJK{ppem}.ttf", "ppems": [16, 11]}}
+               if PLUGINS[built.name].get("cjk_glyphs") else {}),
             **blob_of(built),
             **({"sidecar": blob_of(built.sidecar)} if built.sidecar else {}),
         })
