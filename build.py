@@ -704,6 +704,27 @@ def plugin_names(work):
     return out
 
 
+def plugin_roots():
+    """The plugins' Settings rows by their .ui root names, each row's item:
+    the n-th ID of its plugin's block (toolkit/menus.py ROOT_SLOTS), in the
+    order of the plugin's .ui files. For a row that goes `after` another
+    plugin's when that plugin is on the iPod (usb_dac.ui: after CFW_BT). A
+    name two plugins have has both rows' items."""
+    roots = {}
+    for name, spec in PLUGINS.items():
+        first = menus.plugin_first_id(PROFILE_BITS[name])
+        rows = []
+        for ui in spec.get("ui", []):
+            document = menus.parse(SRC / "ui" / ui, {"revision": "-", "hash": "-"})
+            if document.root.kind != "splash" and not document.host:
+                rows.append(document.root.name)
+        if spec.get("menu"):
+            rows.append("CFW_Plugins")  # plugins_menu_ui
+        for slot, row in enumerate(rows):
+            roots.setdefault(row, []).append(first + slot)
+    return roots
+
+
 def debug_menus(fw, descriptor, bank):
     """The debug plugin's menus by name, each its (ITEM table, screen): where
     the sidecars' pages get their rows (toolkit/menus.py hosts). Its .ui
@@ -739,7 +760,7 @@ def build_plugin(args, fw, descriptor, name, work, bank=None, parent=None):
             out=work, segmented=True, load_offset=descriptor["load_offset"],
             # No hash: the bundle's stamp would change the file under its checksum.
             substitutions={"revision": args.revision or git_revision(), "hash": "-"},
-            first_id=first, splice=True,
+            first_id=first, splice=True, roots=plugin_roots(),
             hosts=debug_menus(fw, descriptor, bank) if parent else None)
         defines.append(f"-DCFW_PLUGIN_FIRST_ID={first:#x}u")
     defines += ["-DCFW_DEBUG_UI=1"] if args.debug else []

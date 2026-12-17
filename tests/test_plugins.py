@@ -419,14 +419,14 @@ def host_binary(directory, source):
     return binary
 
 
-def splice_menus(fw, ui, bank=None, first_id=None):
+def splice_menus(fw, ui, bank=None, first_id=None, roots=None):
     """`ui` generated as a plugin's (splice mode) into a scratch directory:
     the Menus, with its splices."""
     descriptor = build.json.loads((ROOT / "firmware" / fw / "firmware.json").read_text())
     collected = menus.Menus(bank or stock.Stock(ROOT, fw, descriptor).bank(),
                             descriptor["resources"],
                             first_id or menus.plugin_first_id(build.PROFILE_BITS["debug"]),
-                            splice=True)
+                            splice=True, roots=roots)
     collected.compile(menus.parse(ROOT / "src/ui" / ui, {"revision": "r", "hash": "-"}))
     return collected, descriptor
 
@@ -491,6 +491,35 @@ class Menus(unittest.TestCase):
                 self.assertIn(b"CFW_CKD_Open", bytes(append[4].data))
                 for _, resource in collected.added:
                     self.assertTrue(first <= resource < first + menus.PLUGIN_IDS // 2)
+
+    def test_a_toggle_row_and_its_preview_are_splices(self):
+        # A root <toggle> (usb_dac.ui): its Clicker-style row into Settings
+        # after the first anchor there is (another plugin's row when that
+        # plugin is on the iPod, else a stock one), the preview's layout at
+        # the end of the Settings screen's list of layouts, and the row's two
+        # events; no stock resource is replaced.
+        for fw in FIRMWARES:
+            with self.subTest(fw=fw):
+                bluetooth = menus.plugin_first_id(build.PROFILE_BITS["bt"])
+                collected, descriptor = splice_menus(
+                    fw, "usb_dac.ui", first_id=menus.plugin_first_id(build.PROFILE_BITS["usbdac"]),
+                    roots={"CFW_BT": bluetooth})
+                names = descriptor["resources"]
+                first = menus.plugin_first_id(build.PROFILE_BITS["usbdac"])
+                row, layout, events = collected.splices
+                self.assertEqual(row[:4], (menus.SPLICE_INSERT, "ITEM", names["SettingsMenu_Items"],
+                                           [bluetooth, names["SettingsMenu_ListItem_About"]]))
+                self.assertEqual(struct.unpack_from("<I", row[4].data, 8 + 0x30)[0], first)
+                self.assertEqual(layout[:4], (menus.SPLICE_INSERT, "SLst",
+                                              names["SettingsMenus_Main_Screen"], []))
+                self.assertEqual(struct.unpack_from("<II", layout[4].data),
+                                 (len(layout[4]) - 8, 0))
+                self.assertEqual(events[:4] + events[5:],
+                                 (menus.SPLICE_APPEND, "CEVT", names["SettingsMenus_Main_Screen"],
+                                  [], 2))
+                self.assertIn(b"CFW_DAC_Enabled_Toggle", bytes(events[4].data))
+                for _, resource in collected.added:
+                    self.assertTrue(first + menus.ROOT_SLOTS <= resource < first + menus.PLUGIN_IDS)
 
     def test_a_row_goes_after_a_row_or_into_a_menu(self):
         with tempfile.TemporaryDirectory() as tmp:
