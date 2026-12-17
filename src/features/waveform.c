@@ -413,9 +413,9 @@ __attribute__((target("arm"), optimize("O2"))) void cfw_waveform_audio_block(con
     learner.frames += count;
 }
 
-#if !defined(CFW_FEATURE_USBDAC)
+#if !defined(CFW_FEATURE_USBDAC) && !defined(CFW_PLUGIN)
 /* Without the USB DAC, whose fill wrapper calls cfw_waveform_audio_block, ours goes between the I2S device and the
- * mixer's fill (waveform_hooks.c). */
+ * mixer's fill (waveform_hooks.c). A plugin is an observer of the core's (cfw_plugin_init). */
 static void *volatile stock_fill;
 
 PATCH_ARM void cfw_waveform_fill(uint32_t frames, void **out)
@@ -727,9 +727,9 @@ void cfw_waveform_database_changed(void)
     cache.requested = 0;
 }
 
-#if !defined(CFW_LOAD_EXTRA)
+#if !defined(CFW_LOAD_EXTRA) && !defined(CFW_PLUGIN)
 /* Without Bluetooth, whose disk_mode.c wraps DiskMode_Exit's two calls and calls cfw_waveform_database_changed, ours
- * wrap them (waveform_hooks.c). */
+ * wrap them (waveform_hooks.c). A plugin hears of them from the core (cfw_plugin_init). */
 PATCH_ARM int cfw_waveform_disk_mode_exit(void *a, void *b, void *c, void *d)
 {
     int result = OSOS_CALL(OSOS_DISK_MODE_EXIT, int (*)(void *, void *, void *, void *))(a, b, c, d);
@@ -1420,4 +1420,25 @@ PATCH_ARM void cfw_waveform_bar_draw(void *bar, void *argument, const int32_t *d
     if (width > 0)
         draw_growing(bar, width);
 }
+
+#if defined(CFW_PLUGIN)
+/* As a plugin (src/core/plugin.h): the audio blocks and disk mode's end come from the core's hooks
+ * (src/core/plugin_shared.c), which other plugins share. The boot-time database load is among the ends it tells of, so
+ * the learner starts at boot. */
+#include "plugin.h"
+
+static void event(uint32_t what)
+{
+    if (what == CFW_EVENT_DISK_MODE_EXIT)
+        cfw_waveform_database_changed();   /* the iPod may have been synced: read the waveforms again */
+}
+
+int cfw_plugin_init(const struct cfw_core_api *api)
+{
+    cfw_waveform_boot();
+    api->audio_observer(cfw_waveform_audio_block);
+    api->events(event);
+    return 0;
+}
+#endif
 #endif

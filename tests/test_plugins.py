@@ -311,6 +311,29 @@ class Builds(unittest.TestCase):
                 for hook in plugin.unpack(built.data)[3]:
                     self.assertNotIn(hook[1], taken, (fw, name))
 
+    def payload_plugin(self, name, kinds, resources=False, ready=False):
+        """A feature that was a payload profile, as a plugin: from the
+        profile's sources, with what the payload's framework did for it asked
+        of the core at cfw_plugin_init. Its hooks by kind, whether it has
+        menus and a cfw_plugin_ready; returns its 2.0.4 build."""
+        for fw in FIRMWARES:
+            with self.subTest(fw=fw, plugin=name):
+                built, _ = self.build(name, fw)
+                header, image, relocs, hooks = plugin.unpack(built.data)
+                self.assertNotEqual(header["init"], plugin.NONE)
+                counted = {}
+                for kind, *_ in hooks:
+                    counted[kind] = counted.get(kind, 0) + 1
+                self.assertEqual(counted, kinds)
+                self.assertEqual(header["resources"] != plugin.NONE, resources)
+                self.assertEqual(header["ready"] != plugin.NONE, ready)
+        return self.build(name, "2.0.4")[0]
+
+    def test_waveform(self):
+        # The fill and disk mode's exit are the core's now: the bar's draw,
+        # four words of its place on Now Playing, the artwork task's call.
+        self.payload_plugin("waveform", {compile.POINTER: 1, compile.WORD: 4, compile.CALL: 1})
+
     def test_sysinfo_reports_the_loaded_plugins(self):
         built, _ = self.build("sysinfo", "2.0.4")
         header, image, relocs, hooks = plugin.unpack(built.data)

@@ -641,6 +641,11 @@ PLUGINS = {
     "clicker": dict(sources=["features/clicker.c"], defines=["CFW_FEATURE_CLICKER"],
                     sidecar=dict(sources=["features/clicker_debug.c"], ui=["clicker_debug.ui"])),
     "clock24": dict(sources=["features/clock24.c"]),
+    # The blocks it learns a waveform from and the end of disk mode come
+    # from the core (src/core/plugin_shared.c).
+    "waveform": dict(sources=["features/waveform.c", "features/wavelearn.c",
+                              "features/waveform_hooks.c", "core/irq.c"],
+                     defines=["CFW_FEATURE_WAVEFORM"]),
     # No resampler plugin: the lock is there for Bluetooth, whose plugin
     # carries it (the old builds' `resampler` profile stays what it was).
     # A system plugin: what flash.py --identify and an installer read of the
