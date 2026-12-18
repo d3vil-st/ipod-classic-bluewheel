@@ -225,26 +225,80 @@ read. Classic only (2.0.4, 2.0.5, 1.1.2).
 | `bt` | Bluetooth, as the `bt` profile: the menu, the status-bar icon, the resampler lock while a link is up, the earlier deep sleep |
 | `ble` | `bt` with the phone companion, as the `ble` profile. An iPod gets `bt` or `ble`, not both |
 | `usbdac` | The USB DAC, as the `usbdac` profile: the Audio mode of Settings › USB Mode |
-| `usbmode` | Settings › USB Mode, the row itself: Disk, and the modes of the plugins that are loaded (Audio: `usbdac`). It goes on the iPod with a plugin that needs it and has no switch of its own |
+| `usbmode` | Settings › USB Mode, the row itself: Disk, and the modes of the plugins that are loaded (Audio: `usbdac`, Screen: `remote`), so a switch of two or of three. It goes on the iPod with a plugin that needs it and has no switch of its own |
 | `formats` | FLAC, Opus and Vorbis, as the `formats` profile; the three DSP programs are in its file |
 | `waveform` | The waveform seek bar, as the `waveform` profile |
 | `albumyear`, `clicker`, `clock24`, `simpleiap` | As their profiles |
+| `remote` | The iPod's screen and buttons on a computer over USB (below): the Screen mode of Settings › USB Mode |
 
 There is no `resampler` plugin: the lock is there for Bluetooth, whose plugins
 carry it.
+
+### The screen and the buttons over USB (`remote`)
+
+With the `remote` plugin Settings › USB Mode has a third value, Screen. In
+it (from the next time the iPod is plugged in) the iPod has a second USB
+interface beside the disk's, and `remote.py` shows its screen in a window and
+works its buttons:
+
+    python3 build.py base --fw 2.0.4 --plugins all
+    python3 remote.py view            # arrows: Menu, Play/Pause, Previous, Next;
+                                      # Enter: the centre button; mouse wheel: the wheel
+    python3 remote.py shot screen.png
+    python3 remote.py record film.mp4 --seconds 20
+
+The disk stays with the computer meanwhile, mounted or not, and `flash.py`
+works as ever; the menus are on the screen once the computer has ejected the
+disk (the iPod stays on the cable). `remote.py` needs libusb and SDL 2, and
+ffmpeg for `record`. Run on the 1.1.2 iPod with Linux so far; 2.0.4 and 2.0.5
+build and have not been run.
+
+Screen mode changes what the iPod tells a computer it is: the disk
+configuration's descriptor gets one more interface (vendor class 0xFF,
+subclass 'B', protocol 'W'; bulk endpoints 0x81 in and 0x04 out, which the
+disk configuration leaves free). In Disk mode the descriptors are Apple's.
+Audio and Screen do not go together: as a sound card the iPod has no disk
+configuration, uses both of its "in" endpoints and runs at full speed.
+
+For another client (an installer's own viewer): a request is 16 bytes out,
+the answer 16 bytes in and then, as a transfer of its own, the bytes it
+announces; little-endian.
+
+    request  "BWRQ", u16 what, u16 tag, u32 a, u32 b
+    answer   "BWRP", u16 what, u16 tag, u32 status, u32 length
+
+| `what` | Request | Answer |
+|---|---|---|
+| 1 info | | u32 version (1), columns, rows, state, the iPod's clock in microseconds; 32 bytes |
+| 2 frame | | u32 state, background 0x00RRGGBB, layer count, 0; then 36 bytes a layer, the lowest first |
+| 3 layer | a = the layer's place in the frame's list, + plane << 8; b = that frame's state | the layer's bytes, or status 3 when the iPod has shown another frame since |
+| 4 input | a = 0 press and release, 1 down, 2 up, with b the key (0x6e Menu, 0x6f centre, 0x10 Play/Pause, 0x5a Next, 0x59 Previous); a = 3: the wheel turned by b steps, signed, 96 a turn | |
+
+Status 0 is done, 1 an unknown request, 2 a bad argument, 3 stale. The
+iPod's display blends layers in hardware, so a picture is the background and
+then each layer drawn over it. A layer (`struct remote_layer` in
+src/features/remote.c): u8 kind (1 pixels, 2 video), u8 format (the pixels:
+3 = 16 bits 5-6-5, 6 = 32 bits, 7 = 32 bits with alpha; blue first), u8 blend
+(1 as it is, 5 by each pixel's alpha, 9 by the next byte for all of it), u8
+alpha, i16 x, y, u16 columns, rows on the screen, u16 a row's bytes and the
+first pixel's offset, u32 the bytes to ask for; for video the part of its
+planes shown (left, top, right, bottom), the chroma planes' row bytes and
+bytes (plane 0 luma, 1 and 2 chroma, half the size each way). `state` changes
+when the iPod shows a new frame, which it draws out of sight first: read the
+layers when it changes, and again if it changed meanwhile.
 
 **System plugins** (`plugins`, `sysinfo`) load whenever their file is on the
 iPod and are not switched off anywhere; an installer puts them there or leaves
 them out.
 
-**What a plugin needs** is another plugin's file on the iPod with it:
-`usbdac` needs `usbmode`, which has its row. `build.py` adds it by itself, an
-installer does the same from the recipe's `requires`. Such a shared plugin
-has no row in Settings › Plugins and is never switched off, but unlike a
-system plugin it is not loaded after a start that failed. There is no more of
-a dependency system than that: plugins find each other when they are loaded,
-and one whose partner is missing does without (the DAC then stays off: the
-iPod is a disk).
+**What a plugin needs** is another plugin's file on the iPod with it: `usbdac`
+and `remote` need `usbmode`, which has their row. `build.py` adds it by
+itself, an installer does the same from the recipe's `requires`. Such a
+shared plugin has no row in Settings › Plugins and is never switched off, but
+unlike a system plugin it is not loaded after a start that failed. There is
+no more of a dependency system than that: plugins find each other when they
+are loaded, and one whose partner is missing does without (the DAC and the
+screen then stay off: the iPod is a disk).
 
 **What is switched off** is a bitmask in a block of the firmware partition
 that every stock bundle leaves empty (bundle offset 0x2000), not a file: the
@@ -281,8 +335,8 @@ entry (schema `bluewheel-plugins-v1`) and every plugin as a blob beside it:
   - `sidecar` (`blob`, `size`, `sha256`, `ram`): its debug file, to put at
     `<directory>/<name>-debug<suffix>` when the debug plugin goes too;
   - `instead_of`: the plugin it stands in for (`ble` for `bt`): one of the two;
-  - `requires`: the plugins to put on the iPod with it (`usbmode` for
-    `usbdac`);
+  - `requires`: the plugins to put on the iPod with it (`usbmode` for `usbdac`
+    and `remote`);
   - `shared`: a plugin that is there for others (`usbmode`): put there when
     one that requires it is, with no switch of its own;
   - `cjk_glyphs`: the bundle's CJK fonts get the signal meter's glyphs when

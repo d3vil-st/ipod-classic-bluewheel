@@ -375,6 +375,46 @@ class Builds(unittest.TestCase):
                 names = list(build.PLUGINS)
                 self.assertLess(names.index(needed), names.index(name), (name, needed))
 
+    def test_remote(self):
+        # The screen and buttons over USB: the configuration descriptor's
+        # reply, and the disk handler's "configured" and "reset" slots. Its
+        # interface is there in the Screen mode of Settings > USB Mode.
+        for fw in FIRMWARES:
+            with self.subTest(fw=fw):
+                built, _ = self.build("remote", fw)
+                header, image, relocs, hooks = plugin.unpack(built.data)
+                counted = {}
+                for kind, *_ in hooks:
+                    counted[kind] = counted.get(kind, 0) + 1
+                self.assertEqual(counted, {compile.CALL: 1, compile.POINTER: 2})
+                self.assertEqual(header["init"], plugin.NONE)
+                self.assertNotEqual(header["ready"], plugin.NONE)
+                self.assertEqual(header["resources"], plugin.NONE)
+        self.assertEqual(build.PLUGINS["remote"]["requires"], ["usbmode"])
+
+    def test_the_client_and_the_plugin_agree_on_the_protocol(self):
+        # remote.py's structs against src/features/remote.c's: the sizes its
+        # _Static_assert names, and the numbers of the requests and states.
+        import remote
+        source = (ROOT / "src" / "features" / "remote.c").read_text()
+        sizes = re.search(r"sizeof\(struct remote_request\) == (\d+) && "
+                          r"sizeof\(struct remote_reply\) == (\d+) &&\s+"
+                          r"sizeof\(struct remote_info\) == (\d+) && "
+                          r"sizeof\(struct remote_frame\) == (\d+) &&\s+"
+                          r"sizeof\(struct remote_layer\) == (\d+)", source)
+        self.assertEqual([int(n) for n in sizes.groups()],
+                         [remote.REQUEST.size, remote.REPLY.size, remote.INFO.size,
+                          remote.FRAME.size, remote.LAYER.size])
+        self.assertIn("enum { REMOTE_INFO = 1, REMOTE_FRAME, REMOTE_LAYER, REMOTE_INPUT };", source)
+        self.assertEqual((remote.WHAT_INFO, remote.WHAT_FRAME, remote.WHAT_LAYER,
+                          remote.WHAT_INPUT), (1, 2, 3, 4))
+        self.assertIn("enum { REMOTE_OK = 0, REMOTE_UNKNOWN, REMOTE_BAD, REMOTE_STALE };", source)
+        self.assertEqual(remote.STATUS, ("done", "unknown request", "bad argument", "stale"))
+        self.assertIn("enum { INPUT_PRESS = 0, INPUT_DOWN, INPUT_UP, INPUT_WHEEL };", source)
+        self.assertEqual((remote.PRESS, remote.DOWN, remote.UP, remote.WHEEL), (0, 1, 2, 3))
+        self.assertIn(f"#define REQUEST_MAGIC 0x{int.from_bytes(b'BWRQ', 'little'):08x}u", source)
+        self.assertIn(f"#define REPLY_MAGIC   0x{int.from_bytes(b'BWRP', 'little'):08x}u", source)
+
     def test_formats(self):
         built = self.payload_plugin("formats", {compile.CALL: 4, compile.BRANCH: 1})
         self.assertGreater(len(built.image), 170_000)  # the three DSP programs are in its file

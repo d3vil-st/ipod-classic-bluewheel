@@ -390,15 +390,17 @@ PROFILE_BITS = {
     "resampler": 6, "lba48": 7, "sysinfo": 8,
     "high": 9, "debug": 10, "btlog": 11, "demo": 12, "rating": 13,
     "nowplaying": 14, "usbdac": 15, "simpleiap": 16, "waveform": 17, "plugins": 18,
-    "usbmode": 20,
+    "remote": 19, "usbmode": 20,
 }
 # Bits of plugins that are no feature of the old builds (PLUGINS): installers
 # decode them like the flags.
 PLUGIN_NOTES = {
     "plugins": "Settings > Plugins: the plugins on the iPod, each switched on or off for the "
                "next start. It always loads, also after a start a plugin broke.",
+    "remote": "The iPod's screen and buttons for a connected computer (remote.py), over a USB "
+              "interface of its own beside the disk's: the Screen mode of Settings > USB Mode.",
     "usbmode": "Settings > USB Mode: what the iPod is for a computer, Disk or a mode of a loaded "
-               "plugin (Audio: usbdac). On the iPod with the plugins that have a mode.",
+               "plugin (Audio: usbdac, Screen: remote). On the iPod with those plugins.",
 }
 # Bits 0..30, so the mask stays a positive 32-bit int.
 missing = sorted({*FEATURES, *FEATURE_VARIANTS, *NAME_FLAGS} - set(PROFILE_BITS))
@@ -683,6 +685,10 @@ PLUGINS = {
                    # Its screen's status bar has the Bluetooth plugin's icon too.
                    statusbar_slots=True,
                    sidecar=dict(sources=["features/usb_dac_debug.c"], ui=["usb_dac_debug.ui"])),
+    # The screen and the buttons for a computer, over a USB interface of its
+    # own beside the disk's, in the Screen mode of Settings > USB Mode.
+    "remote": dict(sources=["features/remote.c"], requires=["usbmode"], title="Screen over USB",
+                   description=PLUGIN_NOTES["remote"]),
     # The blocks it learns a waveform from and the end of disk mode come
     # from the core (src/core/plugin_shared.c).
     "waveform": dict(sources=["features/waveform.c", "features/wavelearn.c",

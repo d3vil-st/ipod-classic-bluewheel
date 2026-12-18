@@ -244,3 +244,19 @@
  * The 2.0.4 pair, found by its instructions. */
 #define OSOS_RSRC_MOUNT_VOLUME                  0x08040cf8u
 #define OSOS_RSRC_MOUNT_CALL                    0x08045b08u
+/* The remote plugin's USB interface beside the disk's (src/features/remote.c):
+ * the device's descriptor getter get(device, &length) and its one call (the
+ * reply to GET_DESCRIPTOR), where the disk configuration's descriptor gets
+ * our interface on its end; the generic transfer from the host,
+ * read(device, endpoint, buffer, bytes, &done, async), as OSOS_USB_WRITE to
+ * it; and two slots of the disk handler's vtable, configured(handler,
+ * high_speed) and reset(handler), where our endpoints are set up and stopped
+ * with the disk's. The 2.0.4 ones, found by
+ * their instructions. */
+#define OSOS_USB_GET_DESCRIPTOR                 0x08256dd4u
+#define OSOS_REMOTE_GET_DESCRIPTOR_CALL         0x08255df8u
+#define OSOS_USB_READ                           0x082574b8u
+#define OSOS_REMOTE_MSC_ON_CONFIGURED_SLOT      0x088f0014u
+#define OSOS_REMOTE_MSC_ON_CONFIGURED           0x081389dcu
+#define OSOS_REMOTE_MSC_RESET_SLOT              0x088f0018u
+#define OSOS_REMOTE_MSC_RESET                   0x081389a8u

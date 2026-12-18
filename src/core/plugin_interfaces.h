@@ -29,7 +29,7 @@ struct cfw_bt_interface {
  * the mode set there, Disk when that mode's plugin has not offered it. Ask
  * when the computer enumerates the iPod: the choice may change while it is
  * plugged in and counts from the next time. */
-enum { CFW_USB_DISK = 0, CFW_USB_AUDIO, CFW_USB_MODES };
+enum { CFW_USB_DISK = 0, CFW_USB_AUDIO, CFW_USB_SCREEN, CFW_USB_MODES };
 struct cfw_usbmode_interface {
     void (*offer)(uint32_t mode);
     uint32_t (*chosen)(void);

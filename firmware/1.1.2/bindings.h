@@ -198,6 +198,17 @@
  * the audio.* Silver bindings are the same as 2.0.4. */
 #define OSOS_INPUT_KEY_EVENT          0x08170e94u
 
+/* The click wheel as its driver leaves it for the UI: the state (a "told"
+ * byte at +0, the position at +0xc in the wheel's own steps, 96 a turn, and
+ * at +0x10 the position the UI last read), the routine that notes the time
+ * of a move, for the speed, and the one that tells the UI (it sets "told" and
+ * queues the wheel message; the driver calls it only while "told" is 0). The
+ * remote plugin turns the wheel through them (src/features/remote.c). The 2.0.4 three, found by their
+ * instructions. */
+#define OSOS_WHEEL_STATE              0x089116d8u
+#define OSOS_WHEEL_STAMP              0x08063de4u
+#define OSOS_WHEEL_NOTIFY             0x08063e74u
+
 /* The audio.* key handlers (2.0.4 bindings.h), called on the UI task so no
  * key event wakes the backlight. 1.1.2 has them as TSilverGlobalCntlr
  * virtuals (vtable 0x088d8854: +0x1c4 play/pause, +0x1c8 next,

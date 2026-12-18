@@ -4,6 +4,8 @@
  *
  *   Disk    the iPod as Apple made it: a disk
  *   Audio   a USB sound card (the usbdac plugin)
+ *   Screen  a disk that also shows its screen and takes its buttons from
+ *           the computer (the remote plugin)
  *
  * The row is not the plugin's whose mode it shows: it offers the modes of
  * the plugins that are loaded, however many. A plugin with a mode
@@ -71,8 +73,9 @@ static void offer(uint32_t mode)
  * phrases), and the Settings right panel, which reads the same Str. */
 static void render(void)
 {
-    static const uint32_t phrases[CFW_USB_MODES] = {CFW_USB_T_Disk, CFW_USB_T_Audio};
-    static const char *const english[CFW_USB_MODES] = {"Disk", "Audio"};
+    static const uint32_t phrases[CFW_USB_MODES] = {CFW_USB_T_Disk, CFW_USB_T_Audio,
+                                                    CFW_USB_T_Screen};
+    static const char *const english[CFW_USB_MODES] = {"Disk", "Audio", "Screen"};
     uint32_t mode = chosen(), length = 0;
     const char *text = osos_localized_string(phrases[mode]);
     if (!text)

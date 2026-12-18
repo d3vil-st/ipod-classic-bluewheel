@@ -268,6 +268,16 @@
  * for the UI task, which runs the bound Silver action, e.g. audio.next.up. */
 #define OSOS_INPUT_KEY_EVENT          0x08191c74u
 
+/* The click wheel as its driver leaves it for the UI: the state (a "told"
+ * byte at +0, the position at +0xc in the wheel's own steps, 96 a turn, and
+ * at +0x10 the position the UI last read), the routine that notes the time
+ * of a move, for the speed, and the one that tells the UI (it sets "told" and
+ * queues the wheel message; the driver calls it only while "told" is 0). The
+ * remote plugin turns the wheel through them (src/features/remote.c). */
+#define OSOS_WHEEL_STATE              0x089ca550u
+#define OSOS_WHEEL_STAMP              0x0807c8c8u
+#define OSOS_WHEEL_NOTIFY             0x0807c958u
+
 /* What the audio.* keys run (TSilverGlobalCntlr_HandleAction 0x081c3098),
  * called straight on the UI task so no key event is made: every key release
  * goes through PowerCtx_KeyPreHandler 0x0819a848, which posts user activity
