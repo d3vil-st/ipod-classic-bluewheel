@@ -42,7 +42,9 @@
 #include "osos.h"
 #include "patch.h"
 #include "sites.h"
+#if !defined(CFW_PLUGIN) /* as a plugin the Settings row is the usbmode plugin's */
 #include "usb_dac_ui.h"
+#endif
 #include "usb_dac_screen_ui.h"
 #if defined(CFW_PLUGIN)
 /* As a plugin (src/core/plugin.h): cfw_plugin_init, at the end, in place of
@@ -242,6 +244,16 @@ void cfw_usbdac_boot(volatile uint8_t *record)
     dac.magic = DAC_MAGIC;
 }
 
+#if defined(CFW_PLUGIN)
+/* As a plugin: Audio is one mode of Settings > USB Mode, the usbmode
+ * plugin's row and setting (the same Preferences byte); without that plugin
+ * the iPod is a disk. */
+int cfw_usbdac_enabled(void)
+{
+    const struct cfw_usbmode_interface *mode = core && ready() ? core->lookup(CFW_ID_USBMODE) : 0;
+    return mode && mode->chosen() == CFW_USB_AUDIO;
+}
+#else
 /* 0xc0: probe 1's 0xa0 "On" reads as Off, so a probe-1 iPod comes back in
  * disk mode after this build is flashed. */
 enum { PREFS_MAGIC = 0xc0, PREFS_MAGIC_MASK = 0xe0, PREFS_ON = 1 };
@@ -275,6 +287,7 @@ static void set_enabled(int on)
         record[OSOS_PREFS_DIRTY] = 1;
     }
 }
+#endif
 
 /* Bluetooth on (CFW_EXTRA's worker): the I2S output feeds the module, a
  * 44.1 kHz slave (as the resampler lock holds the player there), so the DAC
@@ -313,9 +326,10 @@ static uint32_t text_length(const char *text)
     return n;
 }
 
-/* UI task: the toggle's blue value. */
 static void notify_value(uint32_t property);
 
+#if !defined(CFW_PLUGIN)
+/* UI task: the toggle's blue value. */
 static void render(void)
 {
     /* "Audio" / "Disk" in the current language (usb_dac.ui phrases). */
@@ -330,6 +344,7 @@ static void render(void)
      * 0x8900 source): repaint it in place, as bt_menu.c's settings_notify. */
     notify_value(CFW_DAC_Enabled_Value);
 }
+#endif
 
 /* --- the iPod volume (the UI task's Volume_Set) ------------------------ */
 
@@ -622,10 +637,12 @@ void cfw_usbdac_settings_init(void *model)
     if (model)
         dac.settings_model = model;
     link_ui_task();
+#if !defined(CFW_PLUGIN)
     if (dac.rendered)
         return;
     dac.rendered = 1;
     render();
+#endif
 }
 
 static int action_is(const char *action, const char *name)
@@ -646,10 +663,13 @@ int cfw_usbdac_action(const char *action, uint32_t argument)
 {
     if (argument == OSOS_ACTION_SUPPORT_QUERY || !ready())
         return 1;
+#if !defined(CFW_PLUGIN)
     if (action_is(action, "CFW_DAC_Enabled_Toggle")) {
         set_enabled(!cfw_usbdac_enabled());
         render();
-    } else if (action_is(action, "CFW_DAC_Wheel")) {
+    } else
+#endif
+    if (action_is(action, "CFW_DAC_Wheel")) {
         screen_wheel(argument);
     } else if (action_is(action, "CFW_DAC_PlayPause")) {
         hid_key(HID_PLAYPAUSE);
@@ -1840,5 +1860,13 @@ int cfw_plugin_init(const struct cfw_core_api *api)
     api->properties(plugin_property);
     api->audio_source(dac_source);
     return 0;
+}
+
+/* Every plugin is loaded: Audio joins Settings > USB Mode. */
+void cfw_plugin_ready(const struct cfw_core_api *api)
+{
+    const struct cfw_usbmode_interface *mode = api->lookup(CFW_ID_USBMODE);
+    if (mode)
+        mode->offer(CFW_USB_AUDIO);
 }
 #endif

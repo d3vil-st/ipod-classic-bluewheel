@@ -193,6 +193,10 @@
     "plugins": {
       "description": "Settings > Plugins: the plugins on the iPod, each switched on or off for the next start. It always loads, also after a start a plugin broke.",
       "bit": 18
+    },
+    "usbmode": {
+      "description": "Settings > USB Mode: what the iPod is for a computer, Disk or a mode of a loaded plugin (Audio: usbdac). On the iPod with the plugins that have a mode.",
+      "bit": 20
     }
   },
   "presets": {

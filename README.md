@@ -224,7 +224,8 @@ read. Classic only (2.0.4, 2.0.5, 1.1.2).
 | `debug` | For developers: Settings › Debug, with CFW Info (what this start loaded) and the pages of the other plugins' debug sidecars |
 | `bt` | Bluetooth, as the `bt` profile: the menu, the status-bar icon, the resampler lock while a link is up, the earlier deep sleep |
 | `ble` | `bt` with the phone companion, as the `ble` profile. An iPod gets `bt` or `ble`, not both |
-| `usbdac` | Settings › USB Mode and the USB DAC, as the `usbdac` profile |
+| `usbdac` | The USB DAC, as the `usbdac` profile: the Audio mode of Settings › USB Mode |
+| `usbmode` | Settings › USB Mode, the row itself: Disk, and the modes of the plugins that are loaded (Audio: `usbdac`). It goes on the iPod with a plugin that needs it and has no switch of its own |
 | `formats` | FLAC, Opus and Vorbis, as the `formats` profile; the three DSP programs are in its file |
 | `waveform` | The waveform seek bar, as the `waveform` profile |
 | `albumyear`, `clicker`, `clock24`, `simpleiap` | As their profiles |
@@ -235,6 +236,15 @@ carry it.
 **System plugins** (`plugins`, `sysinfo`) load whenever their file is on the
 iPod and are not switched off anywhere; an installer puts them there or leaves
 them out.
+
+**What a plugin needs** is another plugin's file on the iPod with it:
+`usbdac` needs `usbmode`, which has its row. `build.py` adds it by itself, an
+installer does the same from the recipe's `requires`. Such a shared plugin
+has no row in Settings › Plugins and is never switched off, but unlike a
+system plugin it is not loaded after a start that failed. There is no more of
+a dependency system than that: plugins find each other when they are loaded,
+and one whose partner is missing does without (the DAC then stays off: the
+iPod is a disk).
 
 **What is switched off** is a bitmask in a block of the firmware partition
 that every stock bundle leaves empty (bundle offset 0x2000), not a file: the
@@ -271,6 +281,10 @@ entry (schema `bluewheel-plugins-v1`) and every plugin as a blob beside it:
   - `sidecar` (`blob`, `size`, `sha256`, `ram`): its debug file, to put at
     `<directory>/<name>-debug<suffix>` when the debug plugin goes too;
   - `instead_of`: the plugin it stands in for (`ble` for `bt`): one of the two;
+  - `requires`: the plugins to put on the iPod with it (`usbmode` for
+    `usbdac`);
+  - `shared`: a plugin that is there for others (`usbmode`): put there when
+    one that requires it is, with no switch of its own;
   - `cjk_glyphs`: the bundle's CJK fonts get the signal meter's glyphs when
     this plugin goes onto the iPod (the `cjk_glyphs` op of a Bluetooth
     recipe).

@@ -1,0 +1,16 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Settings > USB Mode (src/features/usb_mode.c): what the iPod is for a
+     computer the next time it is plugged in. One Clicker-style row in
+     Settings itself with a blue value, after Bluetooth when that plugin is on
+     the iPod, else after About; resting on it shows the Settings right panel
+     with usb-icon.png (make_usb_icon.py: Font Awesome's USB trident, CC BY
+     4.0) and the value. The values are the modes the loaded plugins offer:
+     Disk always, Audio with the USB DAC.
+     Translations: usb_mode.l10n ("Audio" is Apple's). -->
+<ui>
+  <toggle id="CFW_USB_Mode" title="USB Mode" icon="usb-icon.png"/>
+  <settings-entry menu="CFW_USB_Mode" after="CFW_BT|SettingsMenu_ListItem_About"/>
+  <!-- The row's value, written by usb_mode.c render() in the current language. -->
+  <phrase id="CFW_USB_T_Disk" text="Disk"/>
+  <phrase id="CFW_USB_T_Audio" text="Audio"/>
+</ui>

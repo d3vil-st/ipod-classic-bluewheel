@@ -11,6 +11,7 @@
 #define CFW_ID_FORMATS  2u
 #define CFW_ID_USBDAC   15u
 #define CFW_ID_WAVEFORM 17u
+#define CFW_ID_USBMODE  20u
 
 /* Bluetooth. radio_on: the module is powered; output_active: the I2S output
  * feeds it (a link is up), so the output runs at 44.1 kHz. debug: for the
@@ -20,6 +21,18 @@ struct cfw_bt_interface {
     int (*radio_on)(void);
     int (*output_active)(void);
     const void *debug;
+};
+
+/* USB Mode (src/features/usb_mode.c): what the iPod is for a computer. A
+ * plugin with a mode of its own offers it once the plugins are loaded
+ * (cfw_plugin_ready), which puts it in the Settings row's round; chosen is
+ * the mode set there, Disk when that mode's plugin has not offered it. Ask
+ * when the computer enumerates the iPod: the choice may change while it is
+ * plugged in and counts from the next time. */
+enum { CFW_USB_DISK = 0, CFW_USB_AUDIO, CFW_USB_MODES };
+struct cfw_usbmode_interface {
+    void (*offer)(uint32_t mode);
+    uint32_t (*chosen)(void);
 };
 
 #endif

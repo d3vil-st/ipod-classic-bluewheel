@@ -347,7 +347,33 @@ class Builds(unittest.TestCase):
         self.payload_plugin("waveform", {compile.POINTER: 1, compile.WORD: 4, compile.CALL: 1})
 
     def test_usbdac(self):
-        self.payload_plugin("usbdac", {compile.POINTER: 19, compile.CALL: 5}, resources=True)
+        # Its mode is one of Settings > USB Mode's: offered to the usbmode
+        # plugin once every plugin is loaded (cfw_plugin_ready).
+        self.payload_plugin("usbdac", {compile.POINTER: 19, compile.CALL: 5}, resources=True,
+                            ready=True)
+        self.assertEqual(build.PLUGINS["usbdac"]["requires"], ["usbmode"])
+
+    def test_usbmode(self):
+        # Settings > USB Mode, for the plugins with a mode: a row and a
+        # setting, no hook. It is put on the iPod with a plugin that needs
+        # it, has no row in Settings > Plugins and is never switched off.
+        for fw in FIRMWARES:
+            with self.subTest(fw=fw):
+                built, _ = self.build("usbmode", fw)
+                header, image, relocs, hooks = plugin.unpack(built.data)
+                self.assertEqual(hooks, [])
+                self.assertNotEqual(header["init"], plugin.NONE)
+                self.assertEqual(header["ready"], plugin.NONE)
+                self.assertNotEqual(header["resources"], plugin.NONE)
+        spec = build.PLUGINS["usbmode"]
+        self.assertTrue(spec.get("shared"))
+        self.assertFalse(spec.get("always"))
+        for name, other in build.PLUGINS.items():
+            for needed in other.get("requires", []):
+                self.assertTrue(build.PLUGINS[needed].get("shared"), (name, needed))
+                # A plugin is listed after what it needs: the row it joins is there.
+                names = list(build.PLUGINS)
+                self.assertLess(names.index(needed), names.index(name), (name, needed))
 
     def test_formats(self):
         built = self.payload_plugin("formats", {compile.CALL: 4, compile.BRANCH: 1})
@@ -435,6 +461,7 @@ class Profile(unittest.TestCase):
                      ["base", "--fw", "2.0.4", "--plugins-off", "sysinfo"],  # a system plugin
                      ["base", "--fw", "2.0.4", "--plugins", "bt,ble"],  # one of the two
                      ["base", "--fw", "2.0.4", "--plugins-off", "plugins"],
+                     ["base", "--fw", "2.0.4", "--plugins-off", "usbmode"],  # others need it
                      ["base", "--fw", "2.0.4", "--plugins", "all", "--without-firmware"]):
             with self.subTest(argv=argv), self.assertRaises(SystemExit):
                 with open("/dev/null", "w") as null:
@@ -477,6 +504,11 @@ class Recipe(unittest.TestCase):
                 self.assertEqual(entry["title"], build.PLUGINS[entry["name"]].get("title")
                                  or build.FEATURE_TITLES[entry["name"]])
                 self.assertEqual(entry["debug"], bool(build.PLUGINS[entry["name"]].get("debug")))
+                # What it needs on the iPod with it, for the installer to add.
+                self.assertEqual(entry.get("requires", []),
+                                 build.PLUGINS[entry["name"]].get("requires", []))
+                self.assertEqual(entry.get("shared", False),
+                                 bool(build.PLUGINS[entry["name"]].get("shared")))
                 # Its debug sidecar, a blob of its own, built against the plugin's.
                 self.assertEqual("sidecar" in entry, "sidecar" in build.PLUGINS[entry["name"]])
                 if "sidecar" in entry:
