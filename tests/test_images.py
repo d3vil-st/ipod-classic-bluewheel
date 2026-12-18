@@ -52,6 +52,8 @@ BUILDS = [
     ("2.0.5", "clicker", []), ("2.0.5", "resampler", []), ("2.0.5", "clock24", []),
     ("2.0.5", "full", []), ("2.0.5", "full", ["debug"]), ("2.0.5", "formats", []),
     ("2.0.5", "ble", []), ("2.0.5", "sysinfo", []),
+    # The plugins' base (its plugins are pinned by firmware/goldens.json, in its recipe).
+    ("2.0.4", "base", []), ("2.0.5", "base", []), ("1.1.2", "base", ["lba48"]),
 ]
 
 
