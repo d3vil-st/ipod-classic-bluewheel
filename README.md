@@ -359,16 +359,19 @@ base's version of the plugin interface.
 
 **State.** Checked on a 1.1.2 iPod: loading, the store, a failed start
 followed by a safe one, `NoPlugins`, Settings › Plugins, the debug menu and
-the three sidecars, the clicker, and Bluetooth's menus against the pretend
-module (on, search, connect, the status-bar icon, through disk mode, off).
-Not yet run on a device: Bluetooth with the module and its audio, the USB DAC,
-the formats' playback, the waveform bar and the BLE companion as plugins, the
-second level of the safe start, and anything of this on 2.0.4 or 2.0.5.
+the three sidecars, the clicker, Bluetooth's menus against the pretend
+module (on, search, connect, the status-bar icon, through disk mode, off),
+Settings › USB Mode, and `remote` in Screen mode (the screen, the keys and the
+wheel, with the disk mounted). Not yet run on a device: Bluetooth with the
+module and its audio, the USB DAC (as a plugin, with USB Mode), the formats'
+playback, the waveform bar and the BLE companion as plugins, the second level
+of the safe start, and anything of this on 2.0.4 or 2.0.5.
 
 ## Requirements
 
 - Python 3.11+ and an `arm-none-eabi-` GCC (`--cross-prefix` for another one).
-- libusb-1.0, for `flash.py` and `prepare.py`.
+- libusb-1.0, for `flash.py`, `prepare.py` and `remote.py`; SDL 2 for
+  `remote.py`'s window and pictures.
 - An iPod already running freeboot's ONB.
 - An FSC-BT1036C board wired into the iPod: the I2S board (digital tap on the DAC,
   power, dock UART) or the Line-Out board (the dock's analog line out; not yet tried
@@ -458,7 +461,8 @@ re-flash the stock bootloader on the next boot.
   of each other they publish (`src/core/plugin_interfaces.h`).
 
 ```
-build.py, prepare.py   entry points
+build.py, prepare.py   entry points; flash.py writes a bundle, remote.py is the remote plugin's
+                       other end
 release.py             a release commit: every set's goldens at the new version
 toolkit/               menus (.ui → resources), bitmap (PNG → BMap), compile, image
                        patching, bundle, lba48, libusb (flash.py)
@@ -481,8 +485,9 @@ hardware/              wiring guide, Gerbers and previews for the FSC-BT1036C bo
 ## Status
 
 In short: everything in `bt` / `full` is verified on 2.0.4
-except the newest work still waiting for a device check; 1.1.2 builds but has not
-had a device pass since 2026-10-28. 2.0.5 (the 2012 iPod classic) builds every
+except the newest work still waiting for a device check. The newest work ran
+on 1.1.2: the waveform seek bar (in `full`) and the plugins, as far as
+[Plugins](#plugins) says. 2.0.5 (the 2012 iPod classic) builds every
 set but has not run on a device: its addresses are ported from 2.0.4 by
 signature, and freeboot's ONB patch applies to its bootloader unchanged.
 
@@ -553,7 +558,13 @@ python3 -m unittest discover -s tests -v
   B,G,R,A order, aspect, the Settings-tile reflection).
 - `tests/test_flash.py` checks `flash.py`'s clock bytes against ipod-time-sync's,
   and where `--sync-clock` runs in the flash, against a fake iPod.
-- `tests/test_images.py` builds every profile on both firmwares and checks the
+- `tests/test_waveform_host.py` and `tests/test_wavelearn_host.py` compile the
+  waveform seek bar's OSOS-free parts for the host: NTWV records and
+  WaveformDB parsed (and refused), the bars mapped onto the screen's columns,
+  and a waveform learnt from playback (levels, bars, the record, a seek).
+  Need only gcc.
+- `tests/test_images.py` builds every profile on the Classic firmwares, and
+  the plugins' base, and checks the
   `osos.bin` and `CFW_EXTRA.BIN` hashes against `tests/golden.json`. It also
   runs the LBA48 transplant check. It skips without the ARM toolchain and the
   inputs. Its hashes are re-recorded only at a release (`release.py`), so
@@ -565,7 +576,8 @@ python3 -m unittest discover -s tests -v
   sidecar built for the three firmwares with no Apple inputs (ids, relocations,
   hook targets, no hook on a site the base shares out); the base's recipe and
   its plugin list; the menus' splices against the generator's own lists; what
-  `--identify` reads. `tests/test_rsrc_volume.py`: files written into the rsrc
+  `--identify` reads; that `remote.py` and the remote plugin agree on the
+  protocol. `tests/test_rsrc_volume.py`: files written into the rsrc
   volume's directories, checked with fsck.fat and mtools.
 - `tests/test_pp_recipe.py` builds the 1.3 recipes with and without the
   firmware (core, each 1.3 feature on its own, `full`, and the `--demo` /
@@ -667,7 +679,7 @@ Third-party code and assets:
 - The board photos in `hardware/images/` are CC BY-SA 4.0 (Raimond Spekking,
   via Wikimedia Commons); see
   [hardware/WIRING.md](hardware/WIRING.md#photo-credits).
-- The USB DAC's Settings icon (`src/ui/usb-icon.png`, drawn by
+- The USB icon of Settings › USB Mode (`src/ui/usb-icon.png`, drawn by
   `src/ui/make_usb_icon.py`) is the USB glyph from Font Awesome Free 5.15.4
   (Fonticons, Inc., https://fontawesome.com), CC BY 4.0. The Bluetooth tile
   (`src/ui/make_bluetooth_icon.py`) is drawn from the rune in Wikimedia

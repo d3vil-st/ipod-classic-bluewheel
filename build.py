@@ -21,6 +21,14 @@ Debug) and writes <profile>+debug instead.
 --recipe-only), from firmware/<fw>/stock.json instead of the firmware;
 --describe-stock writes stock.json from the firmware (toolkit/stock.py).
 
+    python3 build.py base --fw 2.0.4 --plugins all
+    python3 build.py base --fw 1.1.2 --with lba48 --plugins plugins,sysinfo,bt --plugins-off clicker
+
+The plugins' base (the Classic): the framework and a loader, and the features
+as files of their own on the rsrc volume (PLUGINS, toolkit/plugin.py,
+src/core/plugin.h); --plugins puts them there, --plugins-off switched off. A
+base's recipe lists every plugin as a blob for an installer to choose from.
+
 1.3 (iPod Video 5G/5.5G) needs only the stock osos
 image from the iPod's firmware partition (pinned the same way) and writes
 build/1.3/<profile>/osos.bin, which flash.py --fw 1.3 puts into the
