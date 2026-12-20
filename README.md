@@ -318,8 +318,9 @@ loaded; a bundle gets a feature's sidecar when it gets `debug`. The clicker,
 Bluetooth and the USB DAC have one: Debug › Clicker, › Bluetooth and
 › Bluetooth Log, › USB DAC. `--bt-log` with the base makes Bluetooth's sidecar
 save its log to `iPod_Control\Device\CFWBTnn.TXT`; `--demo` builds the
-Bluetooth plugin with the pretend module, and there a cable in the dock
-connector does not hold Bluetooth off, so the workflow runs on the USB cable.
+Bluetooth plugins with the pretend module (the base's name and its bits say
+`demo`), and there a cable in the dock connector does not hold Bluetooth off,
+so the workflow runs on the USB cable.
 
 **For installers.** `build.py base --fw <fw> --emit-recipe` (with the
 firmware or `--without-firmware`) writes the base's recipe with a `plugins`
@@ -352,10 +353,12 @@ entry (schema `bluewheel-plugins-v1`) and every plugin as a blob beside it:
 
 The recipe's goldens are the base's alone; a plugin answers for itself with
 its `sha256`. `--list-sets` names the bases after the feature sets
-(`<fw>/base`, and `1.1.2/base+lba48`), so a release records and verifies
-their recipes, plugin blobs included, with the rest. The files are tied to the firmware (a plugin names the stock
-`osos.bin` it was built for, and the loader refuses another's) and to the
-base's version of the plugin interface.
+(`<fw>/base`, `1.1.2/base+lba48`, and each of them `+demo`), so a release
+records and verifies their recipes, plugin blobs included, with the rest. A
+`+demo` base's recipe has the demo builds of `bt` and `ble` and their sidecars;
+its other plugins are the same files as the plain base's. The files are tied
+to the firmware (a plugin names the stock `osos.bin` it was built for, and the
+loader refuses another's) and to the base's version of the plugin interface.
 
 **State.** Checked on a 1.1.2 iPod: loading, the store, a failed start
 followed by a safe one, `NoPlugins`, Settings › Plugins, the debug menu and

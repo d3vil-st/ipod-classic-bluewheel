@@ -1468,12 +1468,14 @@ def _main(argv=None):
                 print(f"{fw}/{name}")
                 if any(set(needs) & set(features) for needs in FEATURE_VARIANTS.values()):
                     print(f"{fw}/{name}+demo")
-        # The plugins' base, alone and with each addon of its firmware: its
-        # recipe lists every plugin, so a release's goldens hold them too.
+        # The plugins' base, alone and with each addon of its firmware, and
+        # each of those +demo (its Bluetooth plugins with the pretend module):
+        # its recipe lists every plugin, so a release's goldens hold them too.
         for fw in PROFILES["base"]["firmwares"]:
-            print(f"{fw}/base")
-            for addon in (a for a, only in ADDONS.items() if only == fw):
-                print(f"{fw}/base+{addon}")
+            for addons in ([], *([a] for a, only in ADDONS.items() if only == fw)):
+                name = "+".join(["base", *addons])
+                print(f"{fw}/{name}")
+                print(f"{fw}/{name}+demo")
         return 0
     inputs = args.inputs or sorted(p for p in (ROOT / "inputs").glob("*") if p.is_dir())
     if args.sets:
@@ -1536,9 +1538,11 @@ def _main(argv=None):
     if chosen and (args.emit_recipe or args.without_firmware):
         parser.error("a base's recipe lists every plugin for the installer to choose from; "
                      "--plugins and --plugins-off are for a bundle built here")
+    # A base's plugins: the ones chosen, or for its recipe every one.
+    base_plugins = (chosen or PLUGINS) if "CFW_PLUGINS" in (profile.get("defines") or []) else ()
     drivers = {"bt/bt_uart.c", "pp/uart.c"} & {*(profile.get("extra") or []),
                                                 *(profile.get("pp_extra") or []),
-                                                *(s for p in chosen for s in PLUGINS[p]["sources"])}
+                                                *(s for p in base_plugins for s in PLUGINS[p]["sources"])}
     if args.demo and not drivers:
         parser.error(f"--demo: {args.profile} has no Bluetooth worker")
     baked_in = (profile.get("addons", []) +

@@ -568,6 +568,31 @@ class Recipe(unittest.TestCase):
                 build.main(["core", "--fw", "2.0.4", "--without-firmware", "--out", tmp])
             self.assertNotIn("plugins", build.json.loads(
                 (Path(tmp) / "2.0.4" / "core" / "recipe.json").read_text()))
+            # --demo: the Bluetooth plugins (and their sidecars) with the pretend module, every
+            # other plugin the same file; the base says demo in its name and its bits.
+            with contextlib.redirect_stdout(io.StringIO()):
+                build.main(["base", "--fw", "2.0.4", "--demo", "--without-firmware", "--out", tmp,
+                            "--revision", "v9.8.7"])
+            demo = Path(tmp) / "2.0.4" / "base+demo"
+            differ = sorted(blob.name for blob in out.glob("plugin-*.bwp")
+                            if blob.read_bytes() != (demo / blob.name).read_bytes())
+            bluetooth = [n for n, spec in build.PLUGINS.items() if "bt/bt_uart.c" in spec["sources"]]
+            self.assertEqual(differ, sorted(f"plugin-{n}{suffix}.bwp" for n in bluetooth
+                                            for suffix in ("", "-debug")))
+            self.assertEqual(build.json.loads((demo / "recipe.json").read_text())["profile"],
+                             "base+demo")
+
+    def test_the_release_lists_the_bases(self):
+        # Their recipes, demo too, are among the sets a release records goldens for.
+        import contextlib
+        import io
+        listing = io.StringIO()
+        with contextlib.redirect_stdout(listing):
+            build.main(["--list-sets"])
+        sets = set(listing.getvalue().split())
+        for fw in build.PROFILES["base"]["firmwares"]:
+            self.assertLessEqual({f"{fw}/base", f"{fw}/base+demo"}, sets)
+        self.assertLessEqual({"1.1.2/base+lba48", "1.1.2/base+lba48+demo"}, sets)
 
 
 def host_binary(directory, source):
