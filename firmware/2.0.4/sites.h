@@ -312,3 +312,10 @@
 #define OSOS_REMOTE_MSC_ON_CONFIGURED           0x08155d04u
 #define OSOS_REMOTE_MSC_RESET_SLOT              0x089a7450u
 #define OSOS_REMOTE_MSC_RESET                   0x08155cd0u
+/* The remote plugin's answer to Windows (src/features/remote_msos.c): the
+ * device's handler of a vendor request that wants data (bmRequestType 0xC0),
+ * get(device, &length), which answers Apple's own (bRequest 0x40: the
+ * device's information) and refuses the rest, and its one call, in the
+ * routine that sends each kind of IN request to its handler. */
+#define OSOS_USB_VENDOR_REQUEST                 0x08288998u
+#define OSOS_REMOTE_VENDOR_REQUEST_CALL         0x08288f3cu

@@ -700,7 +700,8 @@ PLUGINS = {
                    sidecar=dict(sources=["features/usb_dac_debug.c"], ui=["usb_dac_debug.ui"])),
     # The screen and the buttons for a computer, over a USB interface of its
     # own beside the disk's, in the Screen mode of Settings > USB Mode.
-    "remote": dict(sources=["features/remote.c"], requires=["usbmode"], title="Screen over USB",
+    "remote": dict(sources=["features/remote.c", "features/remote_msos.c"], requires=["usbmode"],
+                   title="Screen over USB",
                    description=PLUGIN_NOTES["remote"]),
     # The blocks it learns a waveform from and the end of disk mode come
     # from the core (src/core/plugin_shared.c).

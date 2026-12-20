@@ -13,7 +13,10 @@
  *   - when the disk's handler is told the configuration is set, the two
  *     endpoints are set up after its own, through the calls it uses; a bus
  *     reset stops them with its own;
- *   - a task of the plugin's reads a request from 0x04 and answers on 0x81.
+ *   - a task of the plugin's reads a request from 0x04 and answers on 0x81;
+ *   - for Windows, the device says USB 2.01 and answers the BOS descriptor
+ *     and the Microsoft OS 2.0 vendor request (remote_msos.c), so Windows
+ *     binds its own WinUSB driver to the interface with nothing installed.
  *
  * All of that only in the Screen mode of Settings > USB Mode (the usbmode
  * plugin's row, where this plugin offers the mode): in any other, and without
@@ -49,6 +52,7 @@
 #include "patch.h"
 #include "plugin.h"
 #include "plugin_interfaces.h"
+#include "remote_msos.h"
 #include "sites.h"
 
 #define REMOTE_VERSION 1u
@@ -333,8 +337,8 @@ static const struct cfw_usbmode_interface *usb_mode; /* Settings > USB Mode, whe
 static volatile uint8_t mode_taken;      /* the mode is known for this enumeration */
 static volatile uint8_t screen_mode;     /* and it is Screen: the interface is offered */
 
-/* Whether this enumeration has our interface: asked of USB Mode at its
- * first configuration descriptor. */
+/* Whether this enumeration has our interface: asked of USB Mode when the
+ * computer starts it (its device descriptor). */
 static int offered(void)
 {
     if (!mode_taken) {
@@ -346,23 +350,44 @@ static int offered(void)
 
 /* The disk's handler: +8 the device it is attached to. */
 #define HANDLER_DEVICE 8u
-/* The device: +0x70 the buffer a descriptor is answered from, +0x92 the
- * request's wValue (the descriptor's type << 8 | index). */
+/* The device: +0x70 the buffer a descriptor is answered from; the setup
+ * packet at +0x90: bRequest +0x91, wValue +0x92 (a descriptor's type << 8 |
+ * index), wIndex +0x94. */
 #define DEVICE_REPLY   0x70u
+#define DEVICE_REQUEST 0x91u
 #define DEVICE_VALUE   0x92u
+#define DEVICE_INDEX   0x94u
+#define DESCRIPTOR_DEVICE 1u
+#define DESCRIPTOR_BOS    0x0fu
 #define DISK_CONFIGURATION_BYTES 32u /* its header and the disk's interface */
 
-/* A configuration descriptor is asked for. OSOS builds it: when it is the
- * disk's (one interface, mass storage), ours goes on its end, with the
- * packet size of the disk's endpoints (512 at high speed, 64 at full). */
+/* A descriptor is asked for, and OSOS has answered it in the device's
+ * buffer. In Screen mode: the device descriptor says USB 2.01; the BOS
+ * descriptor, which OSOS answers with nothing, is ours; and when the
+ * configuration is the disk's (one interface, mass storage), our interface
+ * goes on its end, with the packet size of the disk's endpoints (512 at high
+ * speed, 64 at full). */
 PATCH_ARM uint8_t *cfw_remote_get_descriptor(uint8_t *device, uint32_t *length)
 {
     uint32_t wanted = *length, type = *(uint16_t *)(device + DEVICE_VALUE) >> 8;
     uint8_t *reply = OSOS_CALL(OSOS_USB_GET_DESCRIPTOR, get_descriptor_fn)(device, length);
-    if (type == 1) /* the device descriptor: a computer begins to enumerate the iPod */
+    if (type == DESCRIPTOR_DEVICE) /* a computer begins to enumerate the iPod */
         mode_taken = 0;
-    if (!reply || (type != 2 && type != 7) || reply != *(uint8_t **)(device + DEVICE_REPLY) ||
-        !offered())
+    if (!reply || reply != *(uint8_t **)(device + DEVICE_REPLY) || !offered())
+        return reply;
+    if (type == DESCRIPTOR_DEVICE) {
+        if (*length >= 4) {
+            reply[2] = (uint8_t)REMOTE_BCD_USB;
+            reply[3] = (uint8_t)(REMOTE_BCD_USB >> 8);
+        }
+        return reply;
+    }
+    if (type == DESCRIPTOR_BOS) {
+        uint32_t total = cfw_remote_bos(reply);
+        *length = wanted < total ? wanted : total;
+        return reply;
+    }
+    if (type != 2 && type != 7)
         return reply;
     uint32_t total = reply[2] | (uint32_t)reply[3] << 8;
     if (total != DISK_CONFIGURATION_BYTES || reply[4] != 1 || reply[9 + 1] != 4 ||
@@ -383,6 +408,28 @@ PATCH_ARM uint8_t *cfw_remote_get_descriptor(uint8_t *device, uint32_t *length)
     return reply;
 }
 PATCH_CALL(OSOS_REMOTE_GET_DESCRIPTOR_CALL, OSOS_USB_GET_DESCRIPTOR, cfw_remote_get_descriptor);
+
+typedef uint8_t *(*vendor_request_fn)(uint8_t *device, uint32_t *length);
+
+/* A vendor request to the device that wants data (bmRequestType 0xC0): OSOS
+ * answers its own (bRequest 0x40) and refuses the rest. In Screen mode ours
+ * is Windows's for the Microsoft OS 2.0 descriptor set: our vendor code,
+ * wIndex 7. The set goes out of the device's descriptor buffer, as a
+ * descriptor does; *length is the request's wLength on the way in. */
+PATCH_ARM uint8_t *cfw_remote_vendor_request(uint8_t *device, uint32_t *length)
+{
+    if (device[DEVICE_REQUEST] == REMOTE_MS_VENDOR_CODE &&
+        *(uint16_t *)(device + DEVICE_INDEX) == REMOTE_MS_OS_20_INDEX && offered()) {
+        uint8_t *reply = *(uint8_t **)(device + DEVICE_REPLY);
+        if (!reply)
+            return 0;
+        uint32_t total = cfw_remote_msos_set(reply);
+        *length = *length < total ? *length : total;
+        return reply;
+    }
+    return OSOS_CALL(OSOS_USB_VENDOR_REQUEST, vendor_request_fn)(device, length);
+}
+PATCH_CALL(OSOS_REMOTE_VENDOR_REQUEST_CALL, OSOS_USB_VENDOR_REQUEST, cfw_remote_vendor_request);
 
 /* The disk's configuration is set: its endpoints, then ours. */
 PATCH_ARM int cfw_remote_on_configured(void *handler, uint32_t high_speed)

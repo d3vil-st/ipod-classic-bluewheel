@@ -386,11 +386,50 @@ class Builds(unittest.TestCase):
                 counted = {}
                 for kind, *_ in hooks:
                     counted[kind] = counted.get(kind, 0) + 1
-                self.assertEqual(counted, {compile.CALL: 1, compile.POINTER: 2})
+                # the descriptor reply and the vendor request (Windows's descriptor set)
+                self.assertEqual(counted, {compile.CALL: 2, compile.POINTER: 2})
                 self.assertEqual(header["init"], plugin.NONE)
                 self.assertNotEqual(header["ready"], plugin.NONE)
                 self.assertEqual(header["resources"], plugin.NONE)
         self.assertEqual(build.PLUGINS["remote"]["requires"], ["usbmode"])
+
+    @unittest.skipUnless(shutil.which("gcc"), "host gcc missing")
+    def test_windows_binds_winusb_to_the_interface(self):
+        # src/features/remote_msos.c on the host against the Microsoft OS 2.0
+        # Descriptors Specification's layout, built here from its fields.
+        import uuid
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = Path(tmp) / "test_remote_msos"
+            built = subprocess.run(["gcc", *FLAGS, f"-I{ROOT / 'src/features'}",
+                                    str(ROOT / "tests/host/test_remote_msos.c"),
+                                    str(ROOT / "src/features/remote_msos.c"), "-o", str(binary)],
+                                   capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            run = subprocess.run([str(binary)], capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stdout)
+        bos, ms_set = (bytes.fromhex(line) for line in run.stdout.split())
+        header = (ROOT / "src/features/remote_msos.h").read_text()
+        code = int(re.search(r"REMOTE_MS_VENDOR_CODE (0x[0-9a-f]+)u", header).group(1), 16)
+        self.assertNotEqual(code, 0x40)  # Apple's own vendor requests
+        windows = 0x06030000
+        platform = struct.pack("<BBBB16sIHBB", 28, 0x10, 0x05, 0,
+                               uuid.UUID("D8DD60DF-4589-4CC7-9CD2-659D9E648A9F").bytes_le,
+                               windows, len(ms_set), code, 0)
+        extension = struct.pack("<BBBI", 7, 0x10, 0x02, 0)
+        self.assertEqual(bos, struct.pack("<BBHB", 5, 0x0f, 5 + 7 + 28, 2) + extension + platform)
+        source = (ROOT / "src/features/remote_msos.c").read_text()
+        guid = re.search(r'interface_guid\[\] = "(\{[0-9A-F-]+\})"', source).group(1)
+        uuid.UUID(guid)
+        name = "DeviceInterfaceGUIDs\0".encode("utf-16-le")
+        data = (guid + "\0\0").encode("utf-16-le")
+        prop = struct.pack("<HHHH", 10 + len(name) + len(data), 0x04, 7, len(name)) + name + \
+            struct.pack("<H", len(data)) + data
+        compatible = struct.pack("<HH8s8s", 20, 0x03, b"WINUSB", b"")
+        function = struct.pack("<HHBBH", 8, 0x02, 1, 0, 8 + len(compatible) + len(prop))
+        function += compatible + prop
+        configuration = struct.pack("<HHBBH", 8, 0x01, 0, 0, 8 + len(function)) + function
+        self.assertEqual(ms_set, struct.pack("<HHIH", 10, 0x00, windows, 10 + len(configuration))
+                         + configuration)
 
     def test_the_client_and_the_plugin_agree_on_the_protocol(self):
         # remote.py's structs against src/features/remote.c's: the sizes its
