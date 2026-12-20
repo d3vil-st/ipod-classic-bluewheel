@@ -14,6 +14,9 @@ side of the remote plugin (src/features/remote.c).
                                       --hold seconds keeps each one down
     remote.py wheel 4 4 -8            turn the click wheel (its steps, 96 a
                                       turn; 4 move a list one row down)
+    remote.py windows                 what Windows reads to bind its WinUSB
+                                      driver to the interface by itself (the
+                                      Microsoft OS 2.0 descriptors), read here
 
 The window's keys are the click wheel as it lies: the arrows are the four
 buttons (up Menu, down Play/Pause, left Previous, right Next), Enter is the
@@ -44,6 +47,7 @@ import struct
 import subprocess
 import sys
 import time
+import uuid
 import zlib
 from pathlib import Path
 
@@ -153,6 +157,59 @@ class Remote:
 
     def close(self):
         self.device.close()
+
+
+def windows_descriptors(timeout=10):
+    """What Windows asks for in Screen mode before it binds WinUSB to the
+    interface (src/features/remote_msos.c): the device descriptor's bcdUSB,
+    the BOS descriptor with the Microsoft OS 2.0 platform capability, and the
+    descriptor set its vendor request answers. Printed, with a verdict; on the
+    default pipe only, so it runs beside another remote.py."""
+    context, deadline = libusb.Context(), time.monotonic() + timeout
+    while not (device := context.open(APPLE, IPOD)):
+        if time.monotonic() > deadline:
+            raise SystemExit("no iPod on USB")
+        time.sleep(0.5)
+    try:
+        bcd = int.from_bytes(device.control(0x80, 6, 0x0100, 0, 18)[2:4], "little")
+        print(f"bcdUSB {bcd >> 8}.{bcd & 0xff:02x}")
+        head = device.control(0x80, 6, 0x0F00, 0, 5)
+        if len(head) < 5:
+            raise SystemExit("no BOS descriptor: not Screen mode, or no remote plugin")
+        bos = device.control(0x80, 6, 0x0F00, 0, int.from_bytes(head[2:4], "little"))
+        print("BOS", bos.hex())
+        ms_os = "{D8DD60DF-4589-4CC7-9CD2-659D9E648A9F}"
+        at, found = 5, None
+        while at + 3 <= len(bos):
+            size, kind, capability = bos[at], bos[at + 1], bos[at + 2]
+            if kind == 0x10 and capability == 0x05 and size >= 28:
+                if "{" + str(uuid.UUID(bytes_le=bytes(bos[at + 4:at + 20]))).upper() + "}" == ms_os:
+                    found = (int.from_bytes(bos[at + 24:at + 26], "little"), bos[at + 26])
+            at += max(size, 1)
+        if not found:
+            raise SystemExit("the BOS has no Microsoft OS 2.0 platform capability")
+        length, code = found
+        ms_set = device.control(0xC0, code, 0, 7, length)
+        print(f"Microsoft OS 2.0 set ({len(ms_set)} of {length} bytes, vendor code {code:#04x}):",
+              ms_set.hex())
+        at, interface, compatible, guids = 0, None, None, None
+        while at + 4 <= len(ms_set):
+            size, kind = int.from_bytes(ms_set[at:at + 2], "little"), int.from_bytes(
+                ms_set[at + 2:at + 4], "little")
+            if kind == 0x02:
+                interface = ms_set[at + 4]
+            elif kind == 0x03:
+                compatible = ms_set[at + 4:at + 12].rstrip(b"\0").decode()
+            elif kind == 0x04:
+                name_bytes = int.from_bytes(ms_set[at + 6:at + 8], "little")
+                data = ms_set[at + 10 + name_bytes:at + size]
+                guids = data.decode("utf-16-le").split("\0")[0]
+            at += max(size, 1)
+        print(f"interface {interface}: compatible ID {compatible}, DeviceInterfaceGUIDs {guids}")
+        ok = bcd >= 0x0201 and compatible == "WINUSB" and interface is not None and guids
+        print("Windows binds WinUSB to it" if ok else "Windows would not bind WinUSB")
+    finally:
+        device.close()
 
 
 # --- SDL 2, as much as the pictures need -------------------------------------------
@@ -470,8 +527,11 @@ def main():
     wheel = sub.add_parser("wheel")
     wheel.add_argument("steps", nargs="+", type=int, help="the wheel's steps, negative: back")
     wheel.add_argument("--gap", type=float, default=0.3, help="seconds between turns")
+    sub.add_parser("windows")
     args = ap.parse_args()
 
+    if args.what == "windows":
+        return windows_descriptors()
     remote = Remote()
     if args.what == "info":
         info = remote.info()

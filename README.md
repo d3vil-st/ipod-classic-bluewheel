@@ -260,6 +260,19 @@ disk configuration leaves free). In Disk mode the descriptors are Apple's.
 Audio and Screen do not go together: as a sound card the iPod has no disk
 configuration, uses both of its "in" endpoints and runs at full speed.
 
+On Windows (8.1 and later) the interface gets Microsoft's own WinUSB driver
+by itself, with nothing installed: in Screen mode the device descriptor says
+USB 2.01, so Windows asks for the BOS descriptor, whose Microsoft OS 2.0
+platform capability names the vendor request (bmRequestType 0xC0, bRequest
+0x42, wIndex 7) that answers with the Microsoft OS 2.0 descriptor set:
+compatible ID `WINUSB` for interface 1 and its `DeviceInterfaceGUIDs`,
+`{6B7E832C-96F2-4B1C-95F8-9227524D464D}`, which a client (libusb's Windows
+backend among them) opens it by (`src/features/remote_msos.c`). In Disk and
+Audio mode none of this is there. `python3 remote.py windows` reads what
+Windows reads and says whether it would bind the driver. An iPod whose
+interface Windows has seen before these descriptors may be remembered as
+having no driver: uninstall that device once in Device Manager.
+
 For another client (an installer's own viewer): a request is 16 bytes out,
 the answer 16 bytes in and then, as a transfer of its own, the bytes it
 announces; little-endian.
