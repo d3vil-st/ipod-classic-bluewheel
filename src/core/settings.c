@@ -123,7 +123,7 @@ int cfw_usbdac_property(uint32_t type, uint32_t property, uintptr_t *out);
 PATCH_ARM int cfw_settings_action(void *screen, const char *action, uint32_t argument)
 {
 #if defined(CFW_FEATURE_USBDAC)
-    /* Settings > USB DAC. */
+    /* Settings > USB Mode (the usbdac profile's row): its CFW_DAC_ actions. */
     if (action && action[0] == 'C' && action[1] == 'F' && action[2] == 'W' &&
         action[3] == '_' && action[4] == 'D' && action[5] == 'A' && action[6] == 'C' &&
         action[7] == '_')

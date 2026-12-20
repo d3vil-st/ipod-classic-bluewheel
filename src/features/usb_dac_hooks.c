@@ -2,7 +2,7 @@
 /* USB DAC hooks (usb_dac.c): the accessory
  * configuration's USB Audio handler slots, the DWC interrupt handler's
  * registration and the string-descriptor call. Every wrapper passes through
- * to stock while Settings > USB DAC is off. 2.0.4 only. */
+ * to stock while Settings > USB Mode is not at Audio. */
 #include "patch.h"
 #include "bindings.h"
 #include "sites.h"

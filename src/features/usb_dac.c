@@ -4,7 +4,7 @@
  * Plugged into a computer, OSOS offers two USB configurations: 1 = mass
  * storage, 2 = "iPod USB Interface" (UAC1 Audio Control + Audio Streaming +
  * iAP HID). Stock, the audio function is a microphone: iso IN on EP 0x81.
- * With Settings > USB DAC on, the iPod offers only that configuration (the
+ * With Settings > USB Mode at Audio, the iPod offers only that configuration (the
  * one a dock accessory sees), so any host finds a DAC when it is plugged in,
  * and its audio function becomes a headphone output:
  *

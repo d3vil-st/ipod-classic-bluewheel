@@ -124,7 +124,7 @@
     {
       "name": "usbdac",
       "title": "USB DAC",
-      "description": "Settings > USB DAC: the iPod is a USB sound card for a computer, which plays through its headphone output, with the volume shared both ways, mute, and Play/Pause, Next and Previous as the computer's media keys.",
+      "description": "Settings > USB Mode, Audio: the iPod is a USB sound card for a computer, which plays through its headphone output, with the volume shared both ways, mute, and Play/Pause, Next and Previous as the computer's media keys.",
       "firmwares": [
         "2.0.4",
         "2.0.5",

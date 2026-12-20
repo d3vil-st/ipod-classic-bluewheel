@@ -156,7 +156,7 @@ PROFILES = {
     "sysinfo": dict(sources=FRAMEWORK + ["features/sysinfo.c"], defines=["CFW_FEATURE_SYSINFO"],
                     firmwares=FIRMWARES, pp_sources=PP_FRAMEWORK + ["features/sysinfo.c"],
                     pp_defines=["CFW_FEATURE_SYSINFO"]),
-    # USB DAC: Settings > USB DAC turns the accessory
+    # USB DAC: Audio in Settings > USB Mode turns the accessory
     # configuration's USB Audio microphone into a headphone output. PCM from
     # the host arrives on an iso OUT endpoint that src/features/usb_dac.c runs
     # itself (the DWC interrupt wrapper). 2.0.4 only; opt-in while it is a
@@ -301,8 +301,8 @@ DESCRIPTIONS = {
                "BLE companion, Album Year, the USB DAC, the additional formats, Simple iAP or the waveform "
                "seek bar.",
     "lba": "Stock firmware plus support for disks above 128 GiB (1.1.2).",
-    "usbdac": "Settings > USB DAC: the iPod is a USB sound card for a computer, which plays "
-              "through its headphone output, with the volume shared both ways, mute, and "
+    "usbdac": "Settings > USB Mode, Audio: the iPod is a USB sound card for a computer, which "
+              "plays through its headphone output, with the volume shared both ways, mute, and "
               "Play/Pause, Next and Previous as the computer's media keys.",
     "sysinfo": "The iPod tells a connected computer which build it runs: its device-info "
                "plist (SysInfoExtended) gets a Bluewheel key with the build's version and "
@@ -662,8 +662,9 @@ PLUGINS = {
     # it is loaded each feature's debug sidecar loads after the feature. First
     # in the order, so the loader knows before it comes to the features.
     "debug": dict(sources=["core/debug.c"], ui=["debug.ui"], debug=True, title="Debug",
-                  description="For developers: Settings > CFW Info says which plugins this "
-                              "start loaded, and the features' debug pages load with them."),
+                  description="For developers: Settings > Debug, with CFW Info (which plugins "
+                              "this start loaded) and the pages of the features' debug "
+                              "sidecars, which load with it."),
     "simpleiap": dict(sources=["features/simple_iap.c"], defines=["CFW_FEATURE_SIMPLEIAP"]),
     "albumyear": dict(sources=["features/album_year.c", "features/now_playing_year.c",
                                "features/album_year_hooks.c"]),
@@ -690,6 +691,10 @@ PLUGINS = {
     "usbdac": dict(sources=["features/usb_dac.c", "features/usb_dac_hooks.c", "core/irq.c"],
                    ui=["usb_dac_screen.ui"], defines=["CFW_FEATURE_USBDAC"],
                    requires=["usbmode"],
+                   description="The Audio mode of Settings > USB Mode: the iPod is a USB sound "
+                               "card for a computer, which plays through its headphone output, "
+                               "with the volume shared both ways, mute, and Play/Pause, Next and "
+                               "Previous as the computer's media keys.",
                    # Its screen's status bar has the Bluetooth plugin's icon too.
                    statusbar_slots=True,
                    sidecar=dict(sources=["features/usb_dac_debug.c"], ui=["usb_dac_debug.ui"])),
@@ -705,13 +710,19 @@ PLUGINS = {
     # FLAC, Opus and Vorbis on the audio DSP: its programs (dsp_programs,
     # made by their generators) are in its file.
     "formats": dict(sources=[*FORMATS_SOURCES, "formats/formats_hooks.c"],
-                    dsp_programs=FORMATS_PROGRAMS, defines=["CFW_FEATURE_FORMATS"]),
+                    dsp_programs=FORMATS_PROGRAMS, defines=["CFW_FEATURE_FORMATS"],
+                    description="FLAC, Ogg Opus and Ogg Vorbis tracks play like the formats the "
+                                "iPod already knows, decoded on its audio DSP."),
     # No resampler plugin: the lock is there for Bluetooth, whose plugin
     # carries it (the old builds' `resampler` profile stays what it was).
     # A system plugin: what flash.py --identify and an installer read of the
     # iPod, in safe mode too. FEATURE_TITLES keeps the old builds' name.
     "sysinfo": dict(sources=["features/sysinfo.c"], defines=["CFW_FEATURE_SYSINFO"],
-                    always=True, title="Version info over USB"),
+                    always=True, title="Version info over USB",
+                    description="The iPod tells a connected computer which build it runs: its "
+                                "device-info plist (SysInfoExtended) gets a Bluewheel key with "
+                                "the version and the plugins this start loaded, and "
+                                "BluewheelInstalled with the plugins on the iPod."),
 }
 
 
