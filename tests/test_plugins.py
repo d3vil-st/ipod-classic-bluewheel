@@ -363,7 +363,8 @@ class Builds(unittest.TestCase):
                 header, image, relocs, hooks = plugin.unpack(built.data)
                 self.assertEqual(hooks, [])
                 self.assertNotEqual(header["init"], plugin.NONE)
-                self.assertEqual(header["ready"], plugin.NONE)
+                # ready: the row is shown only once a plugin offers a mode besides Disk
+                self.assertNotEqual(header["ready"], plugin.NONE)
                 self.assertNotEqual(header["resources"], plugin.NONE)
         spec = build.PLUGINS["usbmode"]
         self.assertTrue(spec.get("shared"))

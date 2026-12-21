@@ -12,7 +12,10 @@
  * offers it here once the plugins are loaded (cfw_plugin_ready) and asks
  * which is chosen when the computer enumerates the iPod (plugin_interfaces.h
  * struct cfw_usbmode_interface); a mode whose plugin is not loaded is not
- * offered, and if it was the one chosen the iPod is a disk.
+ * offered, and if it was the one chosen the iPod is a disk. With no mode but
+ * Disk offered (USB DAC and Screen Sharing both switched off, the iPod without
+ * either) there is nothing to choose: the row is hidden, and shown again as
+ * soon as a plugin offers a mode.
  *
  * The choice is a byte of the Preferences record (OSOS_PREFS_USBDAC_BYTE:
  * alignment padding no stock code touches): 0xc0 | mode, anything else reads
@@ -61,11 +64,24 @@ static void choose(uint32_t mode)
     }
 }
 
+/* The Settings row only while there is a mode besides Disk to choose. Once
+ * the plugins' menus are in (the core registers their rows with OSOS's list
+ * of items then), so from cfw_plugin_ready on. */
+static volatile uint8_t ready;
+
+static void row_visible(void)
+{
+    if (ready)
+        OSOS_CALL(OSOS_MENU_ITEM_SET_VISIBLE, int (*)(uint32_t, uint32_t))(
+            CFW_USB_Mode_Item, (offered & ~(1u << CFW_USB_DISK)) != 0);
+}
+
 static void offer(uint32_t mode)
 {
     if (mode < CFW_USB_MODES && !(offered >> mode & 1)) {
         offered |= 1u << mode;
         stale = 1;
+        row_visible();
     }
 }
 
@@ -161,4 +177,13 @@ int cfw_plugin_init(const struct cfw_core_api *api)
     api->actions("CFW_USB_", action);
     api->properties(property);
     return 0;
+}
+
+/* After every plugin's cfw_plugin_init: the plugins with a mode offer it in
+ * their cfw_plugin_ready, before or after this one. */
+void cfw_plugin_ready(const struct cfw_core_api *api)
+{
+    (void)api;
+    ready = 1;
+    row_visible();
 }
