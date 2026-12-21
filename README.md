@@ -225,19 +225,20 @@ read. Classic only (2.0.4, 2.0.5, 1.1.2).
 | `bt` | Bluetooth, as the `bt` profile: the menu, the status-bar icon, the resampler lock while a link is up, the earlier deep sleep |
 | `ble` | `bt` with the phone companion, as the `ble` profile. An iPod gets `bt` or `ble`, not both |
 | `usbdac` | The USB DAC, as the `usbdac` profile: the Audio mode of Settings › USB Mode |
-| `usbmode` | Settings › USB Mode, the row itself: Disk, and the modes of the plugins that are loaded (Audio: `usbdac`, Screen: `remote`), so a switch of two or of three. It goes on the iPod with a plugin that needs it and has no switch of its own |
+| `usbmode` | Settings › USB Mode, the row itself: Disk, and the modes of the plugins that are loaded (Audio: `usbdac`, Screen Sharing: `remote`), so a switch of two or of three. It goes on the iPod with a plugin that needs it and has no switch of its own |
 | `formats` | FLAC, Opus and Vorbis, as the `formats` profile; the three DSP programs are in its file |
 | `waveform` | The waveform seek bar, as the `waveform` profile |
 | `albumyear`, `clicker`, `clock24`, `simpleiap` | As their profiles |
-| `remote` | The iPod's screen and buttons on a computer over USB (below): the Screen mode of Settings › USB Mode |
+| `remote` | The iPod's screen and buttons on a computer over USB (below): the Screen Sharing mode of Settings › USB Mode |
 
 There is no `resampler` plugin: the lock is there for Bluetooth, whose plugins
 carry it.
 
 ### The screen and the buttons over USB (`remote`)
 
-With the `remote` plugin Settings › USB Mode has a third value, Screen. In
-it (from the next time the iPod is plugged in) the iPod has a second USB
+With the `remote` plugin Settings › USB Mode has a third value, Screen
+Sharing ("Screen" in the row, the whole name in the panel beside it). In it
+(from the next time the iPod is plugged in) the iPod has a second USB
 interface beside the disk's, and `remote.py` shows its screen in a window and
 works its buttons:
 
@@ -253,15 +254,15 @@ disk (the iPod stays on the cable). `remote.py` needs libusb and SDL 2, and
 ffmpeg for `record`. Run on the 1.1.2 iPod with Linux so far; 2.0.4 and 2.0.5
 build and have not been run.
 
-Screen mode changes what the iPod tells a computer it is: the disk
+Screen Sharing changes what the iPod tells a computer it is: the disk
 configuration's descriptor gets one more interface (vendor class 0xFF,
 subclass 'B', protocol 'W'; bulk endpoints 0x81 in and 0x04 out, which the
 disk configuration leaves free). In Disk mode the descriptors are Apple's.
-Audio and Screen do not go together: as a sound card the iPod has no disk
+Audio and Screen Sharing do not go together: as a sound card the iPod has no disk
 configuration, uses both of its "in" endpoints and runs at full speed.
 
 On Windows (8.1 and later) the interface gets Microsoft's own WinUSB driver
-by itself, with nothing installed: in Screen mode the device descriptor says
+by itself, with nothing installed: in Screen Sharing the device descriptor says
 USB 2.01, so Windows asks for the BOS descriptor, whose Microsoft OS 2.0
 platform capability names the vendor request (bmRequestType 0xC0, bRequest
 0x42, wIndex 7) that answers with the Microsoft OS 2.0 descriptor set:
@@ -377,7 +378,7 @@ loader refuses another's) and to the base's version of the plugin interface.
 followed by a safe one, `NoPlugins`, Settings › Plugins, the debug menu and
 the three sidecars, the clicker, Bluetooth's menus against the pretend
 module (on, search, connect, the status-bar icon, through disk mode, off),
-Settings › USB Mode, and `remote` in Screen mode (the screen, the keys and the
+Settings › USB Mode, and `remote` in Screen Sharing (the screen, the keys and the
 wheel, with the disk mounted). Not yet run on a device: Bluetooth with the
 module and its audio, the USB DAC (as a plugin, with USB Mode), the formats'
 playback, the waveform bar and the BLE companion as plugins, the second level

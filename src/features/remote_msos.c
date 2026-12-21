@@ -3,7 +3,7 @@
  * (Microsoft's "Microsoft OS 2.0 Descriptors Specification"), so Windows 8.1
  * and later bind their own WinUSB driver to the interface by themselves.
  *
- * In Screen mode the device descriptor says USB 2.01 (remote.c), so Windows
+ * In Screen Sharing the device descriptor says USB 2.01 (remote.c), so Windows
  * asks for the BOS descriptor; its platform capability with the Microsoft OS
  * 2.0 UUID names the vendor request that gives the descriptor set and the
  * set's length; the set says WINUSB for interface 1 and the interface GUID a

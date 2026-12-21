@@ -378,7 +378,7 @@ class Builds(unittest.TestCase):
     def test_remote(self):
         # The screen and buttons over USB: the configuration descriptor's
         # reply, and the disk handler's "configured" and "reset" slots. Its
-        # interface is there in the Screen mode of Settings > USB Mode.
+        # interface is there in the Screen Sharing mode of Settings > USB Mode.
         for fw in FIRMWARES:
             with self.subTest(fw=fw):
                 built, _ = self.build("remote", fw)

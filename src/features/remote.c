@@ -18,7 +18,7 @@
  *     and the Microsoft OS 2.0 vendor request (remote_msos.c), so Windows
  *     binds its own WinUSB driver to the interface with nothing installed.
  *
- * All of that only in the Screen mode of Settings > USB Mode (the usbmode
+ * All of that only in the Screen Sharing mode of Settings > USB Mode (the usbmode
  * plugin's row, where this plugin offers the mode): in any other, and without
  * that plugin, the iPod tells a computer what Apple's firmware does. The mode
  * is taken when the computer starts to enumerate the iPod, and holds until
@@ -335,17 +335,17 @@ static void *volatile usb_device;        /* OSOS's USB device, from the disk's h
 static volatile uint8_t usb_configured;  /* our endpoints are set up */
 static const struct cfw_usbmode_interface *usb_mode; /* Settings > USB Mode, when loaded */
 static volatile uint8_t mode_taken;      /* the mode is known for this enumeration */
-static volatile uint8_t screen_mode;     /* and it is Screen: the interface is offered */
+static volatile uint8_t sharing;         /* and it is Screen Sharing: the interface is offered */
 
 /* Whether this enumeration has our interface: asked of USB Mode when the
  * computer starts it (its device descriptor). */
 static int offered(void)
 {
     if (!mode_taken) {
-        screen_mode = usb_mode && usb_mode->chosen() == CFW_USB_SCREEN;
+        sharing = usb_mode && usb_mode->chosen() == CFW_USB_SCREEN_SHARING;
         mode_taken = 1;
     }
-    return screen_mode;
+    return sharing;
 }
 
 /* The disk's handler: +8 the device it is attached to. */
@@ -362,7 +362,7 @@ static int offered(void)
 #define DISK_CONFIGURATION_BYTES 32u /* its header and the disk's interface */
 
 /* A descriptor is asked for, and OSOS has answered it in the device's
- * buffer. In Screen mode: the device descriptor says USB 2.01; the BOS
+ * buffer. In Screen Sharing: the device descriptor says USB 2.01; the BOS
  * descriptor, which OSOS answers with nothing, is ours; and when the
  * configuration is the disk's (one interface, mass storage), our interface
  * goes on its end, with the packet size of the disk's endpoints (512 at high
@@ -412,7 +412,7 @@ PATCH_CALL(OSOS_REMOTE_GET_DESCRIPTOR_CALL, OSOS_USB_GET_DESCRIPTOR, cfw_remote_
 typedef uint8_t *(*vendor_request_fn)(uint8_t *device, uint32_t *length);
 
 /* A vendor request to the device that wants data (bmRequestType 0xC0): OSOS
- * answers its own (bRequest 0x40) and refuses the rest. In Screen mode ours
+ * answers its own (bRequest 0x40) and refuses the rest. In Screen Sharing ours
  * is Windows's for the Microsoft OS 2.0 descriptor set: our vendor code,
  * wIndex 7. The set goes out of the device's descriptor buffer, as a
  * descriptor does; *length is the request's wLength on the way in. */
@@ -565,13 +565,13 @@ static void remote_task(int argc, char **argv)
     }
 }
 
-/* Without Settings > USB Mode there is no Screen mode to be in: the
+/* Without Settings > USB Mode there is no Screen Sharing to be in: the
  * descriptors stay Apple's, and the task would only wait. */
 void cfw_plugin_ready(const struct cfw_core_api *api)
 {
     usb_mode = api->lookup(CFW_ID_USBMODE);
     if (!usb_mode)
         return;
-    usb_mode->offer(CFW_USB_SCREEN);
+    usb_mode->offer(CFW_USB_SCREEN_SHARING);
     osos_task_spawn("CFWR", remote_task, 0x20, 0x1000);
 }

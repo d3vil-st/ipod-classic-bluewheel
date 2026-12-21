@@ -25,7 +25,7 @@ Escape and Backspace are Menu too, Space is Play/Pause, Q closes the window.
 A button is down for as long as its key is.
 
 The iPod needs a build with the remote plugin and Settings > USB Mode set to
-Screen (it counts from the next time the iPod is plugged in). It then has a
+Screen Sharing (it counts from the next time the iPod is plugged in). It then has a
 second USB interface beside the disk's, which is all this talks to: the disk
 stays with the computer, mounted or not, and flash.py works as ever. The
 menus are on the iPod's screen once the computer has ejected its disk; before
@@ -106,7 +106,7 @@ class Remote:
                 return config[offset + 2]
             offset += config[offset]
         raise SystemExit("this iPod has no remote interface: it needs the remote plugin and "
-                         "Settings > USB Mode on Screen, then the cable out and in again")
+                         "Settings > USB Mode on Screen Sharing, then the cable out and in again")
 
     def ask(self, what, a=0, b=0, timeout_ms=2000, stale=False):
         """One request: the answer's bytes; None for an answer that is stale
@@ -160,7 +160,7 @@ class Remote:
 
 
 def windows_descriptors(timeout=10):
-    """What Windows asks for in Screen mode before it binds WinUSB to the
+    """What Windows asks for in Screen Sharing before it binds WinUSB to the
     interface (src/features/remote_msos.c): the device descriptor's bcdUSB,
     the BOS descriptor with the Microsoft OS 2.0 platform capability, and the
     descriptor set its vendor request answers. Printed, with a verdict; on the
@@ -175,7 +175,7 @@ def windows_descriptors(timeout=10):
         print(f"bcdUSB {bcd >> 8}.{bcd & 0xff:02x}")
         head = device.control(0x80, 6, 0x0F00, 0, 5)
         if len(head) < 5:
-            raise SystemExit("no BOS descriptor: not Screen mode, or no remote plugin")
+            raise SystemExit("no BOS descriptor: not Screen Sharing, or no remote plugin")
         bos = device.control(0x80, 6, 0x0F00, 0, int.from_bytes(head[2:4], "little"))
         print("BOS", bos.hex())
         ms_os = "{D8DD60DF-4589-4CC7-9CD2-659D9E648A9F}"

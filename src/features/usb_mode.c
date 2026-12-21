@@ -2,10 +2,10 @@
 /* The usbmode plugin: Settings > USB Mode, what the iPod is for a computer
  * the next time it is plugged in.
  *
- *   Disk    the iPod as Apple made it: a disk
- *   Audio   a USB sound card (the usbdac plugin)
- *   Screen  a disk that also shows its screen and takes its buttons from
- *           the computer (the remote plugin)
+ *   Disk            the iPod as Apple made it: a disk
+ *   Audio           a USB sound card (the usbdac plugin)
+ *   Screen Sharing  a disk that also shows its screen and takes its
+ *                   buttons from the computer (the remote plugin)
  *
  * The row is not the plugin's whose mode it shows: it offers the modes of
  * the plugins that are loaded, however many. A plugin with a mode
@@ -69,24 +69,38 @@ static void offer(uint32_t mode)
     }
 }
 
-/* UI task: the row's blue value in the current language (usb_mode.ui's
- * phrases), and the Settings right panel, which reads the same Str. */
-static void render(void)
+/* A phrase of usb_mode.ui in the current language, else its English, into
+ * the Str `value`. */
+static void write_value(uint32_t value, uint32_t phrase, const char *english)
 {
-    static const uint32_t phrases[CFW_USB_MODES] = {CFW_USB_T_Disk, CFW_USB_T_Audio,
-                                                    CFW_USB_T_Screen};
-    static const char *const english[CFW_USB_MODES] = {"Disk", "Audio", "Screen"};
-    uint32_t mode = chosen(), length = 0;
-    const char *text = osos_localized_string(phrases[mode]);
+    uint32_t length = 0;
+    const char *text = osos_localized_string(phrase);
     if (!text)
-        text = english[mode];
+        text = english;
     while (text[length])
         length++;
-    osos_resource_set(osos_resource_bank(), 0x53747220u /* 'Str ' */, CFW_USB_Mode_Value, text,
-                      length + 1);
+    osos_resource_set(osos_resource_bank(), 0x53747220u /* 'Str ' */, value, text, length + 1);
+}
+
+/* UI task: the row's blue value and the Settings right panel's, in the
+ * current language. The row has the mode's word, short enough to leave the
+ * row's title whole; the panel its name ("Screen" / "Screen Sharing"). */
+static void render(void)
+{
+    static const uint32_t words[CFW_USB_MODES] = {CFW_USB_T_Disk, CFW_USB_T_Audio,
+                                                  CFW_USB_T_Screen};
+    static const uint32_t names[CFW_USB_MODES] = {CFW_USB_T_Disk, CFW_USB_T_Audio,
+                                                  CFW_USB_T_ScreenSharing};
+    static const char *const english_words[CFW_USB_MODES] = {"Disk", "Audio", "Screen"};
+    static const char *const english_names[CFW_USB_MODES] = {"Disk", "Audio", "Screen Sharing"};
+    uint32_t mode = chosen();
+    write_value(CFW_USB_Mode_Value, words[mode], english_words[mode]);
+    write_value(CFW_USB_Panel_Value, names[mode], english_names[mode]);
     osos_menu_item_changed(CFW_USB_Mode_Item);
-    if (core->settings_model)
+    if (core->settings_model) {
         osos_model_notify(core->settings_model, OSOS_NOTIFY_ANY, CFW_USB_Mode_Value);
+        osos_model_notify(core->settings_model, OSOS_NOTIFY_ANY, CFW_USB_Panel_Value);
+    }
 }
 
 static int named(const char *action, const char *name)

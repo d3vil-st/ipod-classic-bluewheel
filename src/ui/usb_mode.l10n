@@ -2,105 +2,126 @@
 # per language bank ([locale]: cs_CZ, da_DK, de_DE, el_GR, es_ES, fi_FI, fr_FR, hu_HU,
 # it_IT, ja_JP, ko_KR, nl_NL, no_NO, pl_PL, pt_PT, ru_RU, sv_SE, tr_TR, zh_CN, zh_TW).
 # "Audio" is Apple's own text (translated by OSOS) and needs no line. "Disk" is the
-# mode in which the iPod is a disk for the computer, "Screen" the one in which it also
-# shows its screen to it (the remote plugin).
+# mode in which the iPod is a disk for the computer, "Screen Sharing" the one in which it
+# also shows its screen to it and takes its buttons from it (the remote plugin):
+# "Screen" is that mode's word in the row, "Screen Sharing" its name in the panel.
 
 [cs_CZ]
 USB Mode = Režim USB
 Disk = Disk
 Screen = Obrazovka
+Screen Sharing = Sdílení obrazovky
 
 [da_DK]
 USB Mode = USB-tilstand
 Disk = Disk
 Screen = Skærm
+Screen Sharing = Skærmdeling
 
 [de_DE]
 USB Mode = USB-Modus
 Disk = Festplatte
 Screen = Bildschirm
+Screen Sharing = Bildschirmfreigabe
 
 [el_GR]
 USB Mode = Λειτουργία USB
 Disk = Δίσκος
 Screen = Οθόνη
+Screen Sharing = Κοινή χρήση οθόνης
 
 [es_ES]
 USB Mode = Modo USB
 Disk = Disco
 Screen = Pantalla
+Screen Sharing = Compartir pantalla
 
 [fi_FI]
 USB Mode = USB-tila
 Disk = Levy
 Screen = Näyttö
+Screen Sharing = Näytön jakaminen
 
 [fr_FR]
 USB Mode = Mode USB
 Disk = Disque
 Screen = Écran
+Screen Sharing = Partage d’écran
 
 [hu_HU]
 USB Mode = USB-mód
 Disk = Lemez
 Screen = Képernyő
+Screen Sharing = Képernyőmegosztás
 
 [it_IT]
 USB Mode = Modalità USB
 Disk = Disco
 Screen = Schermo
+Screen Sharing = Condivisione schermo
 
 [ja_JP]
 USB Mode = USBモード
 Disk = ディスク
 Screen = 画面
+Screen Sharing = 画面共有
 
 [ko_KR]
 USB Mode = USB 모드
 Disk = 디스크
 Screen = 화면
+Screen Sharing = 화면 공유
 
 [nl_NL]
 USB Mode = USB-modus
 Disk = Schijf
 Screen = Scherm
+Screen Sharing = Scherm delen
 
 [no_NO]
 USB Mode = USB-modus
 Disk = Disk
 Screen = Skjerm
+Screen Sharing = Skjermdeling
 
 [pl_PL]
 USB Mode = Tryb USB
 Disk = Dysk
 Screen = Ekran
+Screen Sharing = Udostępnianie ekranu
 
 [pt_PT]
 USB Mode = Modo USB
 Disk = Disco
 Screen = Ecrã
+Screen Sharing = Partilha de ecrã
 
 [ru_RU]
 USB Mode = Режим USB
 Disk = Диск
 Screen = Экран
+Screen Sharing = Общий экран
 
 [sv_SE]
 USB Mode = USB-läge
 Disk = Disk
 Screen = Skärm
+Screen Sharing = Skärmdelning
 
 [tr_TR]
 USB Mode = USB modu
 Disk = Disk
 Screen = Ekran
+Screen Sharing = Ekran Paylaşımı
 
 [zh_CN]
 USB Mode = USB 模式
 Disk = 磁盘
 Screen = 屏幕
+Screen Sharing = 屏幕共享
 
 [zh_TW]
 USB Mode = USB 模式
 Disk = 磁碟
 Screen = 螢幕
+Screen Sharing = 螢幕共享

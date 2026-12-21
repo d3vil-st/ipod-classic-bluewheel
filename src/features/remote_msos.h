@@ -7,7 +7,7 @@
 
 #include <stdint.h>
 
-/* The device descriptor's bcdUSB in Screen mode: from 2.01 on, Windows asks
+/* The device descriptor's bcdUSB in Screen Sharing: from 2.01 on, Windows asks
  * for the BOS descriptor. */
 #define REMOTE_BCD_USB        0x0201u
 /* The vendor request that answers with the descriptor set: bmRequestType
