@@ -140,8 +140,26 @@ int main(void)
     for (unsigned i = 0; i < 50; i++)
         cfw_learn_step(&learn, (i + 1) * 100, 1073741824ull * 4410, 4410);
     CHECK(learn.window == 4);
+    unsigned covered = learn.covered;
     cfw_learn_step(&learn, 90000, 1073741824ull / 1000 * 4410, 4410);
-    CHECK(learn.window == 1);
+    CHECK(learn.window == 0 && learn.covered == covered);   /* the jump itself is not heard */
+    for (unsigned i = 1; i < CFW_LEARN_SETTLE; i++)
+        cfw_learn_step(&learn, 90000 + i * 100, 1073741824ull / 1000 * 4410, 4410);
+    CHECK(learn.window == 4 && learn.covered == covered);   /* playing on, not yet settled */
+    cfw_learn_step(&learn, 90000 + CFW_LEARN_SETTLE * 100, 1073741824ull / 1000 * 4410, 4410);
+    CHECK(learn.covered == covered + 1);                      /* settled: heard again */
+
+    /* fast-forward as the iPod plays it: three steps of the track at its own speed, then a jump of 3 s, over and over;
+       none of it is heard, nor rewinding the same way */
+    cfw_learn_reset(&learn, 183840);
+    cfw_learn_step(&learn, 100, 1073741824ull / 100 * 4410, 4410);
+    for (unsigned at = 3100; at < 150000; at += 3300)
+        for (unsigned i = 0; i < 3; i++)
+            cfw_learn_step(&learn, at + i * 100, 1073741824ull * 4410, 4410);
+    for (unsigned at = 150000; at > 20000; at -= 3300)
+        for (unsigned i = 0; i < 3; i++)
+            cfw_learn_step(&learn, at + i * 100, 1073741824ull * 4410, 4410);
+    CHECK(learn.covered == 1);
 
     /* a short track (fewer steps than bars): every heard bar valid, the record complete */
     cfw_learn_reset(&learn, 5000);

@@ -41,6 +41,7 @@ void cfw_learn_reset(struct cfw_learn *learn, uint32_t duration_ms)
     learn->steps = duration_ms / CFW_LEARN_STEP_MS;
     learn->window = 0;
     learn->last_step = 0;
+    learn->run = CFW_LEARN_SETTLE;   /* a track's start plays on: settled */
     learn->covered = 0;
     for (unsigned b = 0; b < CFW_LEARN_BARS; b++) {
         learn->level[b] = 0;
@@ -66,8 +67,16 @@ void cfw_learn_step(struct cfw_learn *learn, uint32_t position_ms, uint64_t squa
     uint32_t step = position_ms >= middle ? (position_ms - middle) / CFW_LEARN_STEP_MS : 0;
     if (step >= learn->steps)
         step = learn->steps - 1;
-    if (learn->window && step != learn->last_step + 1 && step != learn->last_step)
-        learn->window = 0;   /* a seek: the trailing window starts again */
+    if (learn->covered && step != learn->last_step + 1 && step != learn->last_step) {
+        /* a seek, or fast-forward or rewind (whose bits of audio stand for seconds each): not the track as it
+           plays. Nothing heard; the trailing window starts again where playing goes on. */
+        learn->window = 0;
+        learn->last_step = step;
+        learn->run = 0;
+        return;
+    }
+    if (step != learn->last_step && learn->run < CFW_LEARN_SETTLE)
+        learn->run++;
     learn->last_step = step;
     for (unsigned i = 3; i > 0; i--) {
         learn->squares[i] = learn->squares[i - 1];
@@ -83,6 +92,8 @@ void cfw_learn_step(struct cfw_learn *learn, uint32_t position_ms, uint64_t squa
         sum += learn->squares[i];
         count += learn->frames[i];
     }
+    if (learn->run < CFW_LEARN_SETTLE)
+        return;   /* not yet played on long enough after a jump: maybe fast-forward's next bit */
     unsigned bar = bar_of(step, learn->steps);
     if (learn->count[bar] == 0xffff)
         return;
