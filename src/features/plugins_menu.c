@@ -10,7 +10,8 @@
  * has Settings > Main Menu's check mark when the store has the plugin on,
  * which the next start follows; choosing the row turns it over (the core
  * writes the store). The last row restarts the iPod, which is when the
- * choices take effect. */
+ * choices take effect. Resting on Settings > Plugins shows its panel: the
+ * Plugins tile and how many of the rows are on ("Plugins active 10"). */
 #include "osos.h"
 #include "plugin.h"
 #include "plugins_ui.h"
@@ -30,6 +31,48 @@ static const struct {
 #define ROWS (sizeof rows / sizeof rows[0])
 
 static const struct cfw_core_api *core;
+
+/* The panel's phrase ("Plugins active %d") with the number filled in; at
+ * most `room` bytes. */
+static void count_text(char *out, uint32_t room, uint32_t on)
+{
+    const char *format = osos_localized_string(CFW_PL_T_Count);
+    if (!format)
+        format = "Plugins active %d";
+    uint32_t used = 0;
+    while (*format && used + 12 < room) {
+        if (format[0] != '%' || format[1] != 'd') {
+            out[used++] = *format++;
+            continue;
+        }
+        char digits[10];
+        uint32_t n = 0, value = on;
+        do
+            digits[n++] = (char)('0' + value % 10);
+        while ((value /= 10) && n < sizeof digits);
+        while (n)
+            out[used++] = digits[--n];
+        format += 2;
+    }
+    out[used] = 0;
+}
+
+/* The panel's text: how many of the rows on this iPod are on. */
+static void panel_render(void)
+{
+    uint32_t on = 0;
+    for (uint32_t row = 0; row < ROWS; row++)
+        on += (core->installed >> rows[row].id & 1) && !(core->disabled >> rows[row].id & 1);
+    char text[48];
+    count_text(text, sizeof text, on);
+    uint32_t length = 0;
+    while (text[length])
+        length++;
+    osos_resource_set(osos_resource_bank(), 0x53747220u /* 'Str ' */, CFW_PL_Panel_Value, text,
+                      length + 1);
+    if (core->settings_model)
+        osos_model_notify(core->settings_model, OSOS_NOTIFY_ANY, CFW_PL_Panel_Value);
+}
 
 /* Show or hide the row of `item`: the visibility word of its block in the
  * page's ITEM table, as the bank holds it (a hidden row is one the generator
@@ -103,6 +146,7 @@ static int action(void *controller, const char *name, uint32_t argument)
             continue;
         core->set_disabled(core->disabled ^ 1u << id);
         row_changed(row);
+        panel_render();
     }
     return 1;
 }
@@ -120,4 +164,5 @@ void cfw_plugin_ready(const struct cfw_core_api *api)
     for (uint32_t row = 0; row < ROWS; row++)
         if (!(api->installed >> rows[row].id & 1))
             row_show(rows[row].item, 0);
+    panel_render();
 }

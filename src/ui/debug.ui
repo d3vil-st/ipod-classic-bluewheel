@@ -1,11 +1,12 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- The debug plugin's menu (src/core/debug.c): Settings > Debug, with CFW
      Info, a text page like Legal. The features' debug sidecars add their
-     pages' rows to it (<settings-entry in="CFW_Debug">). -->
+     pages' rows to it (<settings-entry in="CFW_Debug">). After Settings >
+     Plugins (also after Legal), else after Legal. -->
 <ui>
   <menu id="CFW_Debug" title="Debug" style="list">
     <text id="CFW_Info" title="CFW Info" file="debug.txt"/>
   </menu>
-  <settings-entry menu="CFW_Debug" after="SettingsMenu_ListItem_Legal"
+  <settings-entry menu="CFW_Debug" after="CFW_Plugins|SettingsMenu_ListItem_Legal"
                   skip-preview="true"/>
 </ui>

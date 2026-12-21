@@ -219,7 +219,7 @@ read. Classic only (2.0.4, 2.0.5, 1.1.2).
 
 | Plugin | What it is |
 |---|---|
-| `plugins` | Settings › Plugins: a row with a check mark per plugin on the iPod, and Restart iPod, which is when a change takes effect (it saves the iPod's settings first, as sleep would: a setting changed since the last sleep or disk mode is otherwise only in memory). A system plugin |
+| `plugins` | Settings › Plugins (after Legal; resting on it shows the Plugins tile and how many are on, "Plugins active 10"): a row with a check mark per plugin on the iPod, and Restart iPod, which is when a change takes effect (it saves the iPod's settings first, as sleep would: a setting changed since the last sleep or disk mode is otherwise only in memory). A system plugin |
 | `sysinfo` | The `Bluewheel` key a computer reads over USB: the version, what is loaded, and in `BluewheelInstalled` what is on the iPod. `flash.py --identify` prints both. A system plugin |
 | `debug` | For developers: Settings › Debug, with CFW Info (what this start loaded) and the pages of the other plugins' debug sidecars |
 | `bt` | Bluetooth, as the `bt` profile: the menu, the status-bar icon, the resampler lock while a link is up, the earlier deep sleep |
@@ -699,7 +699,9 @@ Third-party code and assets:
   [hardware/WIRING.md](hardware/WIRING.md#photo-credits).
 - The USB icon of Settings › USB Mode (`src/ui/usb-icon.png`, drawn by
   `src/ui/make_usb_icon.py`) is the USB glyph from Font Awesome Free 5.15.4
-  (Fonticons, Inc., https://fontawesome.com), CC BY 4.0. The Bluetooth tile
+  (Fonticons, Inc., https://fontawesome.com), CC BY 4.0, and so is the
+  Plugins tile's puzzle piece (`src/ui/plugins-icon.png`,
+  `src/ui/make_plugins_icon.py`). The Bluetooth tile
   (`src/ui/make_bluetooth_icon.py`) is drawn from the rune in Wikimedia
   Commons' `File:Bluetooth.svg`.
 
