@@ -392,8 +392,8 @@ class Builds(unittest.TestCase):
                 self.assertEqual(counted, {compile.CALL: 2, compile.POINTER: 2})
                 self.assertEqual(header["init"], plugin.NONE)
                 self.assertNotEqual(header["ready"], plugin.NONE)
-                self.assertEqual(header["resources"], plugin.NONE)
-        self.assertEqual(build.PLUGINS["remote"]["requires"], ["usbmode"])
+                self.assertNotEqual(header["resources"], plugin.NONE)  # its status-bar icons
+        self.assertEqual(build.PLUGINS["remote"]["requires"], ["usbmode", "statusbar"])
 
     @unittest.skipUnless(shutil.which("gcc"), "host gcc missing")
     def test_windows_binds_winusb_to_the_interface(self):

@@ -226,7 +226,7 @@ read. Classic only (2.0.4, 2.0.5, 1.1.2).
 | `ble` | `bt` with the phone companion, as the `ble` profile. An iPod gets `bt` or `ble`, not both |
 | `usbdac` | The USB DAC, as the `usbdac` profile: the Audio mode of Settings › USB Mode |
 | `usbmode` | Settings › USB Mode, the row itself: Disk, and the modes of the plugins that are loaded (Audio: `usbdac`, Screen Sharing: `remote`), so a switch of two or of three; with neither loaded there is nothing to choose and the row is hidden. It goes on the iPod with a plugin that needs it and has no switch of its own |
-| `statusbar` | The status bar's places for the plugins' icons, left of Play: Bluetooth's for now. One plugin has OSOS's status-bar templates and the others claim a place in them (`src/core/plugin_interfaces.h`). As `usbmode`, it goes on the iPod with a plugin that needs it and has no switch of its own |
+| `statusbar` | The status bar's places for the plugins' icons, left of Play: Bluetooth's, then Screen Sharing's. One plugin has OSOS's status-bar templates and the others claim a place in them (`src/core/plugin_interfaces.h`). As `usbmode`, it goes on the iPod with a plugin that needs it and has no switch of its own |
 | `formats` | FLAC, Opus and Vorbis, as the `formats` profile; the three DSP programs are in its file |
 | `waveform` | The waveform seek bar, as the `waveform` profile |
 | `albumyear`, `clicker`, `clock24`, `simpleiap` | As their profiles |
@@ -249,8 +249,10 @@ its menus, and `remote.py` shows its screen in a window and works its buttons:
     python3 remote.py record film.mp4 --seconds 20
 
 Syncing and `flash.py` need the disk: set USB Mode back to Disk and plug the
-iPod in again. `remote.py` needs libusb and SDL 2, and ffmpeg for `record`. On
-Linux your user needs access to the device, as for `flash.py`: a udev rule for
+iPod in again. The status bar shows a small monitor while a computer has the
+iPod this way, grey, and blue while the screen is being watched or worked.
+`remote.py` needs libusb and SDL 2, and ffmpeg for `record`. On Linux your
+user needs access to the device, as for `flash.py`: a udev rule for
 05ac:1362 beside the one for 05ac:1261. Run on the 1.1.2 iPod with Linux so
 far; 2.0.4 and 2.0.5 build and have not been run.
 
@@ -307,8 +309,8 @@ iPod and are not switched off anywhere; an installer puts them there or leaves
 them out.
 
 **What a plugin needs** is another plugin's file on the iPod with it: `usbdac`
-and `remote` need `usbmode`, which has their row; `bt` and `ble` need
-`statusbar`, which has their icon's place. `build.py` adds it by
+and `remote` need `usbmode`, which has their row; `bt`, `ble` and `remote`
+need `statusbar`, which has their icons' places. `build.py` adds it by
 itself, an installer does the same from the recipe's `requires`. Such a
 shared plugin has no row in Settings › Plugins and is never switched off, but
 unlike a system plugin it is not loaded after a start that failed. There is
@@ -353,7 +355,7 @@ entry (schema `bluewheel-plugins-v1`) and every plugin as a blob beside it:
     `<directory>/<name>-debug<suffix>` when the debug plugin goes too;
   - `instead_of`: the plugin it stands in for (`ble` for `bt`): one of the two;
   - `requires`: the plugins to put on the iPod with it (`usbmode` for `usbdac`
-    and `remote`, `statusbar` for `bt` and `ble`);
+    and `remote`, `statusbar` for `bt`, `ble` and `remote`);
   - `shared`: a plugin that is there for others (`usbmode`, `statusbar`): put there when
     one that requires it is, with no switch of its own;
   - `cjk_glyphs`: the bundle's CJK fonts get the signal meter's glyphs when

@@ -23,6 +23,10 @@
  *     and the Microsoft OS 2.0 vendor request (remote_msos.c), so Windows
  *     binds its own WinUSB driver to the device with nothing installed.
  *
+ * The status bar shows a small monitor while a computer has the iPod in
+ * Screen Sharing, grey, and blue while a client asks for the picture or
+ * presses buttons (the statusbar plugin's slot for it).
+ *
  * All of that only in the Screen Sharing mode of Settings > USB Mode (the usbmode
  * plugin's row, where this plugin offers the mode): in any other, and without
  * that plugin, the iPod tells a computer what Apple's firmware does. The mode
@@ -59,6 +63,7 @@
 #include "plugin_interfaces.h"
 #include "remote_msos.h"
 #include "sites.h"
+#include "statusbar_ui.h"
 
 #define REMOTE_VERSION 1u
 #define ENDPOINT_IN    0x81u
@@ -548,6 +553,49 @@ static int serve(const struct remote_request *request)
     return send(reply, sizeof *reply) && (!length || send(payload, length));
 }
 
+/* --- the status-bar icon ----------------------------------------------------------- */
+
+enum { ICON_NONE = 0, ICON_READY, ICON_SHARING };
+#define ICON_LOOK 200u     /* ticks between looks at the link, about 1 ms each */
+#define ICON_HOLD 2500000u /* us without a request before the icon is grey again */
+
+static const struct cfw_statusbar_interface *status_bar;
+static volatile uint32_t requests; /* answered so far */
+static volatile uint8_t icon_shown;
+
+static uint32_t status_icon(uint32_t dark)
+{
+    switch (icon_shown) {
+    case ICON_READY:   return dark ? CFW_STATUSBAR_DARK_READY_BMAP : CFW_STATUSBAR_READY_BMAP;
+    case ICON_SHARING: return dark ? CFW_STATUSBAR_DARK_SHARING_BMAP : CFW_STATUSBAR_SHARING_BMAP;
+    default:           return 0;
+    }
+}
+
+/* A task of its own: remote_task waits in its read while a client is quiet. */
+static void icon_task(int argc, char **argv)
+{
+    (void)argc;
+    (void)argv;
+    uint32_t seen = 0, since = 0, watched = 0;
+    for (;;) {
+        osos_task_sleep(ICON_LOOK);
+        uint32_t answered = requests, now = osos_usec();
+        if (answered != seen) {
+            seen = answered;
+            since = now;
+            watched = 1;
+        } else if (now - since >= ICON_HOLD) {
+            watched = 0;
+        }
+        uint8_t icon = !usb_configured ? ICON_NONE : watched ? ICON_SHARING : ICON_READY;
+        if (icon != icon_shown) {
+            icon_shown = icon;
+            status_bar->changed();
+        }
+    }
+}
+
 static void remote_task(int argc, char **argv)
 {
     (void)argc;
@@ -567,6 +615,7 @@ static void remote_task(int argc, char **argv)
                 osos_task_sleep(20); /* reset or unplugged: wait for the next configuration */
             continue;
         }
+        requests++;
         serve(request);
     }
 }
@@ -580,4 +629,9 @@ void cfw_plugin_ready(const struct cfw_core_api *api)
         return;
     usb_mode->offer(CFW_USB_SCREEN_SHARING);
     osos_task_spawn("CFWR", remote_task, 0x20, 0x1000);
+    status_bar = api->lookup(CFW_ID_STATUSBAR);
+    if (status_bar) {
+        status_bar->claim(CFW_STATUS_SCREEN, status_icon);
+        osos_task_spawn("CFWI", icon_task, 0x20, 0x800);
+    }
 }

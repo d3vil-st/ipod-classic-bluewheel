@@ -709,7 +709,7 @@ PLUGINS = {
     # The screen and the buttons for a computer, over a USB interface of its
     # own in place of the disk's, in the Screen Sharing mode of Settings > USB Mode.
     "remote": dict(sources=["features/remote.c", "features/remote_msos.c"],
-                   requires=["usbmode"],
+                   requires=["usbmode", "statusbar"], status_icons="screen",
                    title="Screen sharing",
                    description=PLUGIN_NOTES["remote"]),
     # The blocks it learns a waveform from and the end of disk mode come
