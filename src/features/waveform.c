@@ -1349,18 +1349,23 @@ static int draw_wave(void *bar, const uint8_t *height, int width)
     return 1;
 }
 
-/* The bar of a track being learnt: over the stock bar just drawn, the columns heard so far take its place (cleared to
- * the layer's transparent, then drawn as the waveform's). Only into 32-bit pixels, and not on the scrubbing bar. */
-static void draw_growing(void *bar, int width)
+/* The bar of a track being learnt: the columns heard so far take the stock bar's place. They need what lies under the
+ * bar (Now Playing's background, redrawn before the bar is), so that is kept before the stock bar draws over it and put
+ * back in the heard columns: transparent pixels there showed the display's grey through while a page slid in or out.
+ * Only into 32-bit pixels, and not on the scrubbing bar. */
+#define GROWING_ROWS (STOCK_HEIGHT + LIFT)
+static uint32_t *under;   /* GROWING_ROWS rows of MAX_WIDTH: the pixels under the bar (OSOS's heap, made once) */
+
+/* The heard columns' heights (0 where nothing was heard); 0 when the bar isn't a learning track's. */
+static int growing_shape(void *bar, int width, uint8_t *height)
 {
     if (cache.live != LIVE || !learner.dbid || FIELD(uint32_t, bar, OSOS_BAR_KNOB))
-        return;
+        return 0;
     void *player = osos_player_peek();
     struct osos_media_item_value item;
     if (!player || !osos_player_current_item(player, &item) || record_dbid(&item) != learner.dbid)
-        return;
+        return 0;
     const struct cfw_wave heard = { CFW_LEARN_BARS, CFW_LEARN_HALF, learner.bars };
-    uint8_t height[MAX_WIDTH];
     int any = 0;
     for (int x = 0; x < width; x++) {
         unsigned nearest = (unsigned)(2 * x + 1) * CFW_LEARN_BARS / (unsigned)(2 * width);
@@ -1369,9 +1374,19 @@ static void draw_growing(void *bar, int width)
                         : 0;
         any |= height[x];
     }
+    if (any && !under)
+        under = cfw_osos_new(GROWING_ROWS * MAX_WIDTH * sizeof *under);
+    return any && under;
+}
+
+/* Around the bar's pixels, in the view's rows and columns: `restore` 0 keeps them in `under`, 1 puts them back in the
+ * heard columns and draws the waveform there. */
+static void growing_pixels(void *bar, int width, const uint8_t *height, int restore)
+{
     struct bar_image empty, full;
-    if (!any || !bar_image(FIELD(void *, bar, OSOS_BAR_EMPTY_IMAGE), &empty) ||
-        !bar_image(FIELD(void *, bar, OSOS_BAR_FULL_IMAGE), &full) || !image_direct(&empty) || !image_direct(&full))
+    if (restore && (!bar_image(FIELD(void *, bar, OSOS_BAR_EMPTY_IMAGE), &empty) ||
+                    !bar_image(FIELD(void *, bar, OSOS_BAR_FULL_IMAGE), &full) || !image_direct(&empty) ||
+                    !image_direct(&full)))
         return;
     uint32_t context[0x80 / 4];
     uint8_t *ctx = (uint8_t *)context;
@@ -1380,16 +1395,24 @@ static void draw_growing(void *bar, int width)
     uint8_t *surface = FIELD(uint8_t *, ctx, 0x1c);
     OSOS_CALL(OSOS_GFX_SURFACE_LOCK, void (*)(void *))(surface + 4);
     struct canvas canvas;
-    if (canvas_open(ctx, width, STOCK_HEIGHT + LIFT, &canvas)) {
-        canvas_begin(&canvas);
-        for (int y = canvas.y0; y < canvas.y1; y++) {
-            uint32_t *row = canvas_row(&canvas, y);
-            for (int x = canvas.x0; x < canvas.x1; x++)
-                if (height[x])
-                    row[x] = 0;
+    if (canvas_open(ctx, width, GROWING_ROWS, &canvas)) {
+        if (!restore) {
+            for (int y = canvas.y0; y < canvas.y1; y++) {
+                const uint32_t *row = canvas_row(&canvas, y);
+                for (int x = canvas.x0; x < canvas.x1; x++)
+                    under[y * MAX_WIDTH + x] = row[x];
+            }
+        } else {
+            canvas_begin(&canvas);
+            for (int y = canvas.y0; y < canvas.y1; y++) {
+                uint32_t *row = canvas_row(&canvas, y);
+                for (int x = canvas.x0; x < canvas.x1; x++)
+                    if (height[x])
+                        row[x] = under[y * MAX_WIDTH + x];
+            }
+            rows_direct(&canvas, height, width, bar_played(bar, width), &empty, &full);
+            canvas_end(&canvas);
         }
-        rows_direct(&canvas, height, width, bar_played(bar, width), &empty, &full);
-        canvas_end(&canvas);
     }
     OSOS_CALL(OSOS_GFX_SURFACE_UNLOCK, void (*)(void *))(surface + 4);
 }
@@ -1413,12 +1436,16 @@ PATCH_ARM void cfw_waveform_bar_draw(void *bar, void *argument, const int32_t *d
     const uint8_t *height = width > 0 ? playing_shape((unsigned)width) : 0;
     if (height && draw_wave(bar, height, width))
         return;
+    uint8_t growing[MAX_WIDTH];
+    int learning = width > 0 && growing_shape(bar, width, growing);
+    if (learning)
+        growing_pixels(bar, width, growing, 0);   /* what lies under the bar, before the stock bar covers it */
     int32_t top = rect[0];
     rect[0] = top + LIFT;
     OSOS_CALL(OSOS_PROGRESS_BAR_DRAW, draw_fn)(bar, argument, dirty);
     rect[0] = top;
-    if (width > 0)
-        draw_growing(bar, width);
+    if (learning)
+        growing_pixels(bar, width, growing, 1);
 }
 
 #if defined(CFW_PLUGIN)
