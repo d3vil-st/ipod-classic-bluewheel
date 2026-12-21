@@ -307,7 +307,7 @@ DESCRIPTIONS = {
     "sysinfo": "The iPod tells a connected computer which build it runs: its device-info "
                "plist (SysInfoExtended) gets a Bluewheel key with the build's version and "
                "features, so an installer can tell whether an update is available.",
-    "formats": "Additional formats: FLAC, Ogg Opus and Ogg Vorbis tracks play like the formats the iPod "
+    "formats": "FLAC, Ogg Opus and Ogg Vorbis tracks play like the formats the iPod "
                "already knows, decoded on its audio DSP. On the iPod Video: FLAC.",
     "waveform": "Now Playing's position bar shows a music track's waveform, blue up to the playhead, when the track "
                 "has a waveform in the iPod's WaveformDB (written by the tools that fill the iPod); "
@@ -352,7 +352,7 @@ FEATURES = ("bt", "ble", "formats", "albumyear", "clicker", "clock24", "resample
 FEATURE_TITLES = {
     "bt": "Bluetooth audio",
     "ble": "Bluetooth audio + phone companion",
-    "formats": "Additional formats",
+    "formats": "FLAC, Opus, Vorbis",
     "albumyear": "Album Year",
     "clicker": "Clicker",
     "clock24": "24-hour idle clock",
@@ -712,6 +712,7 @@ PLUGINS = {
     # made by their generators) are in its file.
     "formats": dict(sources=[*FORMATS_SOURCES, "formats/formats_hooks.c"],
                     dsp_programs=FORMATS_PROGRAMS, defines=["CFW_FEATURE_FORMATS"],
+                    title="Support for FLAC/Opus/Vorbis",
                     description="FLAC, Ogg Opus and Ogg Vorbis tracks play like the formats the "
                                 "iPod already knows, decoded on its audio DSP."),
     # No resampler plugin: the lock is there for Bluetooth, whose plugin

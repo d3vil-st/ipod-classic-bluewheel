@@ -26,8 +26,8 @@
     },
     {
       "name": "formats",
-      "title": "Additional formats",
-      "description": "Additional formats: FLAC, Ogg Opus and Ogg Vorbis tracks play like the formats the iPod already knows, decoded on its audio DSP. On the iPod Video: FLAC.",
+      "title": "FLAC, Opus, Vorbis",
+      "description": "FLAC, Ogg Opus and Ogg Vorbis tracks play like the formats the iPod already knows, decoded on its audio DSP. On the iPod Video: FLAC.",
       "firmwares": [
         "2.0.4",
         "2.0.5",
