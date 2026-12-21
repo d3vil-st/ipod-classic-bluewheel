@@ -70,6 +70,8 @@ ROOT = Path(__file__).resolve().parent
 
 APPLE = 0x05ac
 DISK_PID = 0x1261                   # every iPod Classic sub-model
+# The iPod in another mode of Settings > USB Mode (src/features/usb_mode.c): no disk.
+USB_MODE_PIDS = {0x1361: "Audio", 0x1362: "Screen Sharing"}
 DFU_PIDS = {0x1223: "DFU", 0x1241: "WTF", 0x1245: "WTF", 0x1247: "WTF", 0x1250: "WTF"}
 
 # UpdaterFamilyID -> firmware the hardware ships with (and that we build for).
@@ -368,6 +370,14 @@ def wait_for_disk_mode(context, timeout):
                     other.close()
                     print(f"the iPod is in {mode} mode; this needs it booted into OSOS "
                           "and connected over USB")
+                    warned = True
+                    break
+            for pid, mode in USB_MODE_PIDS.items():
+                other = context.open(APPLE, pid)
+                if other:
+                    other.close()
+                    print(f"the iPod is in {mode}, no disk: set its Settings > USB Mode to Disk "
+                          "and plug it in again")
                     warned = True
                     break
         if time.monotonic() > deadline:

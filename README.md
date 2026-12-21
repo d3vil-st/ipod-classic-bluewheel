@@ -238,9 +238,8 @@ carry it.
 
 With the `remote` plugin Settings › USB Mode has a third value, Screen
 Sharing ("Screen" in the row, the whole name in the panel beside it). In it
-(from the next time the iPod is plugged in) the iPod has a second USB
-interface beside the disk's, and `remote.py` shows its screen in a window and
-works its buttons:
+(from the next time the iPod is plugged in) the iPod is no disk: it stays in
+its menus, and `remote.py` shows its screen in a window and works its buttons:
 
     python3 build.py base --fw 2.0.4 --plugins all
     python3 remote.py view            # arrows: Menu, Play/Pause, Previous, Next;
@@ -248,31 +247,32 @@ works its buttons:
     python3 remote.py shot screen.png
     python3 remote.py record film.mp4 --seconds 20
 
-The disk stays with the computer meanwhile, mounted or not, and `flash.py`
-works as ever; the menus are on the screen once the computer has ejected the
-disk (the iPod stays on the cable). `remote.py` needs libusb and SDL 2, and
-ffmpeg for `record`. Run on the 1.1.2 iPod with Linux so far; 2.0.4 and 2.0.5
-build and have not been run.
+Syncing and `flash.py` need the disk: set USB Mode back to Disk and plug the
+iPod in again. `remote.py` needs libusb and SDL 2, and ffmpeg for `record`. On
+Linux your user needs access to the device, as for `flash.py`: a udev rule for
+05ac:1362 beside the one for 05ac:1261. Run on the 1.1.2 iPod with Linux so
+far; 2.0.4 and 2.0.5 build and have not been run.
 
-Screen Sharing changes what the iPod tells a computer it is: the disk
-configuration's descriptor gets one more interface (vendor class 0xFF,
-subclass 'B', protocol 'W'; bulk endpoints 0x81 in and 0x04 out, which the
-disk configuration leaves free). In Disk mode the descriptors are Apple's.
-Audio and Screen Sharing do not go together: as a sound card the iPod has no disk
-configuration, uses both of its "in" endpoints and runs at full speed.
+In Screen Sharing the iPod is another USB device, 05ac:1362 (provisional, as
+the DAC's 05ac:1361), with one interface: vendor class 0xFF, subclass 'B',
+protocol 'W', bulk endpoints 0x81 in and 0x04 out, in the place of the disk's
+in Apple's disk configuration. A device of its own because Apple's iPod
+driver on Windows (iTunes' "iPod Support") takes 05ac:1261 whole and does not
+start when the iPod has an interface it doesn't know (Code 10). In Disk mode
+the descriptors are Apple's. Audio and Screen Sharing do not go together: as a
+sound card the iPod uses both of its "in" endpoints and runs at full speed.
 
-On Windows (8.1 and later) the interface gets Microsoft's own WinUSB driver
+On Windows (8.1 and later) the device gets Microsoft's own WinUSB driver
 by itself, with nothing installed: in Screen Sharing the device descriptor says
 USB 2.01, so Windows asks for the BOS descriptor, whose Microsoft OS 2.0
 platform capability names the vendor request (bmRequestType 0xC0, bRequest
 0x42, wIndex 7) that answers with the Microsoft OS 2.0 descriptor set:
-compatible ID `WINUSB` for interface 1 and its `DeviceInterfaceGUIDs`,
+compatible ID `WINUSB` for the device and its `DeviceInterfaceGUIDs`,
 `{6B7E832C-96F2-4B1C-95F8-9227524D464D}`, which a client (libusb's Windows
 backend among them) opens it by (`src/features/remote_msos.c`). In Disk and
 Audio mode none of this is there. `python3 remote.py windows` reads what
-Windows reads and says whether it would bind the driver. An iPod whose
-interface Windows has seen before these descriptors may be remembered as
-having no driver: uninstall that device once in Device Manager.
+Windows reads and says whether it would bind the driver (on the 1.1.2 iPod
+from Linux it does; not yet tried on Windows itself).
 
 For another client (an installer's own viewer): a request is 16 bytes out,
 the answer 16 bytes in and then, as a transfer of its own, the bytes it

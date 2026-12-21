@@ -425,12 +425,10 @@ class Builds(unittest.TestCase):
         data = (guid + "\0\0").encode("utf-16-le")
         prop = struct.pack("<HHHH", 10 + len(name) + len(data), 0x04, 7, len(name)) + name + \
             struct.pack("<H", len(data)) + data
+        # the whole device's: one interface, no configuration or function subsets
         compatible = struct.pack("<HH8s8s", 20, 0x03, b"WINUSB", b"")
-        function = struct.pack("<HHBBH", 8, 0x02, 1, 0, 8 + len(compatible) + len(prop))
-        function += compatible + prop
-        configuration = struct.pack("<HHBBH", 8, 0x01, 0, 0, 8 + len(function)) + function
-        self.assertEqual(ms_set, struct.pack("<HHIH", 10, 0x00, windows, 10 + len(configuration))
-                         + configuration)
+        body = compatible + prop
+        self.assertEqual(ms_set, struct.pack("<HHIH", 10, 0x00, windows, 10 + len(body)) + body)
 
     def test_the_client_and_the_plugin_agree_on_the_protocol(self):
         # remote.py's structs against src/features/remote.c's: the sizes its

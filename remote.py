@@ -25,11 +25,10 @@ Escape and Backspace are Menu too, Space is Play/Pause, Q closes the window.
 A button is down for as long as its key is.
 
 The iPod needs a build with the remote plugin and Settings > USB Mode set to
-Screen Sharing (it counts from the next time the iPod is plugged in). It then has a
-second USB interface beside the disk's, which is all this talks to: the disk
-stays with the computer, mounted or not, and flash.py works as ever. The
-menus are on the iPod's screen once the computer has ejected its disk; before
-that it shows the disk-mode screen.
+Screen Sharing (it counts from the next time the iPod is plugged in). It is
+then no disk but a USB device of its own, 05ac:1362, and stays in its menus;
+for syncing or flash.py set USB Mode back to Disk and plug it in again. On
+Linux your user needs access to it, a udev rule as flash.py's for 05ac:1261.
 
 The picture is put together here. The iPod's display blends several layers
 in hardware (the UI's, the album art's or Cover Flow's, the video's); the
@@ -53,7 +52,9 @@ from pathlib import Path
 
 from toolkit import libusb
 
-APPLE, IPOD = 0x05ac, 0x1261
+APPLE = 0x05ac
+# Screen Sharing's device, and the iPod as a disk (to say what it needs).
+PRODUCTS = (0x1362, 0x1261)
 INTERFACE = (0xff, ord("B"), ord("W"))  # class, subclass, protocol of the plugin's interface
 
 REQUEST = struct.Struct("<4sHHII")   # magic, what, tag, a, b
@@ -75,6 +76,15 @@ STALE_AFTER = 0.5   # seconds a picture is shown before it is read again unasked
 TRIES = 4           # readings of a picture before the last whole one is shown again
 
 
+def open_ipod(context):
+    """The iPod, in Screen Sharing if it can be; None if there is none to open."""
+    for product in PRODUCTS:
+        device = context.open(APPLE, product)
+        if device:
+            return device
+    return None
+
+
 class RemoteError(Exception):
     pass
 
@@ -84,9 +94,9 @@ class Remote:
 
     def __init__(self, timeout=10):
         context, deadline = libusb.Context(), time.monotonic() + timeout
-        while not (device := context.open(APPLE, IPOD)):
+        while not (device := open_ipod(context)):
             if time.monotonic() > deadline:
-                raise SystemExit("no iPod on USB")
+                raise SystemExit("no iPod on USB, or no access to it (udev: 05ac:1362)")
             time.sleep(0.5)
         self.device, self.tag = device, 0
         number = self.find_interface()
@@ -166,13 +176,15 @@ def windows_descriptors(timeout=10):
     descriptor set its vendor request answers. Printed, with a verdict; on the
     default pipe only, so it runs beside another remote.py."""
     context, deadline = libusb.Context(), time.monotonic() + timeout
-    while not (device := context.open(APPLE, IPOD)):
+    while not (device := open_ipod(context)):
         if time.monotonic() > deadline:
             raise SystemExit("no iPod on USB")
         time.sleep(0.5)
     try:
-        bcd = int.from_bytes(device.control(0x80, 6, 0x0100, 0, 18)[2:4], "little")
-        print(f"bcdUSB {bcd >> 8}.{bcd & 0xff:02x}")
+        descriptor = device.control(0x80, 6, 0x0100, 0, 18)
+        bcd = int.from_bytes(descriptor[2:4], "little")
+        product = int.from_bytes(descriptor[10:12], "little")
+        print(f"bcdUSB {bcd >> 8}.{bcd & 0xff:02x}, 05ac:{product:04x}")
         head = device.control(0x80, 6, 0x0F00, 0, 5)
         if len(head) < 5:
             raise SystemExit("no BOS descriptor: not Screen Sharing, or no remote plugin")
@@ -192,12 +204,12 @@ def windows_descriptors(timeout=10):
         ms_set = device.control(0xC0, code, 0, 7, length)
         print(f"Microsoft OS 2.0 set ({len(ms_set)} of {length} bytes, vendor code {code:#04x}):",
               ms_set.hex())
-        at, interface, compatible, guids = 0, None, None, None
+        at, interface, compatible, guids = 0, "the device", None, None
         while at + 4 <= len(ms_set):
             size, kind = int.from_bytes(ms_set[at:at + 2], "little"), int.from_bytes(
                 ms_set[at + 2:at + 4], "little")
-            if kind == 0x02:
-                interface = ms_set[at + 4]
+            if kind == 0x02:   # a function subset: one interface of several
+                interface = f"interface {ms_set[at + 4]}"
             elif kind == 0x03:
                 compatible = ms_set[at + 4:at + 12].rstrip(b"\0").decode()
             elif kind == 0x04:
@@ -205,8 +217,8 @@ def windows_descriptors(timeout=10):
                 data = ms_set[at + 10 + name_bytes:at + size]
                 guids = data.decode("utf-16-le").split("\0")[0]
             at += max(size, 1)
-        print(f"interface {interface}: compatible ID {compatible}, DeviceInterfaceGUIDs {guids}")
-        ok = bcd >= 0x0201 and compatible == "WINUSB" and interface is not None and guids
+        print(f"{interface}: compatible ID {compatible}, DeviceInterfaceGUIDs {guids}")
+        ok = bcd >= 0x0201 and compatible == "WINUSB" and guids
         print("Windows binds WinUSB to it" if ok else "Windows would not bind WinUSB")
     finally:
         device.close()

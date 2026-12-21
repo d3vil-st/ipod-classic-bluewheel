@@ -406,7 +406,8 @@ PLUGIN_NOTES = {
     "plugins": "Settings > Plugins: the plugins on the iPod, each switched on or off for the "
                "next start. It always loads, also after a start a plugin broke.",
     "remote": "The iPod's screen and buttons for a connected computer (remote.py), over a USB "
-              "interface of its own beside the disk's: the Screen Sharing mode of Settings > USB Mode.",
+              "interface of its own in place of the disk: the Screen Sharing mode of Settings > "
+              "USB Mode.",
     "usbmode": "Settings > USB Mode: what the iPod is for a computer, Disk or a mode of a loaded "
                "plugin (Audio: usbdac, Screen Sharing: remote). On the iPod with those plugins.",
 }
@@ -699,7 +700,7 @@ PLUGINS = {
                    statusbar_slots=True,
                    sidecar=dict(sources=["features/usb_dac_debug.c"], ui=["usb_dac_debug.ui"])),
     # The screen and the buttons for a computer, over a USB interface of its
-    # own beside the disk's, in the Screen Sharing mode of Settings > USB Mode.
+    # own in place of the disk's, in the Screen Sharing mode of Settings > USB Mode.
     "remote": dict(sources=["features/remote.c", "features/remote_msos.c"], requires=["usbmode"],
                    title="Screen sharing",
                    description=PLUGIN_NOTES["remote"]),

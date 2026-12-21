@@ -195,7 +195,7 @@
       "bit": 18
     },
     "remote": {
-      "description": "The iPod's screen and buttons for a connected computer (remote.py), over a USB interface of its own beside the disk's: the Screen Sharing mode of Settings > USB Mode.",
+      "description": "The iPod's screen and buttons for a connected computer (remote.py), over a USB interface of its own in place of the disk: the Screen Sharing mode of Settings > USB Mode.",
       "bit": 19
     },
     "usbmode": {

@@ -3,7 +3,7 @@
 # it_IT, ja_JP, ko_KR, nl_NL, no_NO, pl_PL, pt_PT, ru_RU, sv_SE, tr_TR, zh_CN, zh_TW).
 # "Audio" is Apple's own text (translated by OSOS) and needs no line. "Disk" is the
 # mode in which the iPod is a disk for the computer, "Screen Sharing" the one in which it
-# also shows its screen to it and takes its buttons from it (the remote plugin):
+# shows its screen to it and takes its buttons from it instead (the remote plugin):
 # "Screen" is that mode's word in the row, "Screen Sharing" its name in the panel.
 
 [cs_CZ]

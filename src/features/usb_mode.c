@@ -4,8 +4,8 @@
  *
  *   Disk            the iPod as Apple made it: a disk
  *   Audio           a USB sound card (the usbdac plugin)
- *   Screen Sharing  a disk that also shows its screen and takes its
- *                   buttons from the computer (the remote plugin)
+ *   Screen Sharing  no disk: its screen and its buttons on the computer
+ *                   (the remote plugin)
  *
  * The row is not the plugin's whose mode it shows: it offers the modes of
  * the plugins that are loaded, however many. A plugin with a mode

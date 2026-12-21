@@ -1,22 +1,27 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The remote plugin: the iPod's screen and its buttons for a computer, over
- * a USB interface of its own beside the disk's, so the computer has both at
- * once (remote.py is the computer's side).
+ * a USB interface of its own (remote.py is the computer's side). In Screen
+ * Sharing the iPod is that interface alone: no disk, so its menus stay on the
+ * screen and in use, and it is a device of its own for a computer, 05ac:1362
+ * (provisional, next to the USB DAC's 05ac:1361; both absent from the USB ID
+ * lists, unlike 05ac:1461, a VGA adapter): Apple's iPod driver on Windows
+ * (iTunes' "iPod Support") takes 05ac:1261 and won't start with an interface
+ * it doesn't know.
  *
  * The interface. OSOS's USB device has four endpoints (0x02 and 0x04 out,
  * 0x81 and 0x83 in) and the disk's configuration uses two of them; the other
  * two, bulk, are this interface's (vendor class, 0xFF / 'B' / 'W'):
  *
- *   - its descriptor goes on the end of the disk configuration's, after
- *     OSOS has built that (a configuration is its handlers' blocks, and all
- *     four handler slots are taken);
+ *   - its descriptor takes the disk interface's place in the disk
+ *     configuration's, after OSOS has built that (a configuration is its
+ *     handlers' blocks, and all four handler slots are taken);
  *   - when the disk's handler is told the configuration is set, the two
- *     endpoints are set up after its own, through the calls it uses; a bus
- *     reset stops them with its own;
+ *     endpoints are set up in place of its own, through the calls it uses,
+ *     and it is not told, so there is no disk mode; a bus reset stops them;
  *   - a task of the plugin's reads a request from 0x04 and answers on 0x81;
  *   - for Windows, the device says USB 2.01 and answers the BOS descriptor
  *     and the Microsoft OS 2.0 vendor request (remote_msos.c), so Windows
- *     binds its own WinUSB driver to the interface with nothing installed.
+ *     binds its own WinUSB driver to the device with nothing installed.
  *
  * All of that only in the Screen Sharing mode of Settings > USB Mode (the usbmode
  * plugin's row, where this plugin offers the mode): in any other, and without
@@ -362,11 +367,11 @@ static int offered(void)
 #define DISK_CONFIGURATION_BYTES 32u /* its header and the disk's interface */
 
 /* A descriptor is asked for, and OSOS has answered it in the device's
- * buffer. In Screen Sharing: the device descriptor says USB 2.01; the BOS
- * descriptor, which OSOS answers with nothing, is ours; and when the
- * configuration is the disk's (one interface, mass storage), our interface
- * goes on its end, with the packet size of the disk's endpoints (512 at high
- * speed, 64 at full). */
+ * buffer. In Screen Sharing: the device descriptor says USB 2.01 and
+ * 05ac:1362; the BOS descriptor, which OSOS answers with nothing, is ours;
+ * and when the configuration is the disk's (one interface, mass storage),
+ * ours takes the disk interface's place, with the packet size of the disk's
+ * endpoints (512 at high speed, 64 at full). */
 PATCH_ARM uint8_t *cfw_remote_get_descriptor(uint8_t *device, uint32_t *length)
 {
     uint32_t wanted = *length, type = *(uint16_t *)(device + DEVICE_VALUE) >> 8;
@@ -379,6 +384,10 @@ PATCH_ARM uint8_t *cfw_remote_get_descriptor(uint8_t *device, uint32_t *length)
         if (*length >= 4) {
             reply[2] = (uint8_t)REMOTE_BCD_USB;
             reply[3] = (uint8_t)(REMOTE_BCD_USB >> 8);
+        }
+        if (*length >= 12) {
+            reply[10] = (uint8_t)REMOTE_PRODUCT;
+            reply[11] = (uint8_t)(REMOTE_PRODUCT >> 8);
         }
         return reply;
     }
@@ -394,16 +403,12 @@ PATCH_ARM uint8_t *cfw_remote_get_descriptor(uint8_t *device, uint32_t *length)
         reply[9 + 5] != 8 || reply[18 + 1] != 5)
         return reply;
     const uint8_t ours[23] = {
-        9, 4, 1, 0, 2, 0xff, 'B', 'W', 0,                 /* interface 1: two endpoints */
+        9, 4, 0, 0, 2, 0xff, 'B', 'W', 0,                 /* interface 0: two endpoints */
         7, 5, ENDPOINT_IN, BULK, reply[18 + 4], reply[18 + 5], 0,
         7, 5, ENDPOINT_OUT, BULK, reply[18 + 4], reply[18 + 5], 0,
     };
-    for (uint32_t i = 0; i < sizeof ours; i++)
-        reply[total + i] = ours[i];
-    total += sizeof ours;
-    reply[2] = (uint8_t)total;
-    reply[3] = (uint8_t)(total >> 8);
-    reply[4] = 2;
+    for (uint32_t i = 0; i < sizeof ours; i++)   /* in the disk interface's place: the same size */
+        reply[9 + i] = ours[i];
     *length = wanted < total ? wanted : total;
     return reply;
 }
@@ -431,13 +436,14 @@ PATCH_ARM uint8_t *cfw_remote_vendor_request(uint8_t *device, uint32_t *length)
 }
 PATCH_CALL(OSOS_REMOTE_VENDOR_REQUEST_CALL, OSOS_USB_VENDOR_REQUEST, cfw_remote_vendor_request);
 
-/* The disk's configuration is set: its endpoints, then ours. */
+/* The disk's configuration is set: in Screen Sharing ours alone, without the
+ * disk handler's own step (which starts disk mode: its screen holds the iPod
+ * although the computer sees no disk); otherwise the disk's, as stock. */
 PATCH_ARM int cfw_remote_on_configured(void *handler, uint32_t high_speed)
 {
-    int ready = OSOS_CALL(OSOS_REMOTE_MSC_ON_CONFIGURED, configured_fn)(handler, high_speed);
     void *device = *(void **)((uint8_t *)handler + HANDLER_DEVICE);
-    if (!ready || !device || !offered())
-        return ready;
+    if (!device || !offered())
+        return OSOS_CALL(OSOS_REMOTE_MSC_ON_CONFIGURED, configured_fn)(handler, high_speed);
     int (*configure)(void *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t) =
         OSOS_CALL(OSOS_USB_CONFIGURE_ENDPOINT,
                   int (*)(void *, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t));
@@ -449,7 +455,7 @@ PATCH_ARM int cfw_remote_on_configured(void *handler, uint32_t high_speed)
         usb_device = device;
         usb_configured = 1;
     }
-    return ready;
+    return 1;
 }
 PATCH_POINTER(OSOS_REMOTE_MSC_ON_CONFIGURED_SLOT, OSOS_REMOTE_MSC_ON_CONFIGURED,
               cfw_remote_on_configured);
