@@ -503,9 +503,10 @@ void render(void)
      * the row's SORC and repaint; without it the view keeps the cached
      * blue value from the first render and Power taps appear to do
      * nothing even though the Str updated. */
-    /* The row's value is the state alone (On, Connected, ...): the split
-     * page's list is too narrow for a device name. While connected the right
-     * panel shows the device instead, like the iOS status line. A link the
+    /* The row's value is the state alone (On, Off, Starting...): the split
+     * page's list is too narrow for a device name, or even for "Connected".
+     * While connected the right panel shows the device instead, like the iOS
+     * status line. A link the
      * module raised on its own gets its link_mac from AT+A2DPINFO; until that
      * reply lands the panel reads "Connected" too. A dock accessory holds
      * Bluetooth off and Power is refused until it leaves; "Docked" says why
@@ -522,6 +523,12 @@ void render(void)
         bt.power_state != POWER_ON       ? tr(CFW_BT_T_Off, "Off") :
         bt.a2dp < A2DP_CONNECTED         ? tr(CFW_BT_T_On, "On") :
                                            tr(CFW_BT_T_Connected, "Connected");
+    /* Connected, the row says On: "Connected" squeezes the row's title
+     * ("Blueto..."), and the status-bar icon and the panel say it. */
+    const char *row_word = bt.power_state == POWER_ON && bt.a2dp >= A2DP_CONNECTED &&
+                                   !cfw_bt_docked() && !cfw_bt_headphones_held()
+                               ? tr(CFW_BT_T_On, "On")
+                               : word;
     flags = cfw_irq_save();
     int linked = find_device(bt.link_mac);
     if (linked >= 0)
@@ -532,7 +539,7 @@ void render(void)
                bt.power_state == POWER_ON && bt.a2dp >= A2DP_CONNECTED && !cfw_bt_docked() &&
                linked >= 0 ? linked_label : word);
     cfw_irq_restore(flags);
-    set_resource_string(CFW_BT_Power_Value, word);
+    set_resource_string(CFW_BT_Power_Value, row_word);
     osos_menu_item_changed(CFW_BT_Power_Item);
     /* The right panel (Bluetooth page, Settings hover preview): the state, or
      * the connected device's name, then, while the Settings preview polls it,

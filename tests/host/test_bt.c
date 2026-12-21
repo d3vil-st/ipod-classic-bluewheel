@@ -69,7 +69,9 @@ static int on_state = -1; /* the worker's power_state value for On, read once */
 static int worker_on(void) { return fake_power_state() == on_state; }
 static int worker_idle_missing(void) { return !strcmp(fake_power_value(), "Not Found"); }
 static int power_is_off(void) { return !strcmp(fake_power_value(), "Off"); }
-static int linked(void) { return fake_module.a2dp >= 3 && strcmp(fake_power_value(), "On"); }
+/* The link as the UI shows it: the panel names the device (or says Connected); the row
+ * stays On, which is shorter. */
+static int linked(void) { return fake_module.a2dp >= 3 && strcmp(fake_panel_value(), "On"); }
 static int streaming(void) { return fake_module.a2dp == 5; }
 static int scan_done(void)
 {
@@ -456,7 +458,7 @@ static void test_connect_streams_and_names_row(void)
     connect_first();
     CHECK(fake_sent("AT+A2DPCONN=112233445566") == 1);
     CHECK(fake_sent("AT+AUDROUTE=1") == 1);
-    CHECK_STR(fake_power_value(), "Connected"); /* the row: the state; the panel names the device */
+    CHECK_STR(fake_power_value(), "On"); /* the row: On (Connected squeezes its title); the panel names the device */
     CHECK(!strncmp(fake_panel_value(), "Headphones", 10));
     CHECK(fake_key_total() == 0);
 }
@@ -471,7 +473,7 @@ static void test_missed_link_line_heals(void)
     snprintf(fake_module.link_mac, sizeof(fake_module.link_mac), "112233445566");
     REQUIRE(fake_run_until(linked, LONG) >= 0);
     fake_run(20);
-    CHECK_STR(fake_power_value(), "Connected"); /* the row: the state; the panel names the device */
+    CHECK_STR(fake_power_value(), "On"); /* the row: On (Connected squeezes its title); the panel names the device */
     CHECK(!strncmp(fake_panel_value(), "Headphones", 10));
 }
 
@@ -751,7 +753,7 @@ static void test_switch_drops_old_link_first(void)
     CHECK(fake_sent_before("AT+A2DPDISC", "AT+A2DPCONN=665544332211"));
     CHECK(fake_keys(KEY_PAUSE) == 1);
     CHECK(fake_keys(0x24) == 1); /* audio.play on the new link */
-    CHECK_STR(fake_power_value(), "Connected"); /* the row: the state; the panel names the device */
+    CHECK_STR(fake_power_value(), "On"); /* the row: On (Connected squeezes its title); the panel names the device */
     CHECK(!strncmp(fake_panel_value(), "Speaker", 7));
 }
 
@@ -767,7 +769,7 @@ static void test_switch_fails_when_old_link_stays(void)
     CHECK(fake_sent("AT+A2DPDISC") == 1);
     CHECK(fake_sent("AT+A2DPCONN=665544332211") == 0);
     CHECK_STR(fake_row_name(1), "Speaker (Couldn't Connect)");
-    CHECK_STR(fake_power_value(), "Connected"); /* the row: the state; the panel names the device */
+    CHECK_STR(fake_power_value(), "On"); /* the row: On (Connected squeezes its title); the panel names the device */
     CHECK(!strncmp(fake_panel_value(), "Headphones", 10));
 }
 
@@ -884,6 +886,9 @@ static void test_light_sleep_keeps_link(void)
     CHECK(worker_on());
 }
 
+static int refresh_posts_before;
+static int ui_refreshed(void) { return fake_refresh_posts() > refresh_posts_before; }
+
 static void test_no_ui_refresh_while_asleep(void)
 {
     paired("112233445566", "Headphones");
@@ -895,8 +900,9 @@ static void test_no_ui_refresh_while_asleep(void)
     CHECK(fake_refresh_posts() == posts); /* nothing reaches the UI task */
     fake_rail_cycle();
     fake_power_mode = 4;
-    REQUIRE(fake_run_until(power_is_on, LONG) >= 0);
-    CHECK(fake_refresh_posts() > posts);
+    refresh_posts_before = posts;
+    REQUIRE(fake_run_until(ui_refreshed, LONG) >= 0); /* the UI hears of the wake */
+    CHECK(power_is_on());
 }
 
 static void test_dock_ignores_teardown_keys(void)
@@ -1649,7 +1655,7 @@ static void test_switch_device_from_search(void)
     REQUIRE(fake_run_until(speaker_connected, LONG) >= 0);
     fake_run(20);
     CHECK_STR(fake_found_name(0), "Speaker (Connected)");
-    CHECK_STR(fake_power_value(), "Connected"); /* the row: the state; the panel names the device */
+    CHECK_STR(fake_power_value(), "On"); /* the row: On (Connected squeezes its title); the panel names the device */
     CHECK(!strncmp(fake_panel_value(), "Speaker", 7));
     fake_run(2000); /* past CONNECT_MS */
     CHECK(!strstr(fake_found_name(0), "Couldn't"));
@@ -2113,7 +2119,7 @@ static void test_disk_mode_exit_rereads_link(void)
     CHECK(fake_sent("AT+A2DPINFO") == 1);
     CHECK(fake_sent("AT+PLIST") == 1);
     fake_run(20);
-    CHECK_STR(fake_power_value(), "Connected"); /* the row: the state; the panel names the device */
+    CHECK_STR(fake_power_value(), "On"); /* the row: On (Connected squeezes its title); the panel names the device */
     CHECK(!strncmp(fake_panel_value(), "Headphones", 10));
 }
 
