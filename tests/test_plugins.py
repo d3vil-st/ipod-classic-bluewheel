@@ -23,6 +23,7 @@
 """
 
 import argparse
+import json
 import re
 import shutil
 import struct
@@ -37,7 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import build  # noqa: E402
-from toolkit import compile, menus, plugin, stock  # noqa: E402
+from toolkit import compile, menus, plugin, statusbar, stock  # noqa: E402
 
 FLAGS = ["-std=gnu11", "-O2", "-g", "-Wall", "-Wextra", "-Werror", "-DCFW_HOST_TEST",
          f"-I{ROOT / 'src/core'}"]
@@ -458,11 +459,53 @@ class Builds(unittest.TestCase):
         self.assertGreater(len(built.image), 170_000)  # the three DSP programs are in its file
 
     def test_bluetooth(self):
-        # bt and ble: the status-bar getter and the codec's rate (pointers),
-        # the deep-sleep alarm and the resampler's two calls.
+        # bt and ble: the codec's rate (a pointer), the deep-sleep alarm and
+        # the resampler's two calls. The status bar is the statusbar plugin's.
         for name in ("bt", "ble"):
-            self.payload_plugin(name, {compile.POINTER: 2, compile.CALL: 3}, resources=True,
+            self.payload_plugin(name, {compile.POINTER: 1, compile.CALL: 3}, resources=True,
                                 ready=True)
+            self.assertEqual(build.PLUGINS[name]["requires"], ["statusbar"])
+
+    def test_statusbar(self):
+        # The one plugin with the stock status-bar templates and their hook;
+        # those with an icon bring their bitmaps and claim a slot.
+        self.payload_plugin("statusbar", {compile.POINTER: 1}, resources=True)
+        self.assertTrue(build.PLUGINS["statusbar"].get("shared"))
+        text = (ROOT / "src/core/plugin_interfaces.h").read_text()
+        slots = re.search(r"enum \{ (CFW_STATUS_[^}]*) \}", text).group(1).split(",")
+        self.assertEqual(len(slots) - 1, statusbar.SLOTS)
+        source = (ROOT / "src/features/status_bar.c").read_text()
+        first = int(re.search(r"CFW_STATUS_PROPERTY (0x[0-9a-f]+)u", source).group(1), 16)
+        self.assertEqual(statusbar.PROPERTIES, {"white": first, "dark": first + 1})
+        for fw in FIRMWARES:
+            with self.subTest(fw=fw):
+                descriptor = json.loads((ROOT / "firmware" / fw / "firmware.json").read_text())
+                bank = menus.Bank((ROOT / "inputs" / fw / "osos.bin").read_bytes(),
+                                  descriptor["resource_bank"]["offset"],
+                                  descriptor["resource_bank"]["header"])
+                m = menus.Menus(bank, descriptor["resources"], menus.plugin_first_id(21), True)
+                statusbar.shared(m)
+                for name, bar in statusbar.TEMPLATES.items():
+                    blocks = [b for k, b in menus.split_blocks(m.current("View", m.native(name)))
+                              if k == statusbar.IMAG]
+                    views = {statusbar._word(b, statusbar.SELF): b for b in blocks}
+                    reads = {statusbar._source(m, statusbar._word(b, statusbar.SOURCE)): b
+                             for b in blocks}
+                    play = next(b for (model, _), b in reads.items() if model == statusbar.PLAYBACK)
+                    # Play <- slot 0 <- slot 1 <- the padlock, each to the next one's left edge
+                    at = play
+                    for slot in range(statusbar.SLOTS):
+                        mine = reads[statusbar.POWER, statusbar.PROPERTIES[bar] + 2 * slot]
+                        self.assertIs(views[statusbar._word(mine, statusbar.ANCHOR)], at, (name, slot))
+                        self.assertEqual(statusbar._word(mine, statusbar.ANCHOR_EDGE), statusbar.LEFT_EDGE)
+                        at = mine
+                    # and a block anchors to an earlier one only
+                    order = [statusbar._word(b, statusbar.SELF) for b in blocks]
+                    for b in blocks:
+                        anchor, own = (statusbar._word(b, statusbar.ANCHOR),
+                                       statusbar._word(b, statusbar.SELF))
+                        if anchor in order and anchor != own:  # (stock: one names itself)
+                            self.assertLess(order.index(anchor), order.index(own))
 
     def test_the_interfaces_header_has_the_plugins_ids(self):
         text = (ROOT / "src/core/plugin_interfaces.h").read_text()

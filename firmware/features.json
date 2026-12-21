@@ -198,6 +198,10 @@
       "description": "The iPod's screen and buttons for a connected computer (remote.py), over a USB interface of its own in place of the disk: the Screen Sharing mode of Settings > USB Mode.",
       "bit": 19
     },
+    "statusbar": {
+      "description": "The plugins' icons in the status bar (Bluetooth, Screen Sharing). On the iPod with those plugins.",
+      "bit": 21
+    },
     "usbmode": {
       "description": "Settings > USB Mode: what the iPod is for a computer, Disk or a mode of a loaded plugin (Audio: usbdac, Screen Sharing: remote). On the iPod with those plugins.",
       "bit": 20

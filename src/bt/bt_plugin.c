@@ -9,7 +9,8 @@
  * were and this file is what stood between them:
  *
  *   extra_main.c   the start, and the ABI struct, which the hooks here still
- *                  read (statusbar.c, deep_sleep.c, resampler_lock.c)
+ *                  read (deep_sleep.c, resampler_lock.c)
+ *   statusbar.c    the status-bar icon: a slot of the statusbar plugin's
  *   settings.c     the Settings actions, the model and the count of the
  *                  panel's reads: through the core's actions and properties
  *   settings.S     the Preferences record: the core's
@@ -28,6 +29,7 @@
 #include "osos.h"
 #include "plugin.h"
 #include "plugin_interfaces.h"
+#include "statusbar_ui.h"
 
 /* The page: zero when the plugin is loaded, like the rest of its .bss, so
  * no word of it has its magic until its writer has run. */
@@ -73,6 +75,42 @@ static void event(uint32_t what)
         *(volatile uint32_t *)CFW_DISK_MODE_ADDR = 0;
 }
 
+/* The status-bar icon, in the statusbar plugin's slot for it: bt_menu.c says
+ * which (the page's word). UI task, and early: the first bar links the UI to
+ * the worker, so its state reaches the menu and this icon from boot, not
+ * from the first Bluetooth action. */
+static const struct cfw_statusbar_interface *status_bar;
+
+static uint32_t status_icon(uint32_t dark)
+{
+    static const uint32_t bitmaps[2][CFW_STATUSBAR_ICONS] = {
+        {
+            [CFW_STATUSBAR_ON] = CFW_STATUSBAR_ON_BMAP,
+            [CFW_STATUSBAR_CONNECTED] = CFW_STATUSBAR_CONNECTED_BMAP,
+            [CFW_STATUSBAR_MISSING] = CFW_STATUSBAR_MISSING_BMAP,
+        },
+        {
+            [CFW_STATUSBAR_ON] = CFW_STATUSBAR_DARK_ON_BMAP,
+            [CFW_STATUSBAR_CONNECTED] = CFW_STATUSBAR_DARK_CONNECTED_BMAP,
+            [CFW_STATUSBAR_MISSING] = CFW_STATUSBAR_DARK_MISSING_BMAP,
+        },
+    };
+    static int linked;
+    if (!linked)
+        linked = cfw_bt_action("CFW_BT_Link", 0);
+    uintptr_t word = *(volatile uintptr_t *)CFW_STATUSBAR_ADDR;
+    uint32_t icon = word & ~CFW_STATUSBAR_MAGIC_MASK;
+    return (word & CFW_STATUSBAR_MAGIC_MASK) == CFW_STATUSBAR_MAGIC && icon < CFW_STATUSBAR_ICONS
+               ? bitmaps[dark][icon]
+               : 0;
+}
+
+void cfw_bt_icon_changed(void)
+{
+    if (status_bar)
+        status_bar->changed();
+}
+
 /* For the debug sidecar (bt_sidecar.c): the log's hook and what the Debug
  * page reads. The disk-mode word's place is filled in at init (the page). */
 extern void (*volatile cfw_bt_log_hook)(const char *prefix, const char *text); /* bt_debug.c */
@@ -111,11 +149,9 @@ int cfw_plugin_init(const struct cfw_core_api *api)
 /* Every plugin is loaded and this one's hooks are in: the settings, the
  * worker (which asks the module for its state: after an iPod reset it can
  * still be on and connected), then the ABI struct, its magic last, as
- * extra_main.c does. The first read of the status-bar icon links the UI
- * task (statusbar.c "CFW_BT_Link"). */
+ * extra_main.c does; and the icon, whose first read links the UI task. */
 void cfw_plugin_ready(const struct cfw_core_api *api)
 {
-    (void)api;
     cfw_bt_load();
     cfw_bt_start();
     volatile struct cfw_extra_abi *abi = (volatile struct cfw_extra_abi *)CFW_EXTRA_ABI_RAM_ADDR;
@@ -124,4 +160,7 @@ void cfw_plugin_ready(const struct cfw_core_api *api)
     abi->bt_output_active = cfw_bt_output_active;
     abi->bt_radio_on = cfw_bt_radio_on;
     abi->magic = CFW_EXTRA_ABI_MAGIC;
+    status_bar = api->lookup(CFW_ID_STATUSBAR);
+    if (status_bar)
+        status_bar->claim(CFW_STATUS_BLUETOOTH, status_icon);
 }

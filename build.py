@@ -398,7 +398,7 @@ PROFILE_BITS = {
     "resampler": 6, "lba48": 7, "sysinfo": 8,
     "high": 9, "debug": 10, "btlog": 11, "demo": 12, "rating": 13,
     "nowplaying": 14, "usbdac": 15, "simpleiap": 16, "waveform": 17, "plugins": 18,
-    "remote": 19, "usbmode": 20,
+    "remote": 19, "usbmode": 20, "statusbar": 21,
 }
 # Bits of plugins that are no feature of the old builds (PLUGINS): installers
 # decode them like the flags.
@@ -408,6 +408,8 @@ PLUGIN_NOTES = {
     "remote": "The iPod's screen and buttons for a connected computer (remote.py), over a USB "
               "interface of its own in place of the disk: the Screen Sharing mode of Settings > "
               "USB Mode.",
+    "statusbar": "The plugins' icons in the status bar (Bluetooth, Screen Sharing). On the iPod "
+                 "with those plugins.",
     "usbmode": "Settings > USB Mode: what the iPod is for a computer, Disk or a mode of a loaded "
                "plugin (Audio: usbdac, Screen Sharing: remote). On the iPod with those plugins.",
 }
@@ -644,11 +646,11 @@ def resolve_profile(name, fw):
 # is built the same with and without it.
 BLUETOOTH_PLUGIN = dict(
     sources=["bt/bt_plugin.c", "bt/bt.c", "bt/bt_menu.c", "bt/bt_devices.c", "bt/bt_power.c",
-             "bt/bt_debug.c", "bt/bt_uart.c", "bt/deep_sleep.c", "core/statusbar.c", "core/ui.c",
+             "bt/bt_debug.c", "bt/bt_uart.c", "bt/deep_sleep.c", "core/ui.c",
              "core/irq.c", "features/resampler_lock.c"],
-    ui=["bluetooth.ui"], statusbar=True, cjk_glyphs=True,
+    ui=["bluetooth.ui"], requires=["statusbar"], status_icons="bluetooth", cjk_glyphs=True,
     defines=["CFW_LOAD_EXTRA", "CFW_FEATURE_RESAMPLER_LOCK", "CFW_FEATURE_RESAMPLER_LOCK_BT_GATED",
-             "CFW_FEATURE_BT_STATUSBAR", "CFW_FEATURE_BT_DEEP_SLEEP"],
+             "CFW_FEATURE_BT_DEEP_SLEEP"],
     # Debug > Bluetooth and > Bluetooth Log; with --bt-log the log goes to a file too.
     sidecar=dict(sources=["bt/bt_sidecar.c", "bt/bt_debug.c"],
                  ui=["bt_debug_page.ui", "bt_log_page.ui"],
@@ -672,6 +674,11 @@ PLUGINS = {
     "clicker": dict(sources=["features/clicker.c"], defines=["CFW_FEATURE_CLICKER"],
                     sidecar=dict(sources=["features/clicker_debug.c"], ui=["clicker_debug.ui"])),
     "clock24": dict(sources=["features/clock24.c"]),
+    # The status bar's slots for the plugins' icons (requires=["statusbar"],
+    # and status_icons: src/ui/statusbar-<that>-*.png), shared like usbmode:
+    # one plugin has OSOS's templates and the hook, the others claim a slot.
+    "statusbar": dict(sources=["features/status_bar.c"], shared=True, statusbar_shared=True,
+                      title="Status bar icons", description=PLUGIN_NOTES["statusbar"]),
     # Bluetooth, the old builds' payload part and CFW_EXTRA in one file
     # (src/bt/bt_plugin.c), with the status-bar icon, the resampler lock
     # while a link is up and the earlier deep sleep. Before the USB DAC,
@@ -701,7 +708,8 @@ PLUGINS = {
                    sidecar=dict(sources=["features/usb_dac_debug.c"], ui=["usb_dac_debug.ui"])),
     # The screen and the buttons for a computer, over a USB interface of its
     # own in place of the disk's, in the Screen Sharing mode of Settings > USB Mode.
-    "remote": dict(sources=["features/remote.c", "features/remote_msos.c"], requires=["usbmode"],
+    "remote": dict(sources=["features/remote.c", "features/remote_msos.c"],
+                   requires=["usbmode"],
                    title="Screen sharing",
                    description=PLUGIN_NOTES["remote"]),
     # The blocks it learns a waveform from and the end of disk mode come
@@ -848,7 +856,10 @@ def build_plugin(args, fw, descriptor, name, work, bank=None, parent=None):
     ui_files = [SRC / "ui" / u for u in spec.get("ui", [])]
     if spec.get("menu"):
         ui_files.append(plugins_menu_ui(work))
-    if ui_files:
+    status_icons = {path.stem.split("-", 2)[2]: path for path in
+                    sorted((SRC / "ui").glob(f"statusbar-{spec['status_icons']}-*.png"))} \
+        if spec.get("status_icons") else None
+    if ui_files or status_icons or spec.get("statusbar_shared"):
         first = menus.plugin_first_id(PROFILE_BITS[name], sidecar=bool(parent))
         sources += menus.generate(
             ui_files=ui_files, bank=bank, names=descriptor["resources"],
@@ -856,8 +867,8 @@ def build_plugin(args, fw, descriptor, name, work, bank=None, parent=None):
             # No hash: the bundle's stamp would change the file under its checksum.
             substitutions={"revision": args.revision or git_revision(), "hash": "-"},
             first_id=first, splice=True, roots=plugin_roots(), ble=bool(spec.get("ble")),
-            statusbar_icons=STATUSBAR_ICONS if spec.get("statusbar") else None,
             statusbar_slots=bool(spec.get("statusbar_slots")),
+            statusbar_shared=bool(spec.get("statusbar_shared")), status_icons=status_icons,
             hosts=debug_menus(fw, descriptor, bank) if parent else None)
         defines.append(f"-DCFW_PLUGIN_FIRST_ID={first:#x}u")
     if name == "sysinfo" and not parent:
@@ -1030,7 +1041,11 @@ def menu_configs(fw, descriptor):
             key = (tuple(inputs["ui_files"]), inputs["segmented"],
                    inputs["statusbar_icons"] is not None, debug, inputs["ble"])
             seen.setdefault(key, inputs)
-    return list(seen.values())
+    # The statusbar plugin's templates: their slots read more of the stock
+    # ones than the old builds' one does.
+    shared = {**next(iter(seen.values())), "ui_files": [], "statusbar_icons": None,
+              "segmented": True, "splice": True, "statusbar_shared": True}
+    return [*seen.values(), shared]
 
 
 def describe_stock(fw, inputs):

@@ -455,9 +455,10 @@ static void render_device_page(void)
                       : paired ? FORGET_READY : FORGET_NOT_PAIRED);
 }
 
-/* Status-bar icon (src/core/statusbar.c): none while Off, grey while On,
- * blue while connected, crossed when the module is missing. While starting,
- * stopping or checking, the last settled icon stays, so it doesn't flicker. */
+/* Status-bar icon (src/core/statusbar.c; as a plugin, bt_plugin.c): none
+ * while Off, grey while On, blue while connected, crossed when the module is
+ * missing. While starting, stopping or checking, the last settled icon
+ * stays, so it doesn't flicker. */
 static uint8_t statusbar_icon = CFW_STATUSBAR_NONE;
 
 static void render_statusbar(void)
@@ -477,14 +478,18 @@ static void render_statusbar(void)
         return;
     statusbar_icon = icon;
     slot[0] = word;
+    log_event("icon", icon, LOG_NONE);
+#if defined(CFW_PLUGIN)
+    cfw_bt_icon_changed(); /* bt_plugin.c: the statusbar plugin has the slot */
+#else
     /* Repaint the slot as the Hold handler repaints the padlock. Nothing to
      * tell before the getter has run: the bar then reads the new word. */
     uintptr_t provider = slot[1];
-    log_event("icon", icon, LOG_NONE);
     if (provider && slot[2] == (provider ^ CFW_STATUSBAR_PROVIDER_KEY)) {
         osos_model_notify((void *)provider, CFW_STATUSBAR_DRAW, CFW_STATUSBAR_PROPERTY);
         osos_model_notify((void *)provider, CFW_STATUSBAR_DRAW, CFW_STATUSBAR_DARK_PROPERTY);
     }
+#endif
 }
 
 void render(void)

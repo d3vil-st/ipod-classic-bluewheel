@@ -12,6 +12,12 @@ anchored to Play in the menu bar, to Battery past Play's column in the white
 Now Playing bar) moves to the new slot's left edge:
 
     [ Title ...... ][Lock][BT][Play][Battery]
+
+That is the old builds' (generate). With plugins the templates are the
+statusbar plugin's (shared), which has a slot for each plugin with an icon,
+SLOTS from Play leftwards, and each of those plugins has its bitmaps (icons):
+
+    [ Title ...... ][Lock][Screen][BT][Play][Battery]
 """
 
 import struct
@@ -27,6 +33,7 @@ PLAYBACK = 0x7F00
 POWER = 0x8C00
 PROPERTIES = {"white": 0x8C03, "dark": 0x8C04}  # CFW_STATUSBAR_{,DARK_}PROPERTY, extra.h
 ICONS = ("on", "connected", "missing")  # CFW_STATUSBAR_* icons, from 1
+SLOTS = 2  # src/core/plugin_interfaces.h CFW_STATUS_SLOTS; slot n reads PROPERTIES + 2 n
 
 # Word indices into an `imag` block (after its size and kind).
 OFFSET, ANCHOR, ANCHOR_EDGE, SELF, SOURCE = 9, 10, 11, 12, 0x1D
@@ -43,7 +50,7 @@ def _put(block, index, value):
 
 
 def _source(menus, sorc):
-    data = menus.bank.get("SORC", sorc)
+    data = menus.current("SORC", sorc)
     return data.word(12), data.word(16)
 
 
@@ -82,38 +89,60 @@ def add_slot(menus, template, view, source):
     menus.replace("View", template, join_blocks(blocks))
 
 
-def slots(menus):
-    """The slot in our own copies of the templates (the USB DAC screen's grey
-    bar, menus.py splash). By itself, for a plugin that has such copies and
-    is not the Bluetooth plugin: the stock templates and the sprites are that
-    plugin's, and its hook answers the slot's property wherever the slot is;
-    while it is not loaded the slot is empty, as it is with Bluetooth off.
-    Returns the slot's view ID and its sources by bar."""
+def bar_sources(menus, slot=0):
+    """A slot's sources by bar: what it reads on the white ones and the dark one."""
     sources = {}
     for bar, prop in PROPERTIES.items():
         sources[bar] = menus.allocate()
-        menus.add("SORC", sources[bar], join_blocks([(SORC, struct.pack("<III", POWER, prop, 1))]))
+        menus.add("SORC", sources[bar],
+                  join_blocks([(SORC, struct.pack("<III", POWER, prop + 2 * slot, 1))]))
+    return sources
+
+
+def shared(menus):
+    """The statusbar plugin's templates: the stock ones with every slot. The
+    outer ones first, as each goes right next to Play and moves what was there."""
+    for slot in reversed(range(SLOTS)):
+        sources = bar_sources(menus, slot)
+        view = menus.allocate()
+        for name, bar in TEMPLATES.items():
+            add_slot(menus, menus.native(name), view, sources[bar])
+
+
+def icons(menus, files, out):
+    """A plugin's status-bar bitmaps: `files` maps each icon's name to a PNG;
+    writes statusbar_ui.h with their IDs, CFW_STATUSBAR_<NAME>_BMAP."""
+    ids = {}
+    for name, path in files.items():
+        width, height, rgba = bitmap.read_png(path)
+        rid = menus.allocate()
+        menus.add("IMAG", rid, u32(rid))  # stock IMAGs hold their own ID
+        menus.add("BMap", rid, bitmap.bmap_bgra(width, height, rgba))
+        ids[name] = rid
+    lines = ["#ifndef STATUSBAR_UI_GENERATED_H", "#define STATUSBAR_UI_GENERATED_H", ""]
+    lines += [f"#define CFW_STATUSBAR_{name.upper().replace('-', '_')}_BMAP {rid:#x}u"
+              for name, rid in ids.items()]
+    (out / "statusbar_ui.h").write_text("\n".join(lines + ["", "#endif", ""]))
+
+
+def slots(menus):
+    """The slot in our own copies of the templates (the USB DAC screen's grey
+    bar, menus.py splash). By itself, for a plugin that has such copies and
+    is not the statusbar plugin: the stock templates are that plugin's, and
+    its hook answers the slot's property wherever the slot is; while Bluetooth
+    is not loaded the slot is empty, as it is with Bluetooth off.
+    Returns the slot's view ID and its sources by bar."""
+    sources = bar_sources(menus)
     view = menus.allocate()
     for copy, name in menus.statusbar_copies.items():
         add_slot(menus, copy, view, sources[TEMPLATES[name]])
     return view, sources
 
 
-def generate(menus, icons, out):
-    """Bitmaps, the sources and the template overrides; writes statusbar_ui.h
-    with the bitmap IDs. `icons` maps each of ICONS, and "dark-" + each, to a
-    PNG."""
-    ids = {}
-    for name in ICONS + tuple("dark-" + icon for icon in ICONS):
-        width, height, rgba = bitmap.read_png(icons[name])
-        rid = menus.allocate()
-        menus.add("IMAG", rid, u32(rid))  # stock IMAGs hold their own ID
-        menus.add("BMap", rid, bitmap.bmap_bgra(width, height, rgba))
-        ids[name] = rid
+def generate(menus, files, out):
+    """An old build's: the bitmaps, the sources and the template overrides.
+    `files` maps each of ICONS, and "dark-" + each, to a PNG."""
+    icons(menus, {name: files[name] for name in ICONS + tuple("dark-" + i for i in ICONS)}, out)
     view, sources = slots(menus)
     for name, bar in TEMPLATES.items():
         add_slot(menus, menus.native(name), view, sources[bar])
-    lines = ["#ifndef STATUSBAR_UI_GENERATED_H", "#define STATUSBAR_UI_GENERATED_H", ""]
-    lines += [f"#define CFW_STATUSBAR_{name.upper().replace('-', '_')}_BMAP {rid:#x}u"
-              for name, rid in ids.items()]
-    (out / "statusbar_ui.h").write_text("\n".join(lines + ["", "#endif", ""]))

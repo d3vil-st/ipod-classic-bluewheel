@@ -49,6 +49,9 @@ extern unsigned cfw_bt_debug_clipped; /* fixed-width characters lost; host tests
  * src/features/resampler_lock.c use this to decide whether to force the
  * pipeline to 44.1 kHz output or pass it through unchanged. */
 int cfw_bt_output_active(void);
+#if defined(CFW_PLUGIN)
+void cfw_bt_icon_changed(void); /* bt_plugin.c: the status-bar icon is another */
+#endif
 /* 1 while Bluetooth is on: the module answered and its radio is on. Any
  * thread; reads one volatile byte. */
 int cfw_bt_radio_on(void);

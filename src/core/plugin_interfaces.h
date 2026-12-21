@@ -12,6 +12,7 @@
 #define CFW_ID_USBDAC   15u
 #define CFW_ID_WAVEFORM 17u
 #define CFW_ID_USBMODE  20u
+#define CFW_ID_STATUSBAR 21u
 
 /* Bluetooth. radio_on: the module is powered; output_active: the I2S output
  * feeds it (a link is up), so the output runs at 44.1 kHz. debug: for the
@@ -33,6 +34,19 @@ enum { CFW_USB_DISK = 0, CFW_USB_AUDIO, CFW_USB_SCREEN_SHARING, CFW_USB_MODES };
 struct cfw_usbmode_interface {
     void (*offer)(uint32_t mode);
     uint32_t (*chosen)(void);
+};
+
+/* The status bar's icons (src/features/status_bar.c): a slot for each plugin
+ * that has one, from Play leftwards. claim, from cfw_plugin_ready on: `icon`
+ * says what the slot shows, a BMap resource of the plugin's (toolkit/
+ * statusbar.py icons()), 0 for nothing; dark: the near-black bar's flat one.
+ * It is asked on the UI task as a bar is drawn. changed, on any task: ask
+ * again. */
+enum { CFW_STATUS_BLUETOOTH = 0, CFW_STATUS_SCREEN, CFW_STATUS_SLOTS };
+typedef uint32_t (*cfw_status_icon_fn)(uint32_t dark);
+struct cfw_statusbar_interface {
+    void (*claim)(uint32_t slot, cfw_status_icon_fn icon);
+    void (*changed)(void);
 };
 
 #endif
