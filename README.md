@@ -219,7 +219,7 @@ read. Classic only (2.0.4, 2.0.5, 1.1.2).
 
 | Plugin | What it is |
 |---|---|
-| `plugins` | Settings › Plugins: a row with a check mark per plugin on the iPod, and Restart iPod, which is when a change takes effect. A system plugin |
+| `plugins` | Settings › Plugins: a row with a check mark per plugin on the iPod, and Restart iPod, which is when a change takes effect (it saves the iPod's settings first, as sleep would: a setting changed since the last sleep or disk mode is otherwise only in memory). A system plugin |
 | `sysinfo` | The `Bluewheel` key a computer reads over USB: the version, what is loaded, and in `BluewheelInstalled` what is on the iPod. `flash.py --identify` prints both. A system plugin |
 | `debug` | For developers: Settings › Debug, with CFW Info (what this start loaded) and the pages of the other plugins' debug sidecars |
 | `bt` | Bluetooth, as the `bt` profile: the menu, the status-bar icon, the resampler lock while a link is up, the earlier deep sleep |

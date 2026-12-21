@@ -486,3 +486,8 @@
 #define OSOS_RESTART_SYNC             0x08360318u
 #define OSOS_RESTART_WAIT             0x0802cf18u
 #define OSOS_RESTART_RESET            0x0835d028u
+/* Preferences_Save(ctl): writes the Preferences file if the record is dirty;
+ * ctl is the record's controller, 4 bytes before the record. OSOS calls it
+ * as it goes to sleep or into disk mode, not on the restart above, so the
+ * Plugins menu's Restart calls it first. */
+#define OSOS_PREFERENCES_SAVE         0x080636ccu

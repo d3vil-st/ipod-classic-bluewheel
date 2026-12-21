@@ -365,6 +365,11 @@ static void api_restart(void)
     uint32_t flags = store.flags & ~(CFW_STORE_LOADING | CFW_STORE_SAFE_LOADING);
     if (flags != store.flags)
         store_update(0, &flags);
+    /* A setting changed since the last sleep or disk mode is only in RAM:
+     * written now, as sleep would, or the restart loses it. */
+    uint8_t *record = cfw_core.preferences;
+    if (record && !((uintptr_t)record & 3) && *(uint32_t *)record == OSOS_PREFS_VERSION)
+        OSOS_CALL(OSOS_PREFERENCES_SAVE, void (*)(void *))(record - 4);
     OSOS_CALL(OSOS_RESTART_FLUSH, void (*)(void))();
     OSOS_CALL(OSOS_RESTART_SYNC, void (*)(uint32_t))(0);
     OSOS_CALL(OSOS_RESTART_WAIT, void (*)(uint32_t))(10);
