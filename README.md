@@ -381,14 +381,22 @@ to the firmware (a plugin names the stock `osos.bin` it was built for, and the
 loader refuses another's) and to the base's version of the plugin interface.
 
 **State.** Checked on a 1.1.2 iPod: loading, the store, a failed start
-followed by a safe one, `NoPlugins`, Settings › Plugins, the debug menu and
-the three sidecars, the clicker, Bluetooth's menus against the pretend
-module (on, search, connect, the status-bar icon, through disk mode, off),
-Settings › USB Mode, and `remote` in Screen Sharing (the screen, the keys and the
-wheel, with the disk mounted). Not yet run on a device: Bluetooth with the
-module and its audio, the USB DAC (as a plugin, with USB Mode), the formats'
-playback, the waveform bar and the BLE companion as plugins, the second level
-of the safe start, and anything of this on 2.0.4 or 2.0.5.
+followed by a safe one and two by a start with nothing loaded, `NoPlugins`,
+Settings › Plugins (a switch taking effect at Restart iPod, the settings kept
+over it), the debug menu and the three sidecars, Album Year, the clicker,
+Bluetooth's menus against the pretend module (on, search, connect, the
+status-bar icon, through disk mode and a sleep, off), the formats' playback
+(every test file: time kept against the clock, seeking, pause, a FLAC album
+played through, joins without a gap within each format), the waveform bar (drawn, seeking, learnt from playback, kept
+over disk mode), Settings › USB Mode (Disk; Audio enumerating as the sound
+card and playing, at 44.1 kHz alone with Bluetooth linked, its volume in step
+with Linux and Windows), the 24-hour idle clock, and `remote` in Screen
+Sharing (the screen, the keys and the wheel, no disk, a replug; Windows binding
+WinUSB by itself), with both status-bar icons. Known: a click can be heard
+where the format changes from one track to the next and where a FLAC, Opus or
+Vorbis track starts playback; its cause is not found yet.
+Not yet run on a device: Bluetooth with the module and its audio, the BLE
+companion, Simple iAP, and anything of this on 2.0.4 or 2.0.5.
 
 ## Requirements
 
