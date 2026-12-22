@@ -17,8 +17,11 @@
 """
 
 import re
+import shutil
 import struct
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -70,8 +73,23 @@ class HidReport(unittest.TestCase):
         self.assertEqual(position, len(data))
         self.assertEqual(depth, 0)
         self.assertEqual(pages, [0x0C])                     # Consumer
-        self.assertEqual(usages, [0x01, 0xCD, 0xB5, 0xB6])  # Control, Play/Pause, Next, Prev
+        # Control; Play/Pause, Next, Prev, Volume Up, Volume Down, Mute
+        self.assertEqual(usages, [0x01, 0xCD, 0xB5, 0xB6, 0xE9, 0xEA, 0xE2])
         self.assertEqual(bits, 8)                           # the report is one byte
+
+
+class Host(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("gcc"), "host gcc missing")
+    def test_how_a_volume_change_reaches_the_host(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = Path(tmp) / "test_usb_dac_host"
+            built = subprocess.run(["gcc", "-std=gnu11", "-Wall", "-Wextra", "-Werror",
+                                    f"-I{ROOT / 'src/features'}",
+                                    str(ROOT / "tests/host/test_usb_dac_host.c"), "-o", str(binary)],
+                                   capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            run = subprocess.run([str(binary)], capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stdout)
 
 
 class Translations(unittest.TestCase):

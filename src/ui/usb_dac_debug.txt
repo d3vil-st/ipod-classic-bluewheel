@@ -15,3 +15,11 @@ Repeated: @@DAE___
 Interrupts: @@DAI___
 
 Stuck disables: @@DAS___
+
+Volume by (0 host reads, 1 keys, 2 iPod alone): @@DAH___
+
+Volume reads: @@DAG___
+
+Volume sets: @@DAV___
+
+Keys taken: @@DAK___

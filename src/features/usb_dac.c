@@ -42,6 +42,7 @@
 #include "osos.h"
 #include "patch.h"
 #include "sites.h"
+#include "usb_dac_host.h"
 #if !defined(CFW_PLUGIN) /* as a plugin the Settings row is the usbmode plugin's */
 #include "usb_dac_ui.h"
 #endif
@@ -140,7 +141,10 @@ static uint8_t dac_buffers[2][BUF_BYTES] __attribute__((aligned(32)));
 
 /* Media keys (the HID interface as a Consumer Control): the endpoint, the
  * report's key bits, the largest stock interface block we copy. */
-enum { HID_EP = 0x83, HID_PLAYPAUSE = 1, HID_NEXT = 2, HID_PREV = 4, HID_BLOCK_MAX = 64 };
+enum {
+    HID_EP = 0x83, HID_BLOCK_MAX = 64,
+    HID_PLAYPAUSE = 1, HID_NEXT = 2, HID_PREV = 4, HID_LOUDER = 8, HID_QUIETER = 16, HID_MUTE = 32,
+};
 static void hid_key(uint8_t key);
 static void hid_task(int argc, char **argv);
 
@@ -212,7 +216,12 @@ static struct {
     volatile uint8_t hid_task;       /* the media-key task was started */
     volatile uint8_t hid_ready;      /* EP 0x83 configured as our Consumer Control */
     volatile uint8_t hid_keys;       /* keys waiting to go to the host (HID_* bits) */
+    volatile int32_t hid_volume;     /* volume keys waiting: louder ones, or quieter (< 0) */
     volatile uint32_t hid_sent;      /* key reports the host took */
+    struct cfw_dac_host host;        /* how a volume change here reaches the host */
+    int32_t wheel_rest;              /* wheel levels short of a volume key */
+    volatile uint8_t asked;          /* this stream has told the host once, to see */
+    volatile uint32_t stream_since;  /* osos_usec at its start */
     volatile uint8_t status_ready;   /* EP 0x81 configured for this connection */
     volatile uint8_t status_pending; /* the FU changed on the iPod: tell the host */
     volatile uint32_t status_sent;
@@ -442,6 +451,27 @@ static void screen_refresh(void)
     notify_value(CFW_DAC_Volume_Value);
 }
 
+/* The volume or the mute changed on the iPod: the host may read it. */
+static void tell_host(void)
+{
+    cfw_dac_host_told(&dac.host, osos_usec(), dac.volume_gets);
+    dac.status_pending = 1;
+}
+
+/* What the host does with that (usb_dac_host.h), awake_task's round. Asked
+ * once a second into a stream, so it is known before the wheel turns. */
+static void host_look(void)
+{
+    uint32_t now = osos_usec();
+    if (!dac.streaming) {
+        dac.stream_since = now;
+    } else if (!dac.asked && dac.status_ready && now - dac.stream_since >= 1000000u) {
+        dac.asked = 1;
+        tell_host();
+    }
+    cfw_dac_host_look(&dac.host, now, dac.volume_gets, dac.volume_sets, dac.hid_ready);
+}
+
 /* While connected as a DAC: post user activity every 10 s, so the iPod
  * neither sleeps nor shows its charging screen (disk mode stays awake the
  * same way, busy). The backlight stays on meanwhile. */
@@ -452,6 +482,8 @@ static void awake_task(int argc, char **argv)
     uint32_t last = osos_usec();
     for (;;) {
         osos_task_sleep(50);
+        if (ready() && dac.active)
+            host_look();
         /* A wanted screen not shown yet (connected before the UI was up). */
         if (ready() && dac.screen_wanted && !dac.screen && osos_media_browser_ready())
             screen_message(SCREEN_SHOW);
@@ -560,8 +592,30 @@ static int screen_handler(uint32_t *message, void *arg)
     return 1;
 }
 
+/* UI task: `levels` (of the iPod's volume) as the host's volume keys, 2 % of
+ * its range each on Windows; the host then sets the iPod's volume. */
+static void wheel_keys(void *volume, int32_t levels)
+{
+    int32_t level = (int32_t)osos_volume_level(volume), top = (int32_t)osos_volume_max(volume);
+    int32_t key = top >= 100 ? top / 50 : 2;
+    if ((dac.wheel_rest < 0) != (levels < 0))
+        dac.wheel_rest = 0;
+    dac.wheel_rest += levels;
+    int32_t keys = dac.wheel_rest / key;
+    if (!keys)
+        return;
+    dac.wheel_rest -= keys * key;
+    uint32_t flags = cfw_irq_save();
+    int32_t waiting = dac.hid_volume + keys;
+    dac.hid_volume = waiting > 50 ? 50 : waiting < -50 ? -50 : waiting;
+    cfw_irq_restore(flags);
+    if (keys > 0 ? level < top : level > 0) /* else there is nothing to set */
+        cfw_dac_host_keyed(&dac.host, osos_usec(), dac.volume_sets);
+}
+
 /* The wheel on the DAC screen (UI task): the iPod volume, 8 of 256 a step,
- * without the stock volume overlay; the host reads it back (GET_CUR). */
+ * without the stock volume overlay; the host reads it back (GET_CUR), or
+ * gets volume keys when it is one that doesn't (usb_dac_host.h). */
 static void screen_wheel(uint32_t argument)
 {
     dac.wheels++;
@@ -575,12 +629,16 @@ static void screen_wheel(uint32_t argument)
     void *volume = osos_volume_peek();
     if (!volume)
         return;
+    if (dac.host.way == CFW_DAC_HOST_KEYS && dac.hid_ready) {
+        wheel_keys(volume, delta * 2);
+        return;
+    }
     int32_t level = (int32_t)osos_volume_level(volume) + delta * 2;
     int32_t top = (int32_t)osos_volume_max(volume);
     level = level < 0 ? 0 : level > top ? top : level;
     osos_volume_set(volume, (uint32_t)level, 0);
     notify_value(CFW_DAC_Volume_Value);
-    dac.status_pending = 1;   /* the host re-reads the volume */
+    tell_host();
 }
 
 /* UI task, once: the port the USB task posts volume changes to. */
@@ -679,9 +737,15 @@ int cfw_usbdac_action(const char *action, uint32_t argument)
         hid_key(HID_PREV);
     } else if (action_is(action, "CFW_DAC_Select")) {
         /* Mute on the iPod: the same digital mute as the host's (the iPod
-         * volume stays); the host re-reads the Feature Unit's mute. */
+         * volume stays); the host re-reads the Feature Unit's mute, or mutes
+         * itself by its key and sets ours. */
+        if (dac.host.way == CFW_DAC_HOST_KEYS && dac.hid_ready) {
+            hid_key(HID_MUTE);
+            cfw_dac_host_keyed(&dac.host, osos_usec(), dac.volume_sets);
+            return 1;
+        }
         dac.muted = !dac.muted;
-        dac.status_pending = 1;
+        tell_host();
         if (dac.screen)
             screen_refresh();
     }
@@ -1064,8 +1128,9 @@ PATCH_ARM void cfw_usbdac_exit_idle(uint32_t on)
  * HID in stock) is a Consumer Control
  * instead: its interface block with our report descriptor's length, our
  * report descriptor, EP 0x83 set up as the stock on_configured does (without
- * starting the iAP transport). Report: one byte, bit 0 Play/Pause (0xCD),
- * bit 1 Next (0xB5), bit 2 Previous (0xB6); a key is a press then a release. */
+ * starting the iAP transport). Report: one byte, HID_* bits: Play/Pause
+ * (0xCD), Next (0xB5), Previous (0xB6), Volume Up (0xE9), Volume Down (0xEA),
+ * Mute (0xE2); a key is a press then a release. */
 static const uint8_t hid_report_descriptor[] = {
     0x05, 0x0C,       /* Usage Page (Consumer) */
     0x09, 0x01,       /* Usage (Consumer Control) */
@@ -1073,12 +1138,15 @@ static const uint8_t hid_report_descriptor[] = {
     0x15, 0x00,       /*   Logical Minimum (0) */
     0x25, 0x01,       /*   Logical Maximum (1) */
     0x75, 0x01,       /*   Report Size (1) */
-    0x95, 0x03,       /*   Report Count (3) */
+    0x95, 0x06,       /*   Report Count (6) */
     0x09, 0xCD,       /*   Usage (Play/Pause) */
     0x09, 0xB5,       /*   Usage (Scan Next Track) */
     0x09, 0xB6,       /*   Usage (Scan Previous Track) */
+    0x09, 0xE9,       /*   Usage (Volume Increment) */
+    0x09, 0xEA,       /*   Usage (Volume Decrement) */
+    0x09, 0xE2,       /*   Usage (Mute) */
     0x81, 0x02,       /*   Input (Data, Variable, Absolute) */
-    0x95, 0x05,       /*   Report Count (5) */
+    0x95, 0x02,       /*   Report Count (2) */
     0x81, 0x03,       /*   Input (Constant): padding to a byte */
     0xC0,             /* End Collection */
 };
@@ -1216,11 +1284,18 @@ static void hid_task(int argc, char **argv)
     (void)argv;
     for (;;) {
         osos_task_sleep(2);
-        if (!ready() || !dac.hid_ready || !dac.hid_keys)
+        if (!ready() || !dac.hid_ready || !(dac.hid_keys || dac.hid_volume))
             continue;
         uint32_t flags = cfw_irq_save();
         uint8_t keys = dac.hid_keys;
         dac.hid_keys = 0;
+        if (dac.hid_volume > 0) { /* one press each */
+            keys |= HID_LOUDER;
+            dac.hid_volume--;
+        } else if (dac.hid_volume < 0) {
+            keys |= HID_QUIETER;
+            dac.hid_volume++;
+        }
         cfw_irq_restore(flags);
         void *device = *(void *volatile *)(OSOS_USBDAC_STREAM_STATE + 4);
         if (!device)
@@ -1340,6 +1415,9 @@ PATCH_ARM int cfw_usbdac_setup_configurations(void *device, uint32_t accessory_o
         dac.active = (uint8_t)(cfw_usbdac_enabled() && dac.ep);
         dac.bt_rate = (uint8_t)(dac.active && bluetooth_on());
         dac.rate = 0;   /* the host sets it again; until then, the default */
+        cfw_dac_host_reset(&dac.host); /* maybe another host */
+        dac.asked = 0;
+        dac.hid_volume = 0;
         set_device_ids(dac.active);
         dac.screen_wanted = dac.active;
         if (dac.active)
@@ -1849,6 +1927,10 @@ static const struct cfw_usbdac_debug debug_interface = {
     .repeats = &dac.repeats,
     .irqs = &dac.irqs,
     .stuck = &dac.stuck,
+    .host_way = &dac.host.way,
+    .volume_reads = &dac.volume_gets,
+    .volume_sets = &dac.volume_sets,
+    .key_reports = &dac.hid_sent,
 };
 
 int cfw_plugin_init(const struct cfw_core_api *api)

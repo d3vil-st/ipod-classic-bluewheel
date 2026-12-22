@@ -13,8 +13,10 @@
 #endif
 
 static const struct cfw_core_api *core;
-enum { PACKETS, RECLAIMED, UNDERRUNS, SILENT, LEVEL, DROPS, REPEATS, IRQS, STUCK, SLOTS };
-static const char tags[SLOTS][4] = {"DAP", "DAR", "DAU", "DAZ", "DAL", "DAD", "DAE", "DAI", "DAS"};
+enum { PACKETS, RECLAIMED, UNDERRUNS, SILENT, LEVEL, DROPS, REPEATS, IRQS, STUCK, WAY, READS, SETS, KEYS,
+       SLOTS };
+static const char tags[SLOTS][4] = {"DAP", "DAR", "DAU", "DAZ", "DAL", "DAD", "DAE", "DAI", "DAS",
+                                    "DAH", "DAG", "DAV", "DAK"};
 static volatile char *slots[SLOTS];
 
 /* "CFW_DACD_Open": the page's row was chosen. */
@@ -35,6 +37,10 @@ static int action(void *controller, const char *name, uint32_t argument)
     cfw_debug_hex(slots[REPEATS], *dac->repeats);
     cfw_debug_hex(slots[IRQS], *dac->irqs);
     cfw_debug_hex(slots[STUCK], *dac->stuck);
+    cfw_debug_hex(slots[WAY], *dac->host_way);
+    cfw_debug_hex(slots[READS], *dac->volume_reads);
+    cfw_debug_hex(slots[SETS], *dac->volume_sets);
+    cfw_debug_hex(slots[KEYS], *dac->key_reports);
     return 1;
 }
 

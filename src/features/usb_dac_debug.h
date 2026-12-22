@@ -13,6 +13,11 @@ struct cfw_usbdac_debug {
      * drift; interrupts; endpoint disables that did not complete */
     const volatile uint32_t *packets, *reclaimed, *underruns, *silent, *ring_write, *ring_read,
         *drops, *repeats, *irqs, *stuck;
+    /* how a volume change on the iPod reaches the host (usb_dac_host.h
+     * CFW_DAC_HOST_*); its reads and sets of the volume and mute; the key
+     * reports it took */
+    const volatile uint8_t *host_way;
+    const volatile uint32_t *volume_reads, *volume_sets, *key_reports;
 };
 
 #endif
