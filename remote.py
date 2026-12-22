@@ -201,6 +201,7 @@ def windows_descriptors(timeout=10):
         if not found:
             raise SystemExit("the BOS has no Microsoft OS 2.0 platform capability")
         length, code = found
+        time.sleep(0.02)  # (toolkit/libusb.py control: not right after the last one)
         ms_set = device.control(0xC0, code, 0, 7, length)
         print(f"Microsoft OS 2.0 set ({len(ms_set)} of {length} bytes, vendor code {code:#04x}):",
               ms_set.hex())

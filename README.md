@@ -279,7 +279,8 @@ from Linux it does; not yet tried on Windows itself).
 
 For another client (an installer's own viewer): a request is 16 bytes out,
 the answer 16 bytes in and then, as a transfer of its own, the bytes it
-announces; little-endian.
+announces; little-endian. A control request (a descriptor) that comes right
+after another is refused by OSOS now and then: ask again.
 
     request  "BWRQ", u16 what, u16 tag, u32 a, u32 b
     answer   "BWRP", u16 what, u16 tag, u32 status, u32 length

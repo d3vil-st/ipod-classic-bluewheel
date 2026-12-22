@@ -6,6 +6,7 @@ driver is detached automatically when an interface is claimed (Disk Mode)."""
 
 import ctypes
 import ctypes.util
+import time
 
 _lib = None
 
@@ -87,15 +88,21 @@ class Device:
         self.claimed.append(interface)
 
     def control(self, request_type, request, value, index, data_or_length, timeout_ms=5000):
-        """OUT: pass bytes, returns the count sent. IN: pass a length, returns bytes."""
+        """OUT: pass bytes, returns the count sent. IN: pass a length, returns bytes.
+        A standard read is asked again when it is refused: OSOS refuses about
+        1 in 25 that come right after another request, and none 10 ms apart."""
         if isinstance(data_or_length, int):
             buf = ctypes.create_string_buffer(max(data_or_length, 1))
             length = data_or_length
         else:
             buf = ctypes.create_string_buffer(bytes(data_or_length), max(len(data_or_length), 1))
             length = len(data_or_length)
-        code = self.lib.libusb_control_transfer(self.handle, request_type, request, value,
-                                                index, buf, length, timeout_ms)
+        for again in (True, True, True, False):
+            code = self.lib.libusb_control_transfer(self.handle, request_type, request, value,
+                                                    index, buf, length, timeout_ms)
+            if code != LIBUSB_ERROR_PIPE or request_type != 0x80 or not again:
+                break
+            time.sleep(0.02)
         if code < 0:
             raise UsbError("control_transfer", code)
         return buf.raw[:code] if isinstance(data_or_length, int) else code
