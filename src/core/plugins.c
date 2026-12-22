@@ -223,8 +223,9 @@ uint32_t cfw_store_start(uint32_t found, int no_plugins, uint32_t *flags)
  * menu, where it can be switched off, and if that start fails as well, the
  * one after loads nothing. Then the plugins are tried again. */
 #define WATCH_US    30000000u
-#define WATCH_TICKS 100u    /* between looks at the clock, about a second */
+#define WATCH_TICKS 100u    /* between looks at the clock: 0.1 s and more, as the CPU's clock goes */
 #define WATCH_STACK 0x2000u /* the task writes a disk block */
+#define STORE_TICKS 100u    /* between the writer's looks for a change */
 
 static int api_set_disabled(uint32_t mask);
 static void api_publish(uint32_t id, const void *interface);
@@ -266,6 +267,9 @@ static struct {
  * and whether its block may be written. */
 static struct cfw_store store;
 static uint8_t store_writable;
+/* Changes of `store` so far, and the last of them that is on the disk. */
+static volatile uint32_t store_changes, store_saved;
+static volatile uint8_t store_writers; /* tasks in store_save */
 
 /* --- the store: one block of the firmware partition ----------------------- */
 
@@ -332,13 +336,10 @@ static int store_io(const struct cfw_store *record)
     return status;
 }
 
-/* Change the store, here and on the disk: the mask of plugins switched off
- * (`disabled` non-null) or the flags. Two tasks do (the watchdog's, the
- * Plugins menu's), so the record that goes to the disk is taken whole, with
- * interrupts off. 0 when it is there. */
-static int store_update(const uint32_t *disabled, const uint32_t *flags)
+/* Change the store in memory: the mask of plugins switched off (`disabled`
+ * non-null) or the flags. */
+static int store_change(const uint32_t *disabled, const uint32_t *flags)
 {
-    struct cfw_store record;
     if (!store_writable)
         return -1;
     uint32_t saved = cfw_irq_save();
@@ -347,24 +348,90 @@ static int store_update(const uint32_t *disabled, const uint32_t *flags)
     if (flags)
         store.flags = *flags;
     cfw_store_seal(&store);
-    record = store;
+    store_changes++;
     cfw_irq_restore(saved);
-    return store_io(&record);
+    return 0;
+}
+
+/* What is not on the disk yet goes there: 0 when all is. More than one task
+ * may (the watchdog's, the menu's writer, a restart), so the record is taken
+ * whole, with interrupts off, and written again if it changed meanwhile: the
+ * last write has the last change. Takes about a second while the disk is
+ * stopped. */
+static int store_save(void)
+{
+    int status = 0;
+    uint32_t change, saved = cfw_irq_save();
+    store_writers++;
+    cfw_irq_restore(saved);
+    do {
+        struct cfw_store record;
+        saved = cfw_irq_save();
+        change = store_changes;
+        record = store;
+        cfw_irq_restore(saved);
+        if (change == store_saved)
+            break;
+        status = store_io(&record);
+        if (status == 0)
+            store_saved = change;
+    } while (change != store_changes);
+    saved = cfw_irq_save();
+    store_writers--;
+    cfw_irq_restore(saved);
+    return status;
+}
+
+static int store_update(const uint32_t *disabled, const uint32_t *flags)
+{
+    return store_change(disabled, flags) ? -1 : store_save();
+}
+
+/* Before the iPod restarts or a computer takes the disk: nothing left to
+ * write, and no other task in the middle of it. */
+void cfw_plugins_store_settle(void)
+{
+    if (store_changes != store_saved)
+        store_save();
+    while (store_writers)
+        osos_task_sleep(1);
+}
+
+/* The menu's changes, off the UI task: it would stand still while the disk
+ * starts. One task, there from the first change on. */
+static void writer_task(int argc, char **argv)
+{
+    (void)argc;
+    (void)argv;
+    for (uint32_t tried = 0;;) {
+        osos_task_sleep(STORE_TICKS);
+        uint32_t change = store_changes;
+        if (change != store_saved && change != tried) {
+            tried = change; /* one that fails is not tried for ever */
+            store_save();
+        }
+    }
 }
 
 static int api_set_disabled(uint32_t mask)
 {
+    static uint8_t writer;
     mask &= ~cfw_core.always;
-    int status = store_update(&mask, 0);
+    int status = store_change(&mask, 0);
     cfw_core.disabled = store.disabled;
-    return status;
+    if (status)
+        return status;
+    if (!writer)
+        writer = osos_task_spawn("CFWT", writer_task, 0x20, WATCH_STACK) != 0;
+    return writer ? 0 : store_save();
 }
 
 static void api_restart(void)
 {
     uint32_t flags = store.flags & ~(CFW_STORE_LOADING | CFW_STORE_SAFE_LOADING);
     if (flags != store.flags)
-        store_update(0, &flags);
+        store_change(0, &flags);
+    cfw_plugins_store_settle();
     /* A setting changed since the last sleep or disk mode is only in RAM:
      * written now, as sleep would, or the restart loses it. */
     uint8_t *record = cfw_core.preferences;

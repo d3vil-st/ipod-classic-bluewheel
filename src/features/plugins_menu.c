@@ -9,7 +9,7 @@
  * plugins that are not on this iPod are hidden when the plugin loads; a row
  * has Settings > Main Menu's check mark when the store has the plugin on,
  * which the next start follows; choosing the row turns it over (the core
- * writes the store). The last row restarts the iPod, which is when the
+ * writes the store, behind the UI's back: the disk may have to start). The last row restarts the iPod, which is when the
  * choices take effect. Resting on Settings > Plugins shows its panel: the
  * Plugins tile and how many of the rows are on ("Plugins active 10"). */
 #include "osos.h"

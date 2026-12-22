@@ -155,9 +155,11 @@ struct cfw_core_api {
     /* Bit per loaded plugin whose debug sidecar is loaded with it, and per
      * plugin that can't be switched off (CFW_PLUGIN_ALWAYS). */
     uint32_t debugged, always;
-    /* Switch plugins off for the starts to come: the store's mask, written to
-     * the disk (CFW_PLUGIN_ALWAYS plugins are left out of it). 0 when
-     * written. This start's plugins stay as they are. */
+    /* Switch plugins off for the starts to come: the store's mask
+     * (CFW_PLUGIN_ALWAYS plugins are left out of it). `disabled` has it at
+     * once and a task writes it to the disk; a restart and disk mode wait for
+     * that. Not 0: it can't be written. This start's plugins stay as they
+     * are. */
     int (*set_disabled)(uint32_t mask);
     /* One interface per plugin id, for the other plugins: what a feature
      * offers (its sidecar finds its state there, another feature its calls).
@@ -195,6 +197,10 @@ struct cfw_core_api {
  * plugin is loaded (api->loaded, status and installed are final). */
 int cfw_plugin_init(const struct cfw_core_api *api);
 void cfw_plugin_ready(const struct cfw_core_api *api);
+
+/* The base's: the store's changes are on the disk when it returns
+ * (plugins.c; before disk mode, plugin_shared.c). */
+void cfw_plugins_store_settle(void);
 
 /* --- the loader's parts that need no OSOS (plugins.c; host tests) --- */
 
