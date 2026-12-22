@@ -5,8 +5,14 @@
 
 #include <stdint.h>
 
-/* A packet from the source: these eight bytes, then the Opus packet. */
-#define SM1OPUS_PREFIX 8u
+/* A packet from the source: these bytes, then the Opus packet. Words: the mark, the flags, and where the packet is in
+   the track, for the playback without gaps (gapless.h), in sample pairs: what is to be left out of the sound from
+   this packet on (on a packet that follows no other: Opus's pre-skip, the Vorbis program's silence), the track's
+   pairs before this packet, and the track's pairs in all. */
+#define SM1OPUS_PREFIX 20u
+#define SM1OPUS_SKIP   8u
+#define SM1OPUS_PLAYED 12u
+#define SM1OPUS_TOTAL  16u
 #define SM1OPUS_MARK   0x6f314d53u   /* "SM1o" */
 #define SM1OPUS_FRESH  1u            /* flag word: the packet does not follow the one before (a track's first, a seek) */
 #define SM1OPUS_SPEED_SHIFT 2u       /* flag word bits 2-3, on every packet: the DSP's speed the stream needs (pace.h) */

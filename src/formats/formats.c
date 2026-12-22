@@ -27,6 +27,7 @@
 #include "osos.h"
 #include "patch.h"
 #include "formats.h"
+#include "gapless.h"
 #include "source_ogg.h"
 #include "opus_layout.h"
 #include "vorbis_layout.h"
@@ -569,7 +570,7 @@ static void clock_restore(void)
  * was called; either may be changed. Returns the DSP's speed the packet needs (pace.h; SPEED_27: OSOS's). */
 static int submit(uint32_t *args)
 {
-    const uint8_t *context = (const uint8_t *)(uintptr_t)OSOS_CALL(OSOS_SM1_CONTEXT, fn0)();
+    uint8_t *context = (uint8_t *)(uintptr_t)OSOS_CALL(OSOS_SM1_CONTEXT, fn0)();
     if (!context || context[0x58] != 0)
         return 0;                             /* (not the AAC path) */
     /* context[0x47]: this call sets the DSP up first (a track's first packet); the load and the map come after */
@@ -598,6 +599,9 @@ static int submit(uint32_t *args)
     } else if (state.kind == NONE || !state.loaded) {
         return 0;
     }
+    if (state.kind != FLAC && data && size > SM1OPUS_PREFIX &&
+        (word_at(data) == SM1OPUS_MARK || word_at(data) == SM1VORB_MARK))
+        gapless_packet(context, data);        /* (OSOS takes this packet's sound from the DSP after this call) */
     if (state.kind == VORBIS) {
         vorbis_packet(args, setup);
     } else if (state.kind == OPUS) {

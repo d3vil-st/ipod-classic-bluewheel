@@ -3,7 +3,8 @@
  *
  * An audio source with Apple's source contract (see source_flac.c) that does not decode: it describes the
  * track as an AAC stream at 48 kHz with 960-sample packets and gives the player each Opus packet of the Ogg file as
- * one packet, eight bytes in front of it: a mark the submit hook knows the track by, and a flag word. The
+ * one packet, a prefix in front of it (source_ogg.h): a mark the submit hook knows the track by, a flag word and
+ * where in the track the packet is, for a start and an end to the sample (gapless.h). The
  * hook (formats.c) puts the packet into the DSP's memory, where the program parses and renders it; the DSP gets
  * no input.
  *
@@ -367,6 +368,23 @@ static uint32_t ms_of(const struct sm1opus_source *source, uint64_t granule)
     return (uint32_t)(sample * 1000u / source->rate);
 }
 
+/* The sample pairs of the track before the next packet. After a Vorbis seek it is up to 1024 too few (the block
+ * before is not known) until the next page puts it right: a seek into the last page may let some of the last
+ * packet's filling be heard, and never cuts the track. */
+static uint32_t pairs_before(const struct sm1opus_source *source)
+{
+    uint64_t pairs = source->sample > source->pre_skip ? source->sample - source->pre_skip : 0;
+    return (uint32_t)(pairs < source->total ? pairs : source->total);
+}
+
+static void put_word(uint8_t *to, uint32_t value)
+{
+    to[0] = (uint8_t)value;
+    to[1] = (uint8_t)(value >> 8);
+    to[2] = (uint8_t)(value >> 16);
+    to[3] = (uint8_t)(value >> 24);
+}
+
 static uint64_t granule_of(const struct sm1opus_source *source, uint32_t ms)
 {
     return (uint64_t)ms * source->rate / 1000u + source->pre_skip;
@@ -692,13 +710,18 @@ static int read_packets(struct sm1opus_source *source, uint8_t *buf, int32_t siz
                 if (!samples)
                     continue;                        /* nothing to play in it */
             }
+            /* not the track's: Opus's pre-skip, or the pairs of silence the Vorbis program gives for a block that
+               follows no other */
+            uint32_t skip = 0;
+            if (source->fresh)
+                skip = source->vorbis ? SM1V_LEAD
+                       : source->sample < source->pre_skip ? source->pre_skip - (uint32_t)source->sample : 0;
             source->fresh = 0;
-            data[0] = (uint8_t)mark;
-            data[1] = (uint8_t)(mark >> 8);
-            data[2] = (uint8_t)(mark >> 16);
-            data[3] = (uint8_t)(mark >> 24);
-            data[4] = (uint8_t)flags;
-            data[5] = data[6] = data[7] = 0;
+            put_word(data, mark);
+            put_word(data + 4, flags);
+            put_word(data + SM1OPUS_SKIP, skip);
+            put_word(data + SM1OPUS_PLAYED, pairs_before(source));
+            put_word(data + SM1OPUS_TOTAL, (uint32_t)source->total);
             record[0] = (uint32_t)(uintptr_t)data;
             record[1] = SM1OPUS_PREFIX + head + bytes;
             record[2] = ms_of(source, source->sample);

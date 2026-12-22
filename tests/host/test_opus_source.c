@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "fake_stream.h"
+#include "gapless.h"
 #include "source_ogg.h"
 
 typedef void (*delete_fn)(void *);
@@ -34,6 +35,63 @@ static void fail(const char *what, uint32_t a, uint32_t b)
 {
     printf("%s (%u, %u)\n", what, a, b);
     exit(1);
+}
+
+/* --- OSOS's side of the playback without gaps: what its packet function does with the player's context for each
+ * packet (2.0.4 0x22006180), and our hook in its place in it (gapless.h). */
+static uint32_t osos[0x100 / 4];
+#define OSOS(offset) osos[(offset) / 4]
+static uint32_t heard;               /* pairs since the start or the seek */
+static uint32_t track_pairs;         /* the file's own: its last page's granule position less the pre-skip */
+static uint32_t last_page_pairs;     /* and where its last page begins */
+
+/* `first`: the player starts here (a track, a seek), at `ms`. `pairs`: what the DSP gives for the packet. */
+static void osos_packet(int first, uint32_t ms, uint32_t rate, uint32_t frames, const uint8_t *packet, uint32_t pairs)
+{
+    uint8_t *context = (uint8_t *)osos;
+    if (first) {
+        uint32_t position = ((uint32_t)((uint64_t)ms * rate / 1000) + frames - 1) / frames * frames;
+        OSOS(GAPLESS_POSITION) = position;
+        if (context[GAPLESS_ON]) {
+            uint32_t start = OSOS(GAPLESS_START), played = position <= start ? 0 : position - start;
+            OSOS(GAPLESS_PLAYED) = played > OSOS(GAPLESS_LENGTH) ? OSOS(GAPLESS_LENGTH) : played;
+        }
+        heard = 0;
+    }
+    gapless_packet(context, packet);             /* our hook, in the packet's hand-over to the DSP */
+    uint32_t out = pairs;
+    if (context[GAPLESS_ON]) {
+        if (OSOS(GAPLESS_POSITION) < OSOS(GAPLESS_START)) {
+            uint32_t skip = OSOS(GAPLESS_START) - OSOS(GAPLESS_POSITION);
+            out = skip < out ? out - skip : 0;
+        }
+        OSOS(GAPLESS_PLAYED) += out;
+        if (OSOS(GAPLESS_PLAYED) > OSOS(GAPLESS_LENGTH) && !context[GAPLESS_NO_END]) {
+            uint32_t over = OSOS(GAPLESS_PLAYED) - OSOS(GAPLESS_LENGTH);
+            out = over >= out ? 0 : out - over;
+            OSOS(GAPLESS_PLAYED) = OSOS(GAPLESS_LENGTH);
+        }
+    }
+    OSOS(GAPLESS_POSITION) += pairs;
+    heard += out;
+}
+
+/* A new track: the set-up clears what it has of these (and a track without the numbers has the comparison off). */
+static void osos_track(const char *path, uint32_t pre_skip)
+{
+    memset(osos, 0, sizeof osos);
+    FILE *f = fopen(path, "rb");
+    static uint8_t tail[0x10000];
+    fseek(f, 0, SEEK_END);
+    long size = ftell(f), from = size > (long)sizeof tail ? size - (long)sizeof tail : 0;
+    fseek(f, from, SEEK_SET);
+    size_t n = fread(tail, 1, sizeof tail, f);
+    fclose(f);
+    for (size_t i = 0; i + 14 <= n; i++)
+        if (!memcmp(tail + i, "OggS", 4)) {
+            last_page_pairs = track_pairs;
+            track_pairs = gapless_word(tail + i + 6) - pre_skip;
+        }
 }
 
 /* Reads to the end from packet `first` on; with first < 0 the first packet is looked up (after a seek). Returns
@@ -76,6 +134,7 @@ static int play(void *source, int first, int expect_fresh)
             uint32_t ms = index * 20 > 6 ? (uint32_t)(index * 960 - 312) / 48 : 0;
             if (record[2] != ms)
                 fail("packet time", record[2], ms);
+            osos_packet(index == begun, record[2], 48000, 960, data, 960);
             index++;
         }
         if (result == 1)
@@ -83,6 +142,10 @@ static int play(void *source, int first, int expect_fresh)
     }
     if (index != (int)count)
         fail("the stream did not end at its last packet", (uint32_t)index, count);
+    /* to the sample: the track from its first pair, or from where the seek landed, to its last */
+    uint32_t before = begun ? (uint32_t)begun * 960 - 312 : 0;
+    if (heard != track_pairs - before)
+        fail("pairs heard", heard, track_pairs - before);
     return begun;
 }
 
@@ -104,7 +167,7 @@ static uint32_t word_at(const uint8_t *p)
     return p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
 }
 
-static uint32_t rate, *starts_ms;
+static uint32_t rate, *starts_ms, *starts;   /* where each packet's samples begin, and in pairs */
 static long late;
 
 /* The headers in front of a fresh packet: the first time, the stream's block sizes and the packets' times from
@@ -127,6 +190,7 @@ static uint32_t headers(const uint8_t *h, uint32_t left)
             mode_bits++;
         rate = word_at(id + 12);
         starts_ms = malloc((count + 1) * sizeof *starts_ms);
+        starts = malloc((count + 1) * sizeof *starts);
         uint64_t position = 0;
         uint32_t before = 0;
         for (uint32_t k = 0; k < count; k++) {
@@ -135,11 +199,13 @@ static uint32_t headers(const uint8_t *h, uint32_t left)
                 mode |= (uint32_t)(packets[k][(1 + b) >> 3] >> ((1 + b) & 7) & 1) << b;
             uint32_t block = v.mode_long >> mode & 1 ? 2048u : 256u;
             starts_ms[k] = (uint32_t)(position * 1000 / rate);
+            starts[k] = (uint32_t)position;
             if (before)
                 position += (before + block) / 4;
             before = block;
         }
         starts_ms[count] = (uint32_t)(position * 1000 / rate);
+        starts[count] = (uint32_t)position;
     }
     return at;
 }
@@ -179,6 +245,8 @@ static int play_vorbis(void *source, int first)
             long off = (long)record[2] - (long)starts_ms[index];
             if (labs(off) > late)
                 late = labs(off);
+            osos_packet(index == begun, record[2], rate, 1024, data,
+                        index == begun ? SM1V_LEAD : starts[index + 1] - starts[index]);
             index++;
         }
         if (result == 1)
@@ -186,6 +254,13 @@ static int play_vorbis(void *source, int first)
     }
     if (index != (int)count)
         fail("the stream did not end at its last packet", (uint32_t)index, count);
+    /* a seek's first packet gives nothing but the program's silence: heard from the next one on */
+    uint32_t before = begun ? starts[begun + 1] : 0, exact = track_pairs - before;
+    /* a seek into the last page: the count is not put right by a page after it, so some of what fills up the last
+     * packet may be heard; never less than the track */
+    uint32_t more = begun && starts[begun] >= last_page_pairs ? starts[count] - track_pairs : 0;
+    if (heard < exact || heard > exact + more)
+        fail("pairs heard", heard, exact);
     return begun;
 }
 
@@ -206,6 +281,7 @@ int main(int argc, char **argv)
     void *source = cfw_formats_ogg_source_new();
     if (SLOT(source, 2, open_fn)(source, argv[1]) != 0)
         fail("open failed", 0, 0);
+    osos_track(argv[1], 0);
     static uint8_t format[0x200];
     if (SLOT(source, 6, format_fn)(source, format) != 0)
         fail("format failed", 0, 0);
@@ -248,6 +324,7 @@ int main(int argc, char **argv)
     void *source = cfw_formats_ogg_source_new();
     if (SLOT(source, 2, open_fn)(source, argv[1]) != 0)
         fail("open failed", 0, 0);
+    osos_track(argv[1], 312);
     uint8_t format[0x200];
     memset(format, 0, sizeof format);
     if (SLOT(source, 6, format_fn)(source, format) != 0)

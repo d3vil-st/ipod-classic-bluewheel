@@ -53,8 +53,9 @@ All three: sample rates 8, 11.025, 12, 16, 22.05, 24, 32, 44.1 and 48 kHz (the
 iPod's codec has a clock for these; Opus is always 48 kHz); a track at any
 other rate, 88.2 / 96 kHz included, does not open. The tools that fill the
 iPod's database take `.flac` files only, so an Ogg file may carry that name:
-the content decides. Tags, artwork and gapless joins are the database's, as
-for any track.
+the content decides. Tags and artwork are the database's, as for any track,
+and so are FLAC's gapless joins. Opus and Vorbis tracks follow each other
+without a gap by what the file itself says, to the sample.
 
 OSOS 1.1.2 clocks the DSP at 27 MHz. A track that needs more plays with the
 DSP faster, at the lower of two speeds that keeps pace: 36 MHz (divider 3) for
