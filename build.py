@@ -14,7 +14,7 @@ prepare.py. The result is build/<fw>/<profile>/firmware-<profile>.mse, which
 storage. --debug adds the developer pages (Settings > CFW Info, Bluetooth >
 Debug) and writes <profile>+debug instead.
 
-    python3 build.py bt+formats --fw 2.0.4 --without-firmware
+    python3 build.py base --fw 2.0.4 --without-firmware
     python3 build.py --describe-stock
 
 --without-firmware writes only the recipe installers apply (--emit-recipe
@@ -490,6 +490,25 @@ def feature_sets(fw):
         for combo in combinations(available, size):
             if valid_features(combo, fw) is None:
                 yield tuple(sorted(combo))
+
+
+def release_sets():
+    """What a release builds and pins, and installers offer, as <fw>/<name>
+    (--list-sets): on the Classic the plugins' base, alone and with each addon
+    of its firmware (its recipe lists every plugin); on the iPod Video, which
+    has no plugins, every feature set. Each with its +demo variant."""
+    names = []
+    for fw in PROFILES["base"]["firmwares"]:
+        for addons in ([], *([a] for a, only in ADDONS.items() if only == fw)):
+            name = "+".join(["base", *addons])
+            names += [f"{fw}/{name}", f"{fw}/{name}+demo"]
+    for fw in PP_FEATURES:
+        for features in feature_sets(fw):
+            name = feature_set_name(features)
+            names.append(f"{fw}/{name}")
+            if any(set(needs) & set(features) for needs in FEATURE_VARIANTS.values()):
+                names.append(f"{fw}/{name}+demo")
+    return names
 
 
 def compose(features, fw):
@@ -1407,8 +1426,9 @@ def _main(argv=None):
     parser.add_argument("--features-json", action="store_true",
                         help="print the features installers combine (and their rules), then exit")
     parser.add_argument("--list-sets", action="store_true",
-                        help="print every valid feature set as <fw>/<name>, with the +demo "
-                             "variants, then exit")
+                        help="print what a release builds, as <fw>/<name>: the Classic's plugin "
+                             "bases and the iPod Video's feature sets, with the +demo variants; "
+                             "then exit")
     parser.add_argument("--recipe-only", action="store_true",
                         help="with --emit-recipe: don't write osos.bin and the firmware bundles "
                              "(installers build those from the recipe; saves ~180 MB a build)")
@@ -1484,20 +1504,7 @@ def _main(argv=None):
         print(json.dumps(features_manifest(), indent=2))
         return 0
     if args.list_sets:
-        for fw in FEATURE_FIRMWARES:
-            for features in feature_sets(fw):
-                name = feature_set_name(features)
-                print(f"{fw}/{name}")
-                if any(set(needs) & set(features) for needs in FEATURE_VARIANTS.values()):
-                    print(f"{fw}/{name}+demo")
-        # The plugins' base, alone and with each addon of its firmware, and
-        # each of those +demo (its Bluetooth plugins with the pretend module):
-        # its recipe lists every plugin, so a release's goldens hold them too.
-        for fw in PROFILES["base"]["firmwares"]:
-            for addons in ([], *([a] for a, only in ADDONS.items() if only == fw)):
-                name = "+".join(["base", *addons])
-                print(f"{fw}/{name}")
-                print(f"{fw}/{name}+demo")
+        print("\n".join(release_sets()))
         return 0
     inputs = args.inputs or sorted(p for p in (ROOT / "inputs").glob("*") if p.is_dir())
     if args.sets:

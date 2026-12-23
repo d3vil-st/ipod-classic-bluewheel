@@ -8,16 +8,22 @@ small extras come along for the ride.
 It patches Apple's plaintext OSOS (1.1.2 on the 6G, 2.0.4 on the late-2009 160 GB,
 2.0.5 on the 2012 160 GB)
 and boots it through [freeboot](https://github.com/d3vil-st/ipod-classic-freeboot)'s patched ONB, which
-accepts a plaintext OSOS on the firmware partition.
+accepts a plaintext OSOS on the firmware partition. On the Classic every
+feature is a plugin: one firmware loads them from files, and Settings › Plugins
+switches each on and off.
 
-## Profiles
+## Features
 
-One per build:
+On the Classic these are plugins, and a release is one base firmware per iPod
+firmware with the plugins as files ([Plugins](#plugins)). On the iPod Video
+(1.3) they are compiled in, in any combination ([Feature sets](#feature-sets)).
+The names are `build.py`'s profiles too: it still builds a Classic firmware
+with a feature compiled in, for development and the tests; releases have none.
 
 | Profile | What it adds |
 |---|---|
 | `bt` | Settings › Bluetooth: power, Devices (paired devices, a Search page that scans on entry and lists audio devices only, per-device Connect / Forget), Settings (Name: "iPod Classic" or the iPod's iTunes name; Connect to Last Device; Audio Source line-out / I2S; Forget All Devices), iPod volume → headset, headset buttons → playback, wired headphones in the jack turn Bluetooth off (Power reads "Headphones" and still turns it on; unplugging brings it back), sleep and disk-mode handling (while Bluetooth is on, deep sleep comes 10 minutes after the iPod sleeps instead of 30; the Classic). The page has a Settings-style right panel (Bluetooth icon and live state: the connected device by name, while its row just says On; also shown when you rest on the row in Settings). A Bluetooth icon in the status bar, left of Play: grey On, blue Connected, crossed Missing. Output is held at 44.1 kHz while a Bluetooth link is up. Menus come in all 20 iPod languages (`src/ui/bluetooth.l10n`). |
-| `ble` | Experimental (1.1.2 since v0.2.1): `bt` plus Bluetooth › Settings › Enable BLE (off by default). On, the module's BLE GATT server lets a phone app (served over HTTPS; Chrome, or Bluefy on iPhone) show Now Playing (title, artist, album, position, battery, the headphones' name) and control play/pause, next, previous, seek and volume. There is no pairing on this link yet: anyone in range can connect while it is on. |
+| `ble` | Experimental: `bt` plus Bluetooth › Settings › Enable BLE (off by default). On, the module's BLE GATT server lets a phone app (served over HTTPS; Chrome, or Bluefy on iPhone) show Now Playing (title, artist, album, position, battery, the headphones' name) and control play/pause, next, previous, seek and volume. There is no pairing on this link yet: anyone in range can connect while it is on. |
 | `core` | The framework alone |
 | `albumyear` | "{Year} - {Album}" in album lists, "{Album} ({Year})" on Now Playing |
 | `clicker` | Settings › Clicker cycles Off / Speaker / Headphones / Both |
@@ -25,14 +31,14 @@ One per build:
 | `clock24` | The Classic: the Now Playing idle clock (big digits and battery) follows Settings › Date & Time › 24 Hour Clock |
 | `lba` | 1.1.2 only: stock firmware plus the LBA48 patch for disks above 128 GiB |
 | `sysinfo` | Opt-in, not in `full` (but on 1.3): the iPod names its build to a connected computer. SysInfoExtended (the device-info plist hosts read with SCSI INQUIRY, VPD pages 0xC0 and 0xC2 on) gets one key, `Bluewheel`, a `<string>` fixed at build time with its fields joined by `+`: the version (see [Versions and releases](#versions-and-releases); `--revision` overrides it), the build's name as a bitmask in decimal (one bit per feature, variant and flag, e.g. `272` = `clicker+sysinfo`, `318` = `albumyear+ble+clicker+clock24+formats+sysinfo`; see `--features-json`) and, on a development build only, `dev-<commit>` (`dev-<commit>-dirty` with uncommitted changes to the build inputs): `v0.2.0+318` for a release, `v0.1.2+318+dev-1b4e264` for a development build. So a release build's bytes change only from one release to the next. `flash.py` prints it, the bitmask decoded to its name. |
-| `usbdac` | Settings › USB Mode, Disk or Audio (after Bluetooth, else after About; resting on it shows a USB panel; in all 20 iPod languages, `src/ui/usb_dac.l10n`). Audio: the iPod connects to a computer as a USB sound card instead of a disk: 16-bit stereo up to 48 kHz to the headphone output; the computer's volume and the wheel share the iPod volume both ways (Windows, which doesn't re-read a sound card's volume, gets volume keys from the wheel and sets the iPod's by them); Select or the computer mutes; Play/Pause, Next and Previous are the computer's media keys. A screen like disk mode's (status, format, a volume bar) holds the iPod while connected; Menu does nothing until the cable comes out; the iPod's own playback pauses on connect, and the screen's status bar shows the Bluetooth icon. With Bluetooth on when the cable goes in, the DAC offers 44.1 kHz alone, the rate the module takes over I2S (decided per connect: replug after turning Bluetooth on or off). Disk (or switched back and the cable replugged): disk mode as usual. The DAC connects at USB full speed (Audio Class 1 as the class defines it) as 05ac:1361 (provisional ID). Tested on 2.0.4 with Linux and macOS, and on 1.1.2 as a plugin with Linux. |
-| `full` | Everything in one bundle: `bt`, `albumyear`, `clicker`, the resampler lock (only while a Bluetooth link is up), `formats`, `ble`'s companion, `clock24`, `usbdac` and `waveform`; on 1.1.2 also the LBA48 patch |
-| `formats` | FLAC, Opus, Vorbis. On the Classic, FLAC, Ogg Opus and Ogg Vorbis tracks play like the formats the iPod already knows, seeking included, decoded by programs of ours on the iPod's audio DSP (see [FLAC, Opus, Vorbis](#flac-opus-vorbis) for what each takes). On 1.3, FLAC: Rockbox's decoder behind a WAV track's file reads, up to 48 kHz / 24-bit. Copy the tracks with `gpod-cp -L`. (Releases up to v0.7.2 called this feature `flac`; its sysinfo bit, 2, is the same.) |
+| `usbdac` | Settings › USB Mode, Disk or Audio (after Bluetooth, else after About; resting on it shows a USB panel; in all 20 iPod languages, `src/ui/usb_dac.l10n`). Audio: the iPod connects to a computer as a USB sound card instead of a disk: 16-bit stereo up to 48 kHz to the headphone output; the computer's volume and the wheel share the iPod volume both ways (Windows, which doesn't re-read a sound card's volume, gets volume keys from the wheel and sets the iPod's by them); Select or the computer mutes; Play/Pause, Next and Previous are the computer's media keys. A screen like disk mode's (status, format, a volume bar) holds the iPod while connected; Menu does nothing until the cable comes out; the iPod's own playback pauses on connect, and the screen's status bar shows the Bluetooth icon. With Bluetooth on when the cable goes in, the DAC offers 44.1 kHz alone, the rate the module takes over I2S (decided per connect: replug after turning Bluetooth on or off). Disk (or switched back and the cable replugged): disk mode as usual. The DAC connects at USB full speed (Audio Class 1 as the class defines it) as 05ac:1361 (provisional ID). Tested on 2.0.4 with Linux and macOS, and on 1.1.2 as a plugin with Linux and Windows. |
+| `full` | Everything compiled into one bundle (the Classic: for development): `bt`, `albumyear`, `clicker`, the resampler lock (only while a Bluetooth link is up), `formats`, `ble`'s companion, `clock24`, `usbdac` and `waveform`; on 1.1.2 also the LBA48 patch |
+| `formats` | FLAC, Opus, Vorbis. On the Classic, FLAC, Ogg Opus and Ogg Vorbis tracks play like the formats the iPod already knows, seeking included, decoded by programs of ours on the iPod's audio DSP (see [FLAC, Opus, Vorbis](#flac-opus-vorbis) for what each takes). On 1.3, FLAC: Rockbox's decoder behind a WAV track's file reads, up to 48 kHz / 24-bit. Copy the tracks with `gpod-cp -L`. |
 | `rating` | 1.3 only, opt-in (in `full` there, which has everything): Now Playing shows the track's rating as blue stars under the album, as the Classic shows it (none for an unrated track). |
 | `nowplaying` | 1.3 only: Select on Now Playing cycles the scrubber, seeking and the rating, without the album art page and the lyrics. |
 | `waveform` | The Classic, in `full` (not in `default`): Now Playing's position bar shows a music track's loudness waveform, drawn from the stock bar's own images (the fill up to the playhead, the unfilled bar after it), when the track has one in the iPod's WaveformDB: `iPod_Control/Waveforms/WaveformDB`, an index by iTunesDB id and NTWV v1 records in one file (`src/features/waveform.h`). Seeking fades the waveform and puts the stock seek knob at the playhead; chapter marks stay. Podcasts, audiobooks, videos and other tracks keep the stock bar. The waveforms load the way the artwork does, on OSOS's artwork task at a track change: the playing track's and its neighbours' in the play queue, so Next and Previous rarely wait for the disk. A music track without a waveform learns one from its own playback: as it plays, the waveform heard so far takes the stock bar's place, and a track heard to its end gets its record added to the WaveformDB (a new file written beside it, then put in its place), so it shows its waveform from then on. A seek, fast-forward or rewind teaches it nothing: after a jump, playback counts again once it has run on for 0.8 s (fast-forward plays bits of the track shorter than that between its jumps). |
 
-On 1.1.2, `--with lba48` adds that disk patch to any profile.
+On 1.1.2, `--with lba48` adds that disk patch to any profile, the plugins' base included.
 
 ### FLAC, Opus, Vorbis
 
@@ -71,7 +77,6 @@ track runs at OSOS's clock, as before.
 On the iPod Video (1.3) `formats` is FLAC alone, decoded on the ARM; Opus and
 Vorbis are planned there.
 
-
 On 1.3 (the iPod Video 5G/5.5G, `--fw 1.3`) the profiles so far are `core`,
 `albumyear`, `bt`, `clicker`, `formats`, `nowplaying`, `sysinfo`, `rating` and `full`
 (all seven); see
@@ -80,13 +85,15 @@ there so far.
 
 ### Feature sets
 
-Installers let users pick features, not profiles. Any valid set of `bt` or
-`ble`, `formats`, `albumyear`, `clicker`, `clock24`, `resampler`,
-`usbdac`, `waveform`, `lba48` (1.1.2) and `sysinfo` builds by name, features joined by `+`:
+On the iPod Video (1.3) installers let users pick features, and any valid set
+of them builds by name, features joined by `+`:
 
 ```sh
-python3 build.py bt+clicker+formats --fw 2.0.4 --emit-recipe
+python3 build.py bt+clicker+formats --fw 1.3 --emit-recipe
 ```
+
+On the Classic installers pick plugins instead. Its feature sets build the same
+way for development, and are in no release since v1.0.0.
 
 `build.py` merges the features' own profiles: the union of their sources,
 menus, hooks and defines (`compose`). One feature alone is exactly its
@@ -100,8 +107,7 @@ The rules:
   itself;
 - `+demo` only with Bluetooth.
 
-That makes 256 sets on 2.0.4 and on 2.0.5, and 512 on 1.1.2 (half of them with `sysinfo`),
-plus the demo variants. On 1.3 (the iPod Video 5.5G) the sets are what its
+On 1.3 (the iPod Video 5.5G) the sets are what its
 port offers (`PP_FEATURES`): `albumyear`, `bt`, `clicker`, `formats`, `nowplaying`,
 `sysinfo` and `rating`, so 128 sets from `core` to
 `albumyear+bt+clicker+formats+nowplaying+rating+sysinfo`, plus `+demo` for the `bt`
@@ -120,7 +126,8 @@ images, which the IPSW holds: the payload, the hooks, the Settings-menu
 splice as an operation on the user's osos (the rows are copied from it, the
 recipe has only their numbers), CFW_EXTRA.BIN into rsrc's FAT12 volume, and
 goldens for the osos and rsrc images.
-- `--list-sets` prints them all.
+- `--list-sets` prints what a release builds and records: 1.3's sets and the
+  Classic's plugin bases, 200 in all.
 - `--features-json` prints the titles, descriptions and rules installers
   show. It is committed as `firmware/features.json`, which installers embed;
   a test keeps it current. Each feature, variant (`demo`) and developer flag
@@ -132,10 +139,8 @@ goldens for the osos and rsrc images.
   renumbered, even for a feature that goes away (an iPod keeps reporting
   the build it runs), and a new feature takes the next free bit
   (`tests/test_features.py` pins them). An installer that meets a bit it
-  doesn't know is looking at a newer build. (Up to v0.1.1-72 the build
-  wrote three keys, `BluewheelVersion`, `BluewheelBuild` and
-  `BluewheelFeatures`, and before them `BluewheelProfile`, the name as a
-  `<string>`; no installer was released that reads them.)
+  doesn't know is looking at a newer build. A Classic with a release up to
+  v0.8.1 still reports the set it was built as.
 - `--recipe-only` (with `--emit-recipe`) skips the ~180 MB of firmware
   files a build otherwise writes.
 - `recipe.json` carries `bluewheel_version`, the version a `sysinfo` build
@@ -143,13 +148,13 @@ goldens for the osos and rsrc images.
   installer compares it and the features with the key to tell whether an
   iPod runs the build it would install, or an older one. `--version` prints the version
   ([Versions and releases](#versions-and-releases)).
-- `--record-goldens` builds every set with the stock firmware and records
+- `--record-goldens` builds each of those with the stock firmware and records
   their goldens in `firmware/goldens.json`: hashes only, no Apple bytes.
   Only for a release: `release.py` runs it. A `--without-firmware` build
   then takes its goldens from that file, but only for the same version and
   byte-identical output. A development build, a different compiler, or a
   change since, leaves them empty, and installers refuse the recipe.
-- `--verify-goldens` rebuilds every set and fails unless each one is the
+- `--verify-goldens` rebuilds them and fails unless each one is the
   build `firmware/goldens.json` recorded, at this version: with the stock
   firmware, the goldens too; with `--without-firmware`, the recipes and the
   goldens they take from the file.
@@ -197,8 +202,7 @@ Developer builds (output directory `<profile>+debug`, `<profile>+debug+btlog`,
 
 ## Plugins
 
-A second way to put the features on a Classic, beside the profiles and feature
-sets above, which build as before. One firmware per iPod firmware, the `base`:
+How the features get onto a Classic. One firmware per iPod firmware, the `base`:
 the framework and a loader, with no feature of its own. Each feature is a file
 of its own, a plugin (`.bwp`), kept in `plugins/` on the firmware's rsrc volume
 and loaded at boot when it is there and not switched off. A plugin that is not
@@ -372,9 +376,9 @@ entry (schema `bluewheel-plugins-v1`) and every plugin as a blob beside it:
 - `safe_file`: the `NoPlugins` path.
 
 The recipe's goldens are the base's alone; a plugin answers for itself with
-its `sha256`. `--list-sets` names the bases after the feature sets
-(`<fw>/base`, `1.1.2/base+lba48`, and each of them `+demo`), so a release
-records and verifies their recipes, plugin blobs included, with the rest. A
+its `sha256`. A release records and verifies the recipes of the bases
+(`<fw>/base`, `1.1.2/base+lba48`, and each of them `+demo`), plugin blobs
+included. A
 `+demo` base's recipe has the demo builds of `bt` and `ble` and their sidecars;
 its other plugins are the same files as the plain base's. The files are tied
 to the firmware (a plugin names the stock `osos.bin` it was built for, and the
@@ -433,16 +437,16 @@ fine; otherwise run `prepare.py` (the directory is git-ignored).
 ## Build and flash
 
 ```sh
-python3 build.py bt --fw 2.0.4
-python3 build.py bt --fw 1.1.2 --with lba48      # lba48 also needs inputs/2.0.4
-python3 build.py full --fw 2.0.4 --debug         # + CFW Info, Bluetooth › Debug / Log
-python3 flash.py full --debug                    # iPod connected, OSOS running
 python3 build.py base --fw 2.0.4 --plugins all   # the base and its plugins (see Plugins)
+python3 build.py base --fw 1.1.2 --with lba48 --plugins all    # lba48 also needs inputs/2.0.4
+python3 flash.py --path build/2.0.4/base/firmware-base.mse     # iPod connected, OSOS running
+python3 build.py full --fw 2.0.4 --debug         # development: everything compiled in, + CFW Info,
+python3 flash.py full --debug                    # Bluetooth › Debug / Log
 ```
 
 `build/<fw>/<profile>/` gets `firmware-<profile>.mse`, a copy named after its hash
-(the same hash Settings › CFW Info shows in `--debug` builds), the patched `osos.bin` and, for `bt`,
-`CFW_EXTRA.BIN`. The bundle leaves out Apple's updater (aupd). Otherwise it would
+(the same hash Settings › CFW Info shows in `--debug` builds), the patched `osos.bin`, for the base its `plugins/` and, for
+a profile with `bt` compiled in, `CFW_EXTRA.BIN`. The bundle leaves out Apple's updater (aupd). Otherwise it would
 re-flash the stock bootloader on the next boot.
 
 ## How it works
@@ -495,7 +499,7 @@ re-flash the stock bootloader on the next boot.
 ```
 build.py, prepare.py   entry points; flash.py writes a bundle, remote.py is the remote plugin's
                        other end
-release.py             a release commit: every set's goldens at the new version
+release.py             a release commit: the goldens at the new version
 toolkit/               menus (.ui → resources), bitmap (PNG → BMap), compile, image
                        patching, bundle, lba48, libusb (flash.py)
 src/core/              framework: hooks, resource install, Settings dispatch, loader; the base's
@@ -516,12 +520,11 @@ hardware/              wiring guide, Gerbers and previews for the FSC-BT1036C bo
 
 ## Status
 
-In short: everything in `bt` / `full` is verified on 2.0.4
-except the newest work still waiting for a device check. The newest work ran
-on 1.1.2: the waveform seek bar (in `full`) and the plugins, as far as
-[Plugins](#plugins) says. 2.0.5 (the 2012 iPod classic) builds every
-set but has not run on a device: its addresses are ported from 2.0.4 by
-signature, and freeboot's ONB patch applies to its bootloader unchanged.
+The plugins ran on a 1.1.2 iPod, as far as the end of [Plugins](#plugins)
+says. On 2.0.4 the features ran compiled in (`bt` and `full`, up to v0.8.1),
+not yet as plugins. 2.0.5 (the 2012 iPod classic) builds but has not run on a
+device: its addresses are ported from 2.0.4 by signature, and freeboot's ONB
+patch applies to its bootloader unchanged.
 
 ## Flash
 
@@ -653,7 +656,7 @@ To release, on a clean checkout of the branch to release (`main`), with the
 toolchain and `inputs/`:
 
 ```sh
-python3 release.py v0.2.0     # about 20 min on 8 cores
+python3 release.py v0.2.0     # a few minutes on 8 cores
 ```
 
 It records every set's goldens with the firmware at `v0.2.0`, re-records

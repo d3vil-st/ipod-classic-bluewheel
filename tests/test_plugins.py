@@ -670,10 +670,14 @@ class Recipe(unittest.TestCase):
         listing = io.StringIO()
         with contextlib.redirect_stdout(listing):
             build.main(["--list-sets"])
-        sets = set(listing.getvalue().split())
-        for fw in build.PROFILES["base"]["firmwares"]:
-            self.assertLessEqual({f"{fw}/base", f"{fw}/base+demo"}, sets)
-        self.assertLessEqual({"1.1.2/base+lba48", "1.1.2/base+lba48+demo"}, sets)
+        sets = listing.getvalue().split()
+        self.assertEqual(len(sets), len(set(sets)))
+        # The Classic's features are plugins: nothing but the bases there.
+        self.assertEqual({s for s in sets if not s.startswith("1.3/")},
+                         {f"{fw}/base{demo}" for fw in build.CLASSIC for demo in ("", "+demo")}
+                         | {"1.1.2/base+lba48", "1.1.2/base+lba48+demo"})
+        # The iPod Video has no plugins: its 128 sets, and the 64 with Bluetooth +demo.
+        self.assertEqual(sum(s.startswith("1.3/") for s in sets), 192)
 
 
 def host_binary(directory, source):
