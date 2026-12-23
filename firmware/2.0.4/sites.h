@@ -279,6 +279,8 @@
 #define OSOS_SM1_SUBMIT_ENTRY 0xe92d4ff3u
 #define OSOS_SM1_SUBMIT_RESUME 0x0809a7e8   /* its second instruction (no suffix: the wrapper's assembly takes it) */
 #define OSOS_SM1_MEMMAP_CALL  0x0809abf8u
+/* The only call of the ring's write: a decoded block, after the EQ and the resampler (src/formats/reserve.h). */
+#define OSOS_AUDIO_RING_WRITE_CALL 0x0818c4d8u
 
 /* Waveform seek bar (src/features/waveform.c): ProgressBar's vtable slot of ProgressBar_Draw, the only reference to
  * it; and Now Playing's position bars (white template 0x0dad08ce, the bar 0x0dad08d1; scrubbing 0x0dad08d5, 0x0dad08d8):

@@ -392,9 +392,10 @@ over disk mode), Settings › USB Mode (Disk; Audio enumerating as the sound
 card and playing, at 44.1 kHz alone with Bluetooth linked, its volume in step
 with Linux and Windows), the 24-hour idle clock, and `remote` in Screen
 Sharing (the screen, the keys and the wheel, no disk, a replug; Windows binding
-WinUSB by itself), with both status-bar icons. Known: a click can be heard
-where the format changes from one track to the next and where a FLAC, Opus or
-Vorbis track starts playback; its cause is not found yet.
+WinUSB by itself), with both status-bar icons. The starts of FLAC, Opus and
+Vorbis tracks and their joins were checked on a recording of the headphone
+output. Between tracks of different sample rates (Opus is always 48 kHz) there
+are about 0.4 s of silence.
 Not yet run on a device: Bluetooth with the module and its audio, the BLE
 companion, Simple iAP, and anything of this on 2.0.4 or 2.0.5.
 

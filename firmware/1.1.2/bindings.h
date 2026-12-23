@@ -362,6 +362,7 @@
 #define OSOS_SM1_SET_MEMMAP           0x0807d24cu
 #define OSOS_SM1_LOAD_IMAGE           0x0809a74cu
 #define OSOS_SM1_REG_988              0x080b2794u
+#define OSOS_AUDIO_RING_WRITE         0x08015a18u  /* (ring, -, pcm, pairs, -, ms, flags, track): the mixer's ring */
 
 /* Waveform seek bar (src/features/waveform.c; see firmware/2.0.4/bindings.h). ProgressBar_Draw, the graphics context
  * calls and the view helpers are 2.0.4's instruction for instruction (calls aside); the bar's and the context's fields

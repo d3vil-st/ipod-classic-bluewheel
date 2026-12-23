@@ -10,6 +10,8 @@
  *     is put into the DSP's memory for the program;
  *   - the load of Apple's AAC program (cfw_formats_load_main): our program's words go over it, with its tables;
  *   - the memory map (cfw_formats_set_memmap): our programs use more of the DSP's data memory than the AAC map gives.
+ * and on the write of the decoded sound into the mixer's ring (cfw_formats_ring_write), for a start without a
+ * dropout (reserve.h).
  * A track that is not ours is not touched.
  *
  * The programs (made by their generators in toolkit/sm1 when the firmware is built) decode on their own: FLAC
@@ -28,6 +30,7 @@
 #include "patch.h"
 #include "formats.h"
 #include "gapless.h"
+#include "reserve.h"
 #include "source_ogg.h"
 #include "opus_layout.h"
 #include "vorbis_layout.h"
@@ -747,6 +750,19 @@ PATCH_ARM uint32_t cfw_formats_set_memmap(uint32_t handle, uint32_t table)
         sync_all();
     }
     return ((fn2)OSOS_SM1_SET_MEMMAP)(handle, (uint32_t)(uintptr_t)state.map);
+}
+
+/* The decoded sound's way into the mixer's ring, at the output's rate: the one call of the ring's write. */
+PATCH_ARM uint32_t cfw_formats_ring_write(volatile struct audio_ring *ring, uint32_t unused, const void *pcm,
+                                          uint32_t pairs, uint32_t unused2, uint32_t ms, uint32_t flags, uint32_t track)
+{
+    static const uint32_t silence[RESERVE_BLOCK];
+    /* (The calls are spelled out here: GCC 15.2 at -Os drops this loop when the address comes through an inline
+     * function's parameter.) */
+    if (live() && state.kind != NONE && reserve_wanted(ring, pairs))
+        for (uint32_t done = 0; done < RESERVE_PAIRS; done += RESERVE_BLOCK)
+            OSOS_CALL(OSOS_AUDIO_RING_WRITE, audio_ring_write)(ring, 0, silence, RESERVE_BLOCK, 0, ms, 0, track);
+    return OSOS_CALL(OSOS_AUDIO_RING_WRITE, audio_ring_write)(ring, unused, pcm, pairs, unused2, ms, flags, track);
 }
 
 /* The driver has just loaded Apple's AAC program and its data and will start it: for a track of ours our program's

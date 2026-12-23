@@ -415,6 +415,7 @@
 #define OSOS_SM1_SET_MEMMAP           0x080963dcu  /* (h, table): regs +0x938.. */
 #define OSOS_SM1_LOAD_IMAGE           0x080b480cu  /* (h, image, table, &{addr, key, wide}) */
 #define OSOS_SM1_REG_988              0x080cc780u  /* (h, v): +0x988 */
+#define OSOS_AUDIO_RING_WRITE         0x0802d220u  /* (ring, -, pcm, pairs, -, ms, flags, track): the mixer's ring */
 
 /* Waveform seek bar (src/features/waveform.c; see firmware/2.0.4/bindings.h). 2.0.5's ProgressBar_Draw is 2.0.4's
  * with a larger frame and an animation timer (bar +0x114, +0x140) after the images; the waveform replaces all of it,

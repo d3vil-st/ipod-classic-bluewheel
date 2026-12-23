@@ -400,6 +400,7 @@
 #define OSOS_SM1_SET_MEMMAP           0x08096328u  /* (h, table): regs +0x938.. */
 #define OSOS_SM1_LOAD_IMAGE           0x080b4768u  /* (h, image, table, &{addr, key, wide}) */
 #define OSOS_SM1_REG_988              0x080cc6dcu  /* (h, v): +0x988 */
+#define OSOS_AUDIO_RING_WRITE         0x0802d220u  /* (ring, -, pcm, pairs, -, ms, flags, track): the mixer's ring */
 
 /* Waveform seek bar (src/features/waveform.c). ProgressBar_Draw(bar, arg, dirty rect) draws Now Playing's position
  * bar (and the volume, brightness and disk-mode bars: one class, vtable 0x08992750). The bar: +0x40 the source's type

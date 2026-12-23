@@ -108,6 +108,8 @@
 #define OSOS_SM1_SUBMIT_ENTRY 0xe92d4ff3u
 #define OSOS_SM1_SUBMIT_RESUME 0x08081710   /* its second instruction (no suffix: the wrapper's assembly takes it) */
 #define OSOS_SM1_MEMMAP_CALL  0x08081a00u
+/* The only call of the ring's write: a decoded block, after the EQ and the resampler (src/formats/reserve.h). */
+#define OSOS_AUDIO_RING_WRITE_CALL 0x0816c100u
 
 /* USB DAC (src/features/usb_dac.c; the 2.0.4 sites ported): each matched to 2.0.4 by code (instruction-identical, branch and
  * literal offsets aside) and checked against an independent anchor (callers,
