@@ -14,7 +14,7 @@ struct cfw_resource {
      * that are ours, and the segments say how it goes together, in order: a
      * size alone takes the next of these; a size with CFW_SEGMENT_COPY and
      * then an address copies from there, Apple's bytes in the loaded OSOS
-     * image. */
+     * image; address 0 is that many zeros. */
     const uint8_t *data;
     const uint32_t *segments;
     uint32_t segment_count;

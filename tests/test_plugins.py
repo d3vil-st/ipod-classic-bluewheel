@@ -357,6 +357,11 @@ class Builds(unittest.TestCase):
                                  [compile.WORD] * 4 + [compile.POINTER, compile.CALL])
                 self.assertNotEqual(header["resources"], plugin.NONE)
 
+    def test_clear_pixels_are_not_stored(self):
+        # A plugin's bitmap has its zero bytes as runs (menus._zero_runs, src/core/plugin_ui.c).
+        data = b"\1" * 28 + bytes(4000) + b"\2" * 8 + bytes(31) + b"\3" + bytes(32)
+        self.assertEqual(menus._zero_runs(data), [(28, None, 4000), (4068, None, 32)])
+
     def test_usbdac(self):
         # Its mode is one of Settings > USB Mode's: offered to the usbmode
         # plugin once every plugin is loaded (cfw_plugin_ready).

@@ -33,7 +33,7 @@ const uint8_t *cfw_bank_assemble(const struct cfw_resource *resource, struct cfw
         if (!copied)
             ours += size;
         while (size--)
-            *out++ = *from++;
+            *out++ = from ? *from++ : 0;
     }
     return out == end ? room.bytes : 0;
 }

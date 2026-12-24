@@ -70,6 +70,7 @@ the ble profile), video="true" (only the iPod Video, toolkit/pp_menus.py)
 or classic="true" (only the Classic).
 """
 
+import re
 import struct
 
 from . import bitmap
@@ -898,11 +899,20 @@ def is_segmented(kind, blob, segmented):
     return segmented and bool(blob.runs())
 
 
+def _zero_runs(data, least=32):
+    """The clear parts of a plugin's bitmap, as runs copied from nowhere:
+    (start, None, size) for `least` zero bytes or more. The rsrc volume is
+    small, and an icon is mostly clear."""
+    return [(m.start(), None, len(m.group()))
+            for m in re.finditer(b"\0{%d,}" % least, bytes(data))]
+
+
 def _block_c(name, blob, runs, load_offset):
     """(the C arrays, the size, data, segments and segment count of a struct
-    cfw_resource) for a blob whose `runs`, (position, osos.bin offset, size),
-    are not in the payload: src/core/bank.c copies them. A segment is a size,
-    for the next literal bytes, or a size with the top bit and an address."""
+    cfw_resource) for a blob whose `runs`, (position, osos.bin offset or None
+    for zeros, size), are not in the payload: src/core/bank.c makes them. A
+    segment is a size, for the next literal bytes, or a size with the top bit
+    and an address, 0 for zeros."""
     literal, words, segments, at = bytearray(), [], 0, 0
     for start, offset, size in [*runs, (len(blob), None, 0)]:
         if start > at:
@@ -910,7 +920,8 @@ def _block_c(name, blob, runs, load_offset):
             words.append(f"{start - at:#x}")
             segments += 1
         if size:
-            words += [f"{1 << 31 | size:#x}", f"({offset - load_offset + RUNTIME_BASE:#x})"]
+            address = 0 if offset is None else offset - load_offset + RUNTIME_BASE
+            words += [f"{1 << 31 | size:#x}", f"({address:#x})"]
             segments += 1
         at = start + size
     parts = [_c_bytes(name, literal)]
@@ -930,7 +941,8 @@ def _splices_c(menus, load_offset, locales):
     loaded firmware, as in a segmented resource: a plugin's file holds none
     of Apple's."""
     parts, rows = [], []
-    made = [blob for blob in menus.added.values() if blob.runs()]
+    made = [blob for (kind, _), blob in menus.added.items()
+            if blob.runs() or kind == "BMap" and _zero_runs(blob.data)]
     for i, (op, kind, rid, anchors, blob, count) in enumerate(menus.splices):
         arrays, block = _block_c(f"splice_{i}", blob, blob.runs(), load_offset)
         parts += [*arrays, _c_array("uint32_t", f"splice_{i}_anchors", [f"{a:#x}" for a in anchors])]
@@ -950,11 +962,15 @@ def resources_c(menus, segmented, load_offset, l10n=None):
     plugin's (menus.splice), with its splices and descriptor.
 
     segmented: keep only our own bytes in the payload; what was copied from
-    stock resources is copied again from the loaded firmware (is_segmented)."""
+    stock resources is copied again from the loaded firmware (is_segmented).
+    A plugin's bitmaps have segments too, for their clear parts (_zero_runs)."""
     parts = [f'#include "{"plugin_ui.h" if menus.splice else "resources.h"}"\n']
     rows = []
     for i, ((kind, rid), blob) in enumerate(menus.added.items()):
-        runs = blob.runs() if is_segmented(kind, blob, segmented) else []
+        if menus.splice and kind == "BMap":
+            runs = _zero_runs(blob.data)
+        else:
+            runs = blob.runs() if is_segmented(kind, blob, segmented) else []
         if not runs:
             blob.written_out()
         arrays, block = _block_c(f"resource_{i}", blob, runs, load_offset)

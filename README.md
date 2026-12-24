@@ -493,7 +493,8 @@ re-flash the stock bootloader on the next boot.
   and branches go through trampolines in the base. Its menus come from a
   block of resource IDs of its own and are spliced into the stock lists as
   they are when it loads (`src/core/plugin_ui.c`), so a plugin file holds
-  nothing of Apple's. What several plugins want of OSOS is the base's and
+  nothing of Apple's; the clear pixels of a plugin's own
+  pictures are stored as runs, as the rsrc volume is small. What several plugins want of OSOS is the base's and
   asked of it (`struct cfw_core_api`): the Settings actions and property
   reads, the audio output's fill, disk mode's enter and exit; what they want
   of each other they publish (`src/core/plugin_interfaces.h`).
