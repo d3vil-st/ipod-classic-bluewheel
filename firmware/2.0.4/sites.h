@@ -321,3 +321,13 @@
  * routine that sends each kind of IN request to its handler. */
 #define OSOS_USB_VENDOR_REQUEST                 0x08288998u
 #define OSOS_REMOTE_VENDOR_REQUEST_CALL         0x08288f3cu
+
+/* Battery percent (src/features/battery.c): the refresh's blne SHOW, and TPowerStatusView's vtable slot of the draw. */
+#define OSOS_BATTERY_SHOW_CALL 0x08193298u
+/* Picture 26 of its 31, which the refresh never asks for: the image ID, twice, in what the picture's view is made from,
+ * for the white bars and (31 further on) the black one; and the ID that is there. */
+#define OSOS_BATTERY_PICTURE_WHITE 0x089046a4u
+#define OSOS_BATTERY_PICTURE_BLACK 0x0890533cu
+#define OSOS_BATTERY_WHITE_IMAGE   0x0dad0127u
+#define OSOS_BATTERY_BLACK_IMAGE   0x0dad0140u
+#define OSOS_BATTERY_DRAW_SLOT 0x0898ad18u

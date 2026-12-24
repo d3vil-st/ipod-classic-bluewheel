@@ -398,11 +398,13 @@ PROFILE_BITS = {
     "resampler": 6, "lba48": 7, "sysinfo": 8,
     "high": 9, "debug": 10, "btlog": 11, "demo": 12, "rating": 13,
     "nowplaying": 14, "usbdac": 15, "simpleiap": 16, "waveform": 17, "plugins": 18,
-    "remote": 19, "usbmode": 20, "statusbar": 21,
+    "remote": 19, "usbmode": 20, "statusbar": 21, "battery": 22,
 }
 # Bits of plugins that are no feature of the old builds (PLUGINS): installers
 # decode them like the flags.
 PLUGIN_NOTES = {
+    "battery": "The status bar's battery has its percent in it, as on iOS, in the stock colours, with "
+               "a bolt on external power.",
     "plugins": "Settings > Plugins: the plugins on the iPod, each switched on or off for the "
                "next start. It always loads, also after a start a plugin broke.",
     "remote": "The iPod's screen and buttons for a connected computer (remote.py), over a USB "
@@ -693,6 +695,8 @@ PLUGINS = {
     "clicker": dict(sources=["features/clicker.c"], defines=["CFW_FEATURE_CLICKER"],
                     sidecar=dict(sources=["features/clicker_debug.c"], ui=["clicker_debug.ui"])),
     "clock24": dict(sources=["features/clock24.c"]),
+    "battery": dict(sources=["features/battery.c"], status_icons="battery", title="Battery percent",
+                    description=PLUGIN_NOTES["battery"]),
     # The status bar's slots for the plugins' icons (requires=["statusbar"],
     # and status_icons: src/ui/statusbar-<that>-*.png), shared like usbmode:
     # one plugin has OSOS's templates and the hook, the others claim a slot.

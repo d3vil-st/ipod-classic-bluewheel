@@ -427,6 +427,17 @@
 #define OSOS_GFX_SURFACE_UNLOCK       0x080c72e4u
 #define OSOS_VIEW_LOCAL_BOUNDS        0x08298f04u
 #define OSOS_GFX_DRAW_LINE            0x0825aab8u
+
+/* Battery percent (src/features/battery.c). TPowerStatusView, the status bars' battery (view kind 'psts'), holds 31
+ * pictures; its refresh works out which for all such views and calls SHOW(view, the level's 0..22, the one over it
+ * 23..30) for each. Its draw is the plain view's. READ_ADC(out) reads the battery's voltage (0: read; mV = raw * 2000 /
+ * 1023 + 2250); THRESHOLDS() gives the 15 readings OSOS makes its level of. */
+#define OSOS_BATTERY_SHOW             0x08193b74u
+#define OSOS_BATTERY_READ_ADC         0x082b33c0u
+#define OSOS_BATTERY_THRESHOLDS       0x082b3030u
+#define OSOS_VIEW_DRAW                0x0826576cu  /* (view) */
+#define OSOS_VIEW_IS_VISIBLE          0x082990d8u  /* (view) */
+#define OSOS_VIEW_INVALIDATE          0x08264cccu  /* (view): all of it, without a view's own part of that */
 #define OSOS_BAR_PROPERTY             0x44
 #define OSOS_BAR_RECT                 0x80
 #define OSOS_BAR_VALUE                0xa8

@@ -233,6 +233,7 @@ read. Classic only (2.0.4, 2.0.5, 1.1.2).
 | `usbmode` | Settings › USB Mode, the row itself: Disk, and the modes of the plugins that are loaded (Audio: `usbdac`, Screen Sharing: `remote`), so a switch of two or of three; with neither loaded there is nothing to choose and the row is hidden. It goes on the iPod with a plugin that needs it and has no switch of its own |
 | `statusbar` | The status bar's places for the plugins' icons, left of Play: Bluetooth's, then Screen Sharing's. One plugin has OSOS's status-bar templates and the others claim a place in them (`src/core/plugin_interfaces.h`). As `usbmode`, it goes on the iPod with a plugin that needs it and has no switch of its own |
 | `formats` | FLAC, Opus and Vorbis, as the `formats` profile; the three DSP programs are in its file |
+| `battery` | The status bar's battery with the percent in it, as on iOS, in the stock battery's colours (green, yellow to red from 20 % down; flat light grey on the dark bar, as in disk mode), with a bolt on external power. The iPod has no gauge, only the battery's voltage, which OSOS turns into 16 steps; the number is interpolated between them and averaged, falls only on battery and rises only on external power, so it is an estimate. The full-screen battery pictures (charging, the idle clock) stay Apple's |
 | `waveform` | The waveform seek bar, as the `waveform` profile |
 | `albumyear`, `clicker`, `clock24`, `simpleiap` | As their profiles |
 | `remote` | The iPod's screen and buttons on a computer over USB (below): the Screen Sharing mode of Settings › USB Mode |
@@ -391,17 +392,18 @@ over it), the debug menu and the three sidecars, Album Year, the clicker,
 Bluetooth's menus against the pretend module (on, search, connect, the
 status-bar icon, through disk mode and a sleep, off), the formats' playback
 (every test file: time kept against the clock, seeking, pause, a FLAC album
-played through, joins without a gap within each format), the waveform bar (drawn, seeking, learnt from playback, kept
-over disk mode), Settings › USB Mode (Disk; Audio enumerating as the sound
-card and playing, at 44.1 kHz alone with Bluetooth linked, its volume in step
-with Linux and Windows), the 24-hour idle clock, and `remote` in Screen
-Sharing (the screen, the keys and the wheel, no disk, a replug; Windows binding
-WinUSB by itself), with both status-bar icons. The starts of FLAC, Opus and
-Vorbis tracks and their joins were checked on a recording of the headphone
-output. Between tracks of different sample rates (Opus is always 48 kHz) there
-are about 0.4 s of silence.
-Not yet run on a device: Bluetooth with the module and its audio, the BLE
-companion, Simple iAP, and anything of this on 2.0.4 or 2.0.5.
+played through, joins without a gap within each format), the waveform bar
+(drawn, seeking, learnt from playback, kept over disk mode), Settings › USB
+Mode (Disk; Audio enumerating as the sound card and playing, at 44.1 kHz alone
+with Bluetooth linked, its volume in step with Linux and Windows), the 24-hour
+idle clock, and `remote` in Screen Sharing (the screen, the keys and the
+wheel, no disk, a replug; Windows binding WinUSB by itself), with both
+status-bar icons, and the battery percent (both bars, on battery and on the
+cable, switched off and on). The starts of FLAC, Opus and Vorbis tracks and
+their joins were checked on a recording of the headphone output. Between
+tracks of different sample rates (Opus is always 48 kHz) there are about 0.4 s
+of silence. Not yet run on a device: Bluetooth with the module and its audio,
+the BLE companion, Simple iAP, and anything of this on 2.0.4 or 2.0.5.
 
 ## Requirements
 
@@ -591,6 +593,8 @@ python3 -m unittest discover -s tests -v
   file patch that carries it; the font checks need the stock 2.0.4 MSE.
 - `tests/test_bitmap.py` checks the PNG decoder and the bitmaps it writes (header,
   B,G,R,A order, aspect, the Settings-tile reflection).
+- `tests/test_battery_host.py` checks the battery percent's OSOS-free half: the
+  percent over the voltage, how it may move, the picture's shape. Needs only gcc.
 - `tests/test_flash.py` checks `flash.py`'s clock bytes against ipod-time-sync's,
   and where `--sync-clock` runs in the flash, against a fake iPod.
 - `tests/test_waveform_host.py` and `tests/test_wavelearn_host.py` compile the

@@ -321,3 +321,13 @@
  * found by its instructions. */
 #define OSOS_USB_VENDOR_REQUEST                 0x0828a27cu
 #define OSOS_REMOTE_VENDOR_REQUEST_CALL         0x0828a820u
+
+/* Battery percent (src/features/battery.c): the refresh's blne SHOW, and TPowerStatusView's vtable slot of the draw. */
+#define OSOS_BATTERY_SHOW_CALL 0x08193b5cu
+/* Picture 26 of its 31, which the refresh never asks for: the image ID, twice, in what the picture's view is made from,
+ * for the white bars and (31 further on) the black one; and the ID that is there. */
+#define OSOS_BATTERY_PICTURE_WHITE 0x0890c290u
+#define OSOS_BATTERY_PICTURE_BLACK 0x0890cf28u
+#define OSOS_BATTERY_WHITE_IMAGE   0x0dad015bu
+#define OSOS_BATTERY_BLACK_IMAGE   0x0dad0174u
+#define OSOS_BATTERY_DRAW_SLOT 0x08992998u

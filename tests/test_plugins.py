@@ -347,6 +347,16 @@ class Builds(unittest.TestCase):
         # four words of its place on Now Playing, the artwork task's call.
         self.payload_plugin("waveform", {compile.POINTER: 1, compile.WORD: 4, compile.CALL: 1})
 
+    def test_battery(self):
+        # The battery view's draw, the call that shows its pictures, and the image of one of them.
+        for fw in FIRMWARES:
+            with self.subTest(fw=fw):
+                built, _ = self.build("battery", fw)
+                header, _, _, hooks = plugin.unpack(built.data)
+                self.assertEqual(sorted(kind for kind, *_ in hooks),
+                                 [compile.WORD] * 4 + [compile.POINTER, compile.CALL])
+                self.assertNotEqual(header["resources"], plugin.NONE)
+
     def test_usbdac(self):
         # Its mode is one of Settings > USB Mode's: offered to the usbmode
         # plugin once every plugin is loaded (cfw_plugin_ready).

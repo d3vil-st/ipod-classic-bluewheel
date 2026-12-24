@@ -190,6 +190,10 @@
       "description": "Also saves the Bluetooth log to the iPod's disk every few seconds.",
       "bit": 11
     },
+    "battery": {
+      "description": "The status bar's battery has its percent in it, as on iOS, in the stock colours, with a bolt on external power.",
+      "bit": 22
+    },
     "plugins": {
       "description": "Settings > Plugins: the plugins on the iPod, each switched on or off for the next start. It always loads, also after a start a plugin broke.",
       "bit": 18
