@@ -46,8 +46,10 @@ static inline uint32_t battery_percent(uint32_t raw16, const uint16_t *threshold
  * The voltage sags while the disk or the amplifier draws current and is too
  * high on the charger, so the reading is averaged, and what is shown only
  * falls on battery and only rises on external power, a step at a time. For
- * the first minute after a start, and after the cable came out (the
- * charger's voltage goes first), it follows the average. */
+ * the first minute after a start, with nothing shown yet to go on from, it
+ * follows the average. When the cable comes out the average begins anew, as
+ * the charger's voltage goes with it, and the percent goes down to that in
+ * its steps. */
 #define BATTERY_READ_MS   2000u  /* between two readings */
 #define BATTERY_SETTLE_MS 60000u
 #define BATTERY_FALL_MS   20000u /* a percent down, at the fastest */
@@ -70,15 +72,14 @@ static inline void battery_reading(struct battery_state *s, uint32_t raw, int ex
                                    uint32_t now, const uint16_t *threshold)
 {
     external = external != 0;
-    int first = !s->valid, unplugged = s->valid && s->external && !external;
-    if (first || unplugged) {
+    int first = !s->valid, moved = s->external != external;
+    if (first || (moved && !external))
         s->average = raw * 16;
-        s->settling = 1;
-        s->settle_ms = s->step_ms = now;
-    } else {
+    else
         s->average = s->average - s->average / 4 + raw * 4;
-        if (external && !s->external)
-            s->settling = 0, s->step_ms = now;
+    if (first || moved) {
+        s->settling = (uint8_t)first;
+        s->settle_ms = s->step_ms = now;
     }
     s->read_ms = now;
     s->external = (uint8_t)external;
@@ -89,9 +90,8 @@ static inline void battery_reading(struct battery_state *s, uint32_t raw, int ex
         s->percent = (uint8_t)target;
         s->valid = 1;
     } else if (s->settling) {
-        /* after the cable: down to the battery's own voltage, not up */
         if (target < s->percent || now - s->settle_ms < BATTERY_SETTLE_MS / 2)
-            s->percent = (uint8_t)(unplugged && target > s->percent ? s->percent : target);
+            s->percent = (uint8_t)target;
         s->step_ms = now;
         if (now - s->settle_ms >= BATTERY_SETTLE_MS)
             s->settling = 0;

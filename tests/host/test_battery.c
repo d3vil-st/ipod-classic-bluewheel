@@ -26,7 +26,7 @@ static void run(struct battery_state *s, uint32_t from, uint32_t to, int externa
     uint32_t count = minutes * 30, before = s->percent;
     for (uint32_t i = 0; i < count; i++, now += 2000) {
         uint32_t raw = from + (int32_t)(to - from) * (int32_t)i / (int32_t)count;
-        int settling = !s->valid || s->settling || (s->external && !external);
+        int settling = !s->valid || s->settling;
         check(battery_due(s, external, now), "a reading is due", (long)i, 0);
         battery_reading(s, raw - (i % 5 == 4 ? sag : 0), external, charged, now, thresholds);
         check(!battery_due(s, external, now + 1999), "no reading so soon", (long)i, 0);
@@ -91,14 +91,24 @@ int main(int argc, char **argv)
     check(s.percent == 100, "charged", s.percent, 0);
     run(&s, 960, 958, 0, 0, 3, 0);                 /* the cable out */
     check(s.percent >= 95 && s.percent <= 100, "the cable out", s.percent, 0);
-    /* unplugged half way: it goes to the battery's own voltage, down */
+    /* unplugged half way: it goes to the battery's own voltage, down, in its steps */
     memset(&s, 0, sizeof s);
     run(&s, 792, 792, 0, 0, 3, 0);
     held = s.percent;
     run(&s, 880, 900, 1, 0, 40, 0);
     check(s.percent > held + 30, "charging", s.percent, held);
-    run(&s, 801, 801, 0, 0, 3, 0);
+    run(&s, 801, 801, 0, 0, 20, 0);
     check(s.percent < held + 12 && s.percent >= held, "unplugged half way", s.percent, held);
+    /* the cable out as the disk starts, and the voltage back after that: never up, and hardly down */
+    memset(&s, 0, sizeof s);
+    run(&s, 801, 801, 0, 0, 3, 0);
+    run(&s, 830, 830, 1, 0, 20, 0);
+    for (uint32_t i = 0, last_percent = s.percent; i < 40; i++, now += 2000) {
+        battery_reading(&s, i < 4 ? 770 : 840, 0, 0, now, thresholds);
+        check(s.percent <= last_percent, "rose after the cable", s.percent, last_percent);
+        last_percent = s.percent;
+    }
+    check(s.percent >= 55, "low after a sag", s.percent, 0);
     /* the clock going round */
     memset(&s, 0, sizeof s);
     now = 0xffffffffu - 60000;
