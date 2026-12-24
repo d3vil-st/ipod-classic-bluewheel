@@ -150,11 +150,50 @@ void cfw_formats_boot(void)
 /* As a plugin (src/core/plugin.h): the DSP programs are part of its file and stay in OSOS's heap with it, where the
  * driver's load copies them from at every set-up. */
 #include "plugin.h"
+#include "plugin_interfaces.h"
+
+/* The last tracks the sources described. Many: OSOS opens tracks as far ahead as its buffer goes, a dozen short ones
+ * at once, and asks what one is when it comes to play. */
+#define DESCRIBED 64u
+static volatile struct {
+    uint32_t duration_ms, bit_rate;
+    struct cfw_formats_track track;
+} described[DESCRIBED];
+static volatile uint32_t describes;
+
+void cfw_formats_describe(uint32_t kind, uint32_t bits, uint32_t true_rate, uint32_t duration_ms, uint32_t bit_rate)
+{
+    uint32_t slot = describes % DESCRIBED;
+    described[slot].track.kind = 0;
+    described[slot].duration_ms = duration_ms;
+    described[slot].bit_rate = bit_rate;
+    described[slot].track.bits = bits;
+    described[slot].track.bit_rate = true_rate;
+    described[slot].track.kind = kind;
+    describes = describes + 1;
+}
+
+static int was_described(uint32_t duration_ms, uint32_t bit_rate, struct cfw_formats_track *track)
+{
+    for (uint32_t i = 0; i < DESCRIBED; i++) {
+        uint32_t slot = (describes - 1 - i) % DESCRIBED;
+        if (described[slot].track.kind && described[slot].duration_ms == duration_ms &&
+            described[slot].bit_rate == bit_rate) {
+            track->kind = described[slot].track.kind;
+            track->bits = described[slot].track.bits;
+            track->bit_rate = described[slot].track.bit_rate;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static const struct cfw_formats_interface interface = { .described = was_described };
 
 int cfw_plugin_init(const struct cfw_core_api *api)
 {
-    (void)api;
     cfw_formats_boot();
+    api->publish(CFW_ID_FORMATS, &interface);
     return 0;
 }
 #endif

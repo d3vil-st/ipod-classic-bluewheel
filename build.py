@@ -398,11 +398,13 @@ PROFILE_BITS = {
     "resampler": 6, "lba48": 7, "sysinfo": 8,
     "high": 9, "debug": 10, "btlog": 11, "demo": 12, "rating": 13,
     "nowplaying": 14, "usbdac": 15, "simpleiap": 16, "waveform": 17, "plugins": 18,
-    "remote": 19, "usbmode": 20, "statusbar": 21, "battery": 22,
+    "remote": 19, "usbmode": 20, "statusbar": 21, "battery": 22, "badge": 23,
 }
 # Bits of plugins that are no feature of the old builds (PLUGINS): installers
 # decode them like the flags.
 PLUGIN_NOTES = {
+    "badge": "Now Playing shows what the track is, under its place in the list: its format, and the "
+             "bits and sample rate of a lossless track or the bit rate and sample rate of another.",
     "battery": "The status bar's battery has its percent in it, as on iOS, in the stock colours, with "
                "a bolt on external power.",
     "plugins": "Settings > Plugins: the plugins on the iPod, each switched on or off for the "
@@ -747,6 +749,9 @@ PLUGINS = {
                     title="Support for FLAC/Opus/Vorbis",
                     description="FLAC, Ogg Opus and Ogg Vorbis tracks play like the formats the "
                                 "iPod already knows, decoded on its audio DSP."),
+    # Asks the formats plugin what its tracks are, when it is there.
+    "badge": dict(sources=["features/badge.c"], badge=True, title="Format badge",
+                  description=PLUGIN_NOTES["badge"]),
     # No resampler plugin: the lock is there for Bluetooth, whose plugin
     # carries it (the old builds' `resampler` profile stays what it was).
     # A system plugin: what flash.py --identify and an installer read of the
@@ -882,7 +887,7 @@ def build_plugin(args, fw, descriptor, name, work, bank=None, parent=None):
     status_icons = {path.stem.split("-", 2)[2]: path for path in
                     sorted((SRC / "ui").glob(f"statusbar-{spec['status_icons']}-*.png"))} \
         if spec.get("status_icons") else None
-    if ui_files or status_icons or spec.get("statusbar_shared"):
+    if ui_files or status_icons or spec.get("statusbar_shared") or spec.get("badge"):
         first = menus.plugin_first_id(PROFILE_BITS[name], sidecar=bool(parent))
         sources += menus.generate(
             ui_files=ui_files, bank=bank, names=descriptor["resources"],
@@ -892,6 +897,7 @@ def build_plugin(args, fw, descriptor, name, work, bank=None, parent=None):
             first_id=first, splice=True, roots=plugin_roots(), ble=bool(spec.get("ble")),
             statusbar_slots=bool(spec.get("statusbar_slots")),
             statusbar_shared=bool(spec.get("statusbar_shared")), status_icons=status_icons,
+            badge=bool(spec.get("badge")),
             hosts=debug_menus(fw, descriptor, bank) if parent else None)
         defines.append(f"-DCFW_PLUGIN_FIRST_ID={first:#x}u")
     if name == "sysinfo" and not parent:
@@ -1068,7 +1074,9 @@ def menu_configs(fw, descriptor):
     # ones than the old builds' one does.
     shared = {**next(iter(seen.values())), "ui_files": [], "statusbar_icons": None,
               "segmented": True, "splice": True, "statusbar_shared": True}
-    return [*seen.values(), shared]
+    # And the format badge's Now Playing column.
+    badge = {**shared, "statusbar_shared": False, "badge": True}
+    return [*seen.values(), shared, badge]
 
 
 def describe_stock(fw, inputs):

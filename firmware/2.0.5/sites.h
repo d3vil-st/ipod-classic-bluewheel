@@ -331,3 +331,9 @@
 #define OSOS_BATTERY_WHITE_IMAGE   0x0dad015bu
 #define OSOS_BATTERY_BLACK_IMAGE   0x0dad0174u
 #define OSOS_BATTERY_DRAW_SLOT 0x08992998u
+
+/* Format badge (src/features/badge.c): the player's track loader copies the four streams of an opened track's description
+ * out; the playback model's vtable slot of its properties; and the end of its round at a new track. */
+#define OSOS_LOADER_COPY_CALL        0x081db3f0u
+#define OSOS_PLAYBACK_PROPERTY_SLOT  0x08998708u
+#define OSOS_PLAYBACK_ROUND_END_CALL 0x081ef77cu

@@ -24,6 +24,18 @@ struct cfw_bt_interface {
     const void *debug;
 };
 
+/* FLAC, Opus and Vorbis (src/formats/). Their sources describe a track to
+ * OSOS as AAC; described says what the one with this length and bit rate, as
+ * OSOS was told them, really is. 0: none of ours. bits: of a FLAC track's
+ * samples, as in the file; bit_rate: the file's. Any task. */
+enum { CFW_FORMATS_FLAC = 1, CFW_FORMATS_OPUS, CFW_FORMATS_VORBIS };
+struct cfw_formats_track {
+    uint32_t kind, bits, bit_rate;
+};
+struct cfw_formats_interface {
+    int (*described)(uint32_t duration_ms, uint32_t bit_rate, struct cfw_formats_track *track);
+};
+
 /* USB Mode (src/features/usb_mode.c): what the iPod is for a computer. A
  * plugin with a mode of its own offers it once the plugins are loaded
  * (cfw_plugin_ready), which puts it in the Settings row's round; chosen is

@@ -357,6 +357,18 @@ class Builds(unittest.TestCase):
                                  [compile.WORD] * 4 + [compile.POINTER, compile.CALL])
                 self.assertNotEqual(header["resources"], plugin.NONE)
 
+    def test_badge(self):
+        # The loader's copy, the end of the round at a new track; the model's properties.
+        for fw in FIRMWARES:
+            with self.subTest(fw=fw):
+                built, _ = self.build("badge", fw)
+                header, _, _, hooks = plugin.unpack(built.data)
+                self.assertEqual(sorted(kind for kind, *_ in hooks),
+                                 [compile.POINTER, compile.CALL, compile.CALL])
+                self.assertNotEqual(header["resources"], plugin.NONE)  # its place on Now Playing
+                self.assertNotEqual(header["ready"], plugin.NONE)      # asks for the formats plugin
+                self.assertLess(len(built.data), 12_000)
+
     def test_clear_pixels_are_not_stored(self):
         # A plugin's bitmap has its zero bytes as runs (menus._zero_runs, src/core/plugin_ui.c).
         data = b"\1" * 28 + bytes(4000) + b"\2" * 8 + bytes(31) + b"\3" + bytes(32)

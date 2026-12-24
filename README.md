@@ -235,6 +235,7 @@ read. Classic only (2.0.4, 2.0.5, 1.1.2).
 | `formats` | FLAC, Opus and Vorbis, as the `formats` profile; the three DSP programs are in its file |
 | `battery` | The status bar's battery with the percent in it, as on iOS, in the stock battery's colours (green, yellow to red from 20 % down; flat light grey on the dark bar, as in disk mode), with a bolt on external power. The iPod has no gauge, only the battery's voltage, which OSOS turns into 16 steps; the number is interpolated between them and averaged, falls only on battery and rises only on external power, so it is an estimate. The full-screen battery pictures (charging, the idle clock) stay Apple's |
 | `waveform` | The waveform seek bar, as the `waveform` profile |
+| `badge` | Under "1 of 13" on Now Playing, what the track is: its format, in the format's colour, and a lossless track's bits and sample rate or another's bit rate and sample rate (FLAC 16-bit 44.1 kHz, MP3 320 kb/s 44.1 kHz). From what OSOS plays, not from the library's text; a VBR track's bit rate is its average. FLAC, Opus and Vorbis need the `formats` plugin, as they do to play |
 | `albumyear`, `clicker`, `clock24`, `simpleiap` | As their profiles |
 | `remote` | The iPod's screen and buttons on a computer over USB (below): the Screen Sharing mode of Settings › USB Mode |
 
@@ -398,12 +399,14 @@ Mode (Disk; Audio enumerating as the sound card and playing, at 44.1 kHz alone
 with Bluetooth linked, its volume in step with Linux and Windows), the 24-hour
 idle clock, and `remote` in Screen Sharing (the screen, the keys and the
 wheel, no disk, a replug; Windows binding WinUSB by itself), with both
-status-bar icons, and the battery percent (both bars, on battery and on the
-cable, switched off and on). The starts of FLAC, Opus and Vorbis tracks and
-their joins were checked on a recording of the headphone output. Between
-tracks of different sample rates (Opus is always 48 kHz) there are about 0.4 s
-of silence. Not yet run on a device: Bluetooth with the module and its audio,
-the BLE companion, Simple iAP, and anything of this on 2.0.4 or 2.0.5.
+status-bar icons, the battery percent (both bars, on battery and on the cable,
+switched off and on), and the format badge (FLAC, ALAC, AAC, MP3, Opus and
+Vorbis, also as songs change by themselves). The starts of FLAC, Opus and
+Vorbis tracks and their joins were checked on a recording of the headphone
+output. Between tracks of different sample rates (Opus is always 48 kHz) there
+are about 0.4 s of silence. Not yet run on a device: Bluetooth with the module
+and its audio, the BLE companion, Simple iAP, and anything of this on 2.0.4 or
+2.0.5.
 
 ## Requirements
 
@@ -596,6 +599,8 @@ python3 -m unittest discover -s tests -v
   B,G,R,A order, aspect, the Settings-tile reflection).
 - `tests/test_battery_host.py` checks the battery percent's OSOS-free half: the
   percent over the voltage, how it may move, the picture's shape. Needs only gcc.
+- `tests/test_badge_host.py` checks the format badge's: a track's details in
+  words, and every format's badge inside its picture. Needs only gcc.
 - `tests/test_flash.py` checks `flash.py`'s clock bytes against ipod-time-sync's,
   and where `--sync-clock` runs in the flash, against a fake iPod.
 - `tests/test_waveform_host.py` and `tests/test_wavelearn_host.py` compile the
@@ -727,6 +732,8 @@ Third-party code and assets:
   `src/ui/make_plugins_icon.py`). The Bluetooth tile
   (`src/ui/make_bluetooth_icon.py`) is drawn from the rune in Wikimedia
   Commons' `File:Bluetooth.svg`.
+- `src/features/badge_font.h` — the format badge's letters, drawn from Liberation Sans
+  Bold (SIL Open Font License 1.1).
 
 ## Acknowledgements
 

@@ -385,6 +385,13 @@
 #define OSOS_VIEW_DRAW                0x08232efcu  /* (view) */
 #define OSOS_VIEW_IS_VISIBLE          0x08264a98u  /* (view) */
 #define OSOS_VIEW_INVALIDATE          0x0823245cu  /* (view): all of it, without a view's own part of that */
+
+/* Format badge (src/features/badge.c). The track loader copies the audio source's description of the track it has
+ * opened with LOADER_COPY(to, from, bytes). PLAYBACK_PROPERTY(model, type, property, out) answers Now Playing's views;
+ * at a new track the model tells its views of each property, and calls ROUND_END. */
+#define OSOS_LOADER_COPY              0x08015720u
+#define OSOS_PLAYBACK_PROPERTY        0x081c71d8u
+#define OSOS_PLAYBACK_ROUND_END       0x0815db50u
 #define OSOS_BAR_PROPERTY             0x44
 #define OSOS_BAR_RECT                 0x80
 #define OSOS_BAR_VALUE                0xa8

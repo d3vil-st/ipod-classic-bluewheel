@@ -35,6 +35,10 @@
 #include "source_ogg.h"
 #include "seek_index.h"
 #include "pace.h"
+#if defined(CFW_PLUGIN)
+#include "formats.h"
+#include "plugin_interfaces.h"
+#endif
 #include "vorbis_layout.h"
 #include "vorbis_setup.h"
 
@@ -799,6 +803,10 @@ static int source_format(struct sm1opus_source *source, uint8_t *out)
     out[8] = 0;
     out[9] = AAC_CODEC_ID;
     words[3] = bits < 0x8000 ? 0x8000u : (uint32_t)bits;   /* +0x0c bit rate */
+#if defined(CFW_PLUGIN)
+    cfw_formats_describe(source->vorbis ? CFW_FORMATS_VORBIS : CFW_FORMATS_OPUS, 0, (uint32_t)bits, words[1],
+                         words[3]);
+#endif
     words[4] = 0;
     words[11] = 2;                                 /* +0x2c channels (the DSP program puts out stereo) */
     words[12] = source->rate;                      /* +0x30 */
