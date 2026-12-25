@@ -401,6 +401,13 @@
  * close_dict(writer, depth). src/features/sysinfo.c. */
 #define OSOS_PLIST_ADD_STRING         0x08118b50u
 #define OSOS_PLIST_CLOSE_DICT         0x08118cf0u
+/* Its other calls, all (writer, key[, value], depth); and the C++ library's
+ * new[] and delete[], which the plist's block comes from (src/formats/codecs.c). */
+#define OSOS_PLIST_OPEN_DICT          0x08118a14u
+#define OSOS_PLIST_ADD_BOOL           0x08118c78u
+#define OSOS_PLIST_ADD_INTEGER        0x0811891cu
+#define OSOS_BLOCK_NEW                0x082a1780u
+#define OSOS_BLOCK_DELETE             0x082a1720u
 
 /* SM1, the audio DSP, for the additional formats (src/formats/formats.c);
  * ported from 2.0.4 by code signature, the data addresses by the literals of

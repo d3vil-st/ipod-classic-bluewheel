@@ -482,7 +482,7 @@ class Builds(unittest.TestCase):
         self.assertIn(f"#define REPLY_MAGIC   0x{int.from_bytes(b'BWRP', 'little'):08x}u", source)
 
     def test_formats(self):
-        built = self.payload_plugin("formats", {compile.CALL: 5, compile.BRANCH: 1})
+        built = self.payload_plugin("formats", {compile.CALL: 6, compile.BRANCH: 1})
         self.assertGreater(len(built.image), 170_000)  # the three DSP programs are in its file
 
     def test_bluetooth(self):

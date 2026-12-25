@@ -13,4 +13,6 @@ PATCH_CALL(OSOS_SM1_MEMMAP_CALL, OSOS_SM1_SET_MEMMAP, cfw_formats_set_memmap);
 PATCH_CALL(OSOS_AUDIO_RING_WRITE_CALL, OSOS_AUDIO_RING_WRITE, cfw_formats_ring_write);
 PATCH_CALL(OSOS_SOURCE_FACTORY_CALL_A, OSOS_SOURCE_FACTORY, cfw_formats_source_factory);
 PATCH_CALL(OSOS_SOURCE_FACTORY_CALL_B, OSOS_SOURCE_FACTORY, cfw_formats_source_factory);
+/* What the iPod tells a computer it plays (codecs.c). */
+PATCH_CALL(OSOS_SYSINFO_CODECS_CLOSE_CALL, OSOS_PLIST_CLOSE_DICT, cfw_formats_codecs_close);
 #endif

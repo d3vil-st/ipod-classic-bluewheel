@@ -282,6 +282,13 @@
  * does not XML-escape the value. */
 #define OSOS_PLIST_ADD_STRING         0x080fd0ccu
 #define OSOS_PLIST_CLOSE_DICT         0x080fd1bcu
+/* Its other calls, all (writer, key[, value], depth); and the C++ library's
+ * new[] and delete[], which the plist's block comes from (src/formats/codecs.c). */
+#define OSOS_PLIST_OPEN_DICT          0x080fd00cu
+#define OSOS_PLIST_ADD_BOOL           0x080fd144u
+#define OSOS_PLIST_ADD_INTEGER        0x080fcf14u
+#define OSOS_BLOCK_NEW                0x0826cb98u
+#define OSOS_BLOCK_DELETE             0x0826cb38u
 
 #pragma GCC diagnostic pop
 

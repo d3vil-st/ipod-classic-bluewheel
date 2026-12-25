@@ -77,7 +77,7 @@ PP_FRAMEWORK = ["pp/lookup.S", "pp/lookup.c", "pp/settings.c"]
 PP_EXTRA = ["pp/extra_entry.S", "pp/extra.c", "pp/screens.c"]
 
 # The additional formats on the Classic: the DSP driver's hooks, the audio sources, the Vorbis setup reader.
-FORMATS_SOURCES = ["formats/formats.c", "formats/source_flac.c", "formats/source_ogg.c", "formats/vorbis_setup.c"]
+FORMATS_SOURCES = ["formats/formats.c", "formats/codecs.c", "formats/source_flac.c", "formats/source_ogg.c", "formats/vorbis_setup.c"]
 FORMATS_PROGRAMS = ["flac", "opus", "vorbis"]        # the DSP programs (toolkit/sm1/programs)
 
 # One profile per build. Sources link in basename order; hook files carry

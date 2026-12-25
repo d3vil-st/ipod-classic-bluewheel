@@ -102,6 +102,8 @@
 /* DeviceInfo_BuildPlist's last key is in: `bl OSOS_PLIST_CLOSE_DICT` with
  * depth 0 closes the top dict, then PlistWriter_End (src/features/sysinfo.c). */
 #define OSOS_SYSINFO_CLOSE_CALL     0x081477f4u
+/* The same builder's close of AudioCodecs (depth 1), after its last entry, Audible. */
+#define OSOS_SYSINFO_CODECS_CLOSE_CALL 0x08145cfcu
 
 /* USB DAC (src/features/usb_dac.c). The accessory
  * configuration's USB Audio handlers: vtable slots we wrap, their stock

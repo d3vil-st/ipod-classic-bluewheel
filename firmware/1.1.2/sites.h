@@ -68,6 +68,8 @@
 /* The device-info plist's top dict closes here (0x0812a5cc; see
  * firmware/2.0.4/sites.h): src/features/sysinfo.c. */
 #define OSOS_SYSINFO_CLOSE_CALL   0x0812a5ccu
+/* The same builder's close of AudioCodecs (depth 1), after its last entry, Audible. */
+#define OSOS_SYSINFO_CODECS_CLOSE_CALL 0x08128db0u
 
 /* Deep sleep (see firmware/2.0.4/sites.h): PowerUI_EnterLightSleep
  * 0x08178c60 has 2.0.4's 30 -> 240 sequence word for

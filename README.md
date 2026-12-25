@@ -244,7 +244,7 @@ read. Classic only (2.0.4, 2.0.5, 1.1.2).
 | `usbdac` | The USB DAC, as the `usbdac` profile: the Audio mode of Settings › USB Mode |
 | `usbmode` | Settings › USB Mode, the row itself: Disk, and the modes of the plugins that are loaded (Audio: `usbdac`, Screen Sharing: `remote`), so a switch of two or of three; with neither loaded there is nothing to choose and the row is hidden. It goes on the iPod with a plugin that needs it and has no switch of its own |
 | `statusbar` | The status bar's places for the plugins' icons, left of Play: Bluetooth's, then Screen Sharing's. One plugin has OSOS's status-bar templates and the others claim a place in them (`src/core/plugin_interfaces.h`). As `usbmode`, it goes on the iPod with a plugin that needs it and has no switch of its own |
-| `formats` | FLAC, Opus and Vorbis, as the `formats` profile; the three DSP programs are in its file |
+| `formats` | FLAC, Opus and Vorbis, as the `formats` profile; the three DSP programs are in its file. While it is loaded, the iPod names the three to a computer among the formats it plays (SysInfoExtended's `AudioCodecs`: `FLAC`, `Opus`, `Vorbis`) |
 | `battery` | The status bar's battery with the percent in it, as on iOS, in the stock battery's colours (green, yellow to red from 20 % down; flat light grey on the dark bar, as in disk mode), with a bolt on external power. The iPod has no gauge, only the battery's voltage, which OSOS turns into 16 steps; the number is interpolated between them and averaged, falls only on battery and rises only on external power, so it is an estimate. The full-screen battery pictures (charging, the idle clock) stay Apple's |
 | `waveform` | The waveform seek bar, as the `waveform` profile |
 | `badge` | Under "1 of 13" on Now Playing, what the track is: its format, in the format's colour, and a lossless track's bits and sample rate or another's bit rate (FLAC 16-bit 44.1 kHz, MP3 320 kb/s). It comes with the title, from the library; the details of a lossless track once its file is open. A VBR track's bit rate is its average. FLAC, Opus and Vorbis need the `formats` plugin, as they do to play |
@@ -661,6 +661,9 @@ python3 -m unittest discover -s tests -v
   `osos.bin` / `rsrc.bin`, that both recipes are the same, and that no recipe
   file carries a run of Apple's bytes (through an index of the stock images).
   Needs the toolchain and `inputs/1.3`.
+- `tests/test_formats_codecs.py` runs the Classic's code that writes
+  SysInfoExtended's `AudioCodecs` in an ARM emulator, stock and with the
+  `formats` feature's three entries. Needs unicorn, the toolchain and `inputs/`.
 - `tests/test_pp_sysinfo.py` runs the end of 1.3's SysInfoExtended builder in
   an ARM emulator on the stock osos and on `sysinfo` builds, and checks the
   plist text they write: our `Bluewheel` key, with the version and the
