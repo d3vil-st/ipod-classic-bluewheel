@@ -506,7 +506,7 @@ re-flash the stock bootloader on the next boot.
 build.py, prepare.py   entry points; flash.py writes a bundle, remote.py is the remote plugin's
                        other end
 release.py             a release commit: the goldens at the new version
-toolkit/               menus (.ui → resources), bitmap (PNG → BMap), compile, image
+toolkit/               menus (.ui → resources: ui_file, resource, menus), bitmap (PNG → BMap), compile, image
                        patching, bundle, lba48, libusb (flash.py)
 src/core/              framework: hooks, resource install, Settings dispatch, loader; the base's
                        plugin loader, its API and shared hooks (plugin*.c/.h), the debug plugin
@@ -595,6 +595,9 @@ python3 -m unittest discover -s tests -v
 - `tests/test_glyphs.py` checks the signal meter drawn into the CJK fonts'
   bitmap strikes (in place, within each strike's width) and the in-place rsrc
   file patch that carries it; the font checks need the stock 2.0.4 MSE.
+- `tests/test_core_host.py` runs the framework's resource bank code, the menu
+  rows it changes and album year's table on the host, over a bank of the
+  test's own. Needs gcc.
 - `tests/test_bitmap.py` checks the PNG decoder and the bitmaps it writes (header,
   B,G,R,A order, aspect, the Settings-tile reflection).
 - `tests/test_battery_host.py` checks the battery percent's OSOS-free half: the
@@ -701,7 +704,8 @@ own device or Apple's public update server.
 
 GPL-3.0-or-later (`COPYING`). This grew out of work in
 [lgreitis/osos-lab](https://github.com/lgreitis/osos-lab) (RepriseOS,
-GPL-3.0). The framework here is this project's own.
+GPL-3.0-only) and is separate from it: the framework, the menu generator and
+the features here are this project's own code.
 
 Third-party code and assets:
 
