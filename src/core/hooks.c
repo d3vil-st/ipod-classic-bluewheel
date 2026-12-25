@@ -15,6 +15,14 @@
 #endif
 PATCH_WORD(OSOS_HEAP_REGION_BASE_LITERAL, OSOS_NATIVE_HEAP_BASE, CFW_HEAP_PUSH_TO);
 PATCH_WORD(OSOS_RUNTIME_HEAP_BASE_LITERAL, OSOS_NATIVE_HEAP_BASE, CFW_HEAP_PUSH_TO);
+#elif defined(CFW_PLUGINS)
+/* The plugins' base leaves the heap where it is, but for the loader's record
+ * (plugin.h struct cfw_trace) at its old start. */
+#include "plugin.h"
+PATCH_WORD(OSOS_HEAP_REGION_BASE_LITERAL, OSOS_NATIVE_HEAP_BASE,
+           OSOS_NATIVE_HEAP_BASE + CFW_TRACE_ROOM);
+PATCH_WORD(OSOS_RUNTIME_HEAP_BASE_LITERAL, OSOS_NATIVE_HEAP_BASE,
+           OSOS_NATIVE_HEAP_BASE + CFW_TRACE_ROOM);
 #endif
 
 /* The resource bank: ours go in as it opens (bank.c), and OSOS's walk over

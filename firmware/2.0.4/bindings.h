@@ -388,6 +388,9 @@
  * close_dict(writer, depth). src/features/sysinfo.c. */
 #define OSOS_PLIST_ADD_STRING         0x0811895cu
 #define OSOS_PLIST_CLOSE_DICT         0x08118afcu
+/* Clock_GetDateTime(out): the iPod's local time, 12 bytes (src/core/plugin_log.h
+ * struct cfw_date). */
+#define OSOS_CLOCK_GET                0x080593ccu
 /* Its other calls, all (writer, key[, value], depth); and the C++ library's
  * new[] and delete[], which the plist's block comes from (src/formats/codecs.c). */
 #define OSOS_PLIST_OPEN_DICT          0x08118820u

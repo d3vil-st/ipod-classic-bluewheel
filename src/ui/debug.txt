@@ -11,3 +11,7 @@ With debug: @@BWD___
 Built in: @@BWB___
 
 Safe mode: @@BWS___
+
+Starts traced: @@BWT___
+
+Last start: @@BWP___

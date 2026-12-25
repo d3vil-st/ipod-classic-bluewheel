@@ -349,6 +349,31 @@ nothing. A file `iPod_Control/Device/NoPlugins` on the music partition also
 makes the iPod start with no plugin at all, for an iPod that only the
 bootloader's disk mode still reaches.
 
+**Which plugin it was** the loader notes in RAM as it goes, before each
+plugin's code runs (`src/core/plugin.h`, `struct cfw_trace`): a restart does
+not clear it. The next start puts it in a log on the music partition,
+`iPod_Control/Device/Bluewheel.log` (`src/core/plugin_log.c`):
+
+```
+2026-12-25 21:32  Clicker failed as it started (v1.2.3)
+```
+
+A plugin that the loader refused, for a damaged file or another firmware's,
+gets a line too, once. "Unknown plugin" is a start that failed with all of them
+loaded, or after a power loss. The file is 2 KB and keeps the latest lines (in
+one made longer by hand, only the first 2 KB are used); it is written only
+while the iPod itself has the disk, so with the cable in the line waits for the
+end of disk mode. With the `debug` plugin on the iPod, Settings › Debug ›
+Plugin Errors shows the last five, after a failed start too. A computer reads
+about the last start in sysinfo's `BluewheelFailed` key, which is only there
+when there is something to say: `4:init` (the plugin's bit in
+`firmware/features.json`, and what it was at: `load`, `init`, `hooks` or
+`ready`; `4d` is its debug sidecar), `9:refused-12` (the loader's reason),
+`unknown`; separated by commas, the failed start first. `flash.py --identify`
+says it in words. It only reports: switching a plugin off stays with you.
+`build.py --plugin-fault clicker:init` makes a test build with a plugin that
+fails.
+
 **Debug** does not change how a plugin is built. A feature's debug code is a
 second file, its sidecar (`plugins/<name>-debug.bwp`), built against the
 feature's own file and loaded after it only while the `debug` plugin is
@@ -571,10 +596,17 @@ the reboot that follows.
 
 ### If the iPod does not start
 
-- Restart it: hold Menu and Select for about 8 seconds.
-- A start that fails with plugins is followed by a safe one, without the
-  features' plugins: switch the last one off in Settings › Plugins. If only
-  disk mode works, a file `iPod_Control/Device/NoPlugins` keeps all of them out.
+- Restart it first: hold Menu and Select for about 8 seconds. A plugin that
+  crashes the start leaves the iPod in its bootloader's disk mode, which looks
+  like Apple's and stays until then.
+- The next start is a safe one, without the features' plugins. WheelHouse and
+  `flash.py --identify` say which one failed, and so does
+  `iPod_Control/Device/Bluewheel.log` once the iPod has written it: switch it
+  off in Settings › Plugins, then Restart iPod.
+- Flashing from that disk mode works too, but the iPod then no longer knows
+  which plugins were switched off, nor perhaps what failed.
+- If only disk mode works, a file `iPod_Control/Device/NoPlugins` on the iPod's
+  disk keeps all plugins out.
 - Otherwise put Apple's firmware back from DFU mode, which is in the iPod's ROM
   and does not depend on what was flashed: hold Menu and Select until the screen
   goes blank, then run WheelHouse's Restore (or `wheelhouse restore --dfu`). It

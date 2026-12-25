@@ -26,6 +26,7 @@ static volatile uint32_t *pretend(uint32_t address)
 }
 #define CFW_SITE(address) pretend(address)
 #include "../../src/core/plugins.c"
+#include "../../src/core/plugin_log.c"
 
 static struct cfw_plugin_header good_header(void)
 {
@@ -294,6 +295,136 @@ static void test_store(void)
            flags == (0x100 | CFW_STORE_LOADING));
 }
 
+static struct cfw_trace traced(uint8_t phase, uint8_t id, uint8_t sidecar)
+{
+    struct cfw_trace trace = {0, phase, id, sidecar, 0, 7, {CFW_FAILED_NO, 0, 0, 0}, 0};
+    cfw_trace_seal(&trace);
+    return trace;
+}
+
+static void test_failure(void)
+{
+    struct cfw_trace trace = traced(CFW_PHASE_INIT, 4, 0), other;
+    assert(cfw_trace_valid(&trace));
+    /* Noise, as after a power loss: any bit that differs. */
+    for (unsigned bit = 0; bit < sizeof trace * 8; bit++) {
+        other = trace;
+        ((uint8_t *)&other)[bit / 8] ^= (uint8_t)(1u << bit % 8);
+        assert(!cfw_trace_valid(&other));
+    }
+    memset(&other, 0, sizeof other);
+    assert(!cfw_trace_valid(&other));
+    memset(&other, 0xff, sizeof other);
+    assert(!cfw_trace_valid(&other));
+
+    /* The trace counts only when the store says that the last start failed. */
+    assert(cfw_failure_of(0, &trace).kind == CFW_FAILED_NO);
+    assert(cfw_failure_of(0x100, &trace).kind == CFW_FAILED_NO);
+    struct cfw_failure failed = cfw_failure_of(CFW_STORE_LOADING, &trace);
+    assert(failed.kind == CFW_FAILED_PLUGIN && failed.id == 4 && !failed.sidecar &&
+           failed.phase == CFW_PHASE_INIT);
+    trace = traced(CFW_PHASE_READY, 31, 1);
+    failed = cfw_failure_of(CFW_STORE_SAFE_LOADING, &trace);
+    assert(failed.kind == CFW_FAILED_PLUGIN && failed.id == 31 && failed.sidecar == 1 &&
+           failed.phase == CFW_PHASE_READY);
+    /* No one to name: the trace is gone, everything was loaded, or it makes no sense. */
+    assert(cfw_failure_of(CFW_STORE_LOADING, 0).kind == CFW_FAILED_UNKNOWN);
+    for (unsigned phase = 0; phase < 256; phase++) {
+        trace = traced((uint8_t)phase, 3, 0);
+        int named = phase >= CFW_PHASE_LOAD && phase <= CFW_PHASE_READY;
+        assert(cfw_failure_of(CFW_STORE_LOADING, &trace).kind ==
+               (named ? CFW_FAILED_PLUGIN : CFW_FAILED_UNKNOWN));
+    }
+    trace = traced(CFW_PHASE_INIT, 32, 0);
+    assert(cfw_failure_of(CFW_STORE_LOADING, &trace).kind == CFW_FAILED_UNKNOWN);
+
+    assert(!cfw_plugin_refused(CFW_PLUGIN_ABSENT) && !cfw_plugin_refused(CFW_PLUGIN_LOADED) &&
+           !cfw_plugin_refused(CFW_PLUGIN_DISABLED));
+    assert(cfw_plugin_refused(CFW_PLUGIN_REFUSED) && cfw_plugin_refused(CFW_PLUGIN_BAD_HOOK));
+}
+
+static void line_is(const struct cfw_failure failure, const char *title, const char *expected)
+{
+    char out[CFW_LOG_LINE];
+    cfw_log_failure(out, title, &failure, "v1.2.3");
+    if (strcmp(out, expected)) {
+        printf("%s\nnot\n%s\n", out, expected);
+        assert(0);
+    }
+}
+
+static void test_log(void)
+{
+    char out[CFW_LOG_LINE], file[256];
+    const struct cfw_date date = {2026, 12, 5, 338, 4, 0, 9, 7, 59, 0};
+    assert(cfw_log_date(out, &date) == 18 && !strcmp(out, "2026-12-05 09:07  "));
+    const struct cfw_date never = {65535, 255, 255, 0, 0, 0, 255, 255, 255, 0};
+    assert(cfw_log_date(out, &never) <= 20 && strlen(out) <= 20); /* a clock that is noise */
+
+    line_is((struct cfw_failure){CFW_FAILED_PLUGIN, 4, 0, CFW_PHASE_INIT}, "Clicker",
+            "Clicker failed as it started (v1.2.3)");
+    line_is((struct cfw_failure){CFW_FAILED_PLUGIN, 4, 1, CFW_PHASE_READY}, "Clicker",
+            "Clicker's debug file failed once all were loaded (v1.2.3)");
+    line_is((struct cfw_failure){CFW_FAILED_PLUGIN, 4, 0, CFW_PHASE_RUN}, "Clicker",
+            "Unknown plugin, the start failed (v1.2.3)");
+    line_is((struct cfw_failure){CFW_FAILED_UNKNOWN, 0, 0, 0}, "Clicker",
+            "Unknown plugin, the start failed (v1.2.3)");
+    cfw_log_refusal(out, "Support for FLAC/Opus/Vorbis", 12, "v1.2.3");
+    assert(!strcmp(out, "Support for FLAC/Opus/Vorbis was not loaded, reason 12 (v1.2.3)"));
+    char longest[200];
+    memset(longest, 'v', sizeof longest);
+    longest[199] = 0;
+    memset(out, 0x55, sizeof out);
+    cfw_log_failure(out, longest, &(struct cfw_failure){CFW_FAILED_PLUGIN, 4, 1, CFW_PHASE_HOOKS},
+                    longest);
+    assert(strlen(out) == CFW_LOG_LINE - 24); /* the date goes before it */
+
+    /* A new file, then lines until the oldest go. Whole ones, and never past the end. */
+    memset(file, 0, sizeof file);
+    uint32_t used = cfw_log_length(file, sizeof file);
+    assert(used == 0 && !cfw_log_has(file, used, "x"));
+    for (int n = 0; n < 100; n++) {
+        char line[40];
+        snprintf(line, sizeof line, "line %d%.*s", n, n % 20, "....................");
+        used = cfw_log_add(file, sizeof file, used, line);
+        assert(used <= sizeof file && used >= strlen(line));
+        assert(!memcmp(file + used - strlen(line), line, strlen(line)));
+        assert(!memcmp(file, "line ", 5));
+        assert(cfw_log_has(file, used, line));
+        memset(file + used, '\n', sizeof file - used); /* as it is written, and read again */
+        assert(cfw_log_length(file, sizeof file) == used);
+    }
+    assert(!cfw_log_has(file, used, "line 0") && used > 180);
+    /* Only the end of a line counts, and all of it. */
+    strcpy(file, "2026-12-05 09:07  Clicker was not loaded, reason 10 (v1.2.3)\r\nx");
+    used = cfw_log_length(file, sizeof file);
+    assert(cfw_log_has(file, used, "Clicker was not loaded, reason 10 (v1.2.3)"));
+    assert(!cfw_log_has(file, used, "Clicker was not loaded, reason 1"));
+    assert(cfw_log_has(file, used, "x"));
+    /* One longer than the file is left out; one as long takes its place. */
+    char big[300];
+    memset(big, 'b', sizeof big);
+    big[256] = 0;
+    assert(cfw_log_add(file, sizeof file, used, big) == used);
+    big[255] = 0;
+    assert(cfw_log_add(file, sizeof file, used, big) == 255);
+}
+
+static void test_wanted(void)
+{
+    const uint32_t menu = CFW_PLUGIN_ALWAYS, debug = CFW_PLUGIN_DEBUG;
+    for (int failed = 0; failed < 2; failed++) {
+        assert(cfw_plugin_wanted(0, 0, CFW_SAFE_NO, failed) && !cfw_plugin_wanted(0, 1, CFW_SAFE_NO, failed));
+        assert(cfw_plugin_wanted(menu, 1, CFW_SAFE_NO, failed) && cfw_plugin_wanted(menu, 1, CFW_SAFE_MENU, failed));
+        assert(cfw_plugin_wanted(debug, 0, CFW_SAFE_NO, failed) && !cfw_plugin_wanted(debug, 1, CFW_SAFE_NO, failed));
+        assert(!cfw_plugin_wanted(0, 0, CFW_SAFE_MENU, failed) && !cfw_plugin_wanted(debug, 1, CFW_SAFE_MENU, failed));
+        assert(!cfw_plugin_wanted(menu, 0, CFW_SAFE_NOTHING, failed) &&
+               !cfw_plugin_wanted(debug, 0, CFW_SAFE_NOTHING, failed));
+    }
+    /* After a failed start: the debug plugin too, unless it was the one. */
+    assert(cfw_plugin_wanted(debug, 0, CFW_SAFE_MENU, 0) && !cfw_plugin_wanted(debug, 0, CFW_SAFE_MENU, 1));
+}
+
 /* A file toolkit/plugin.py wrote, taken as the loader takes it: the header
  * for this firmware and id, the checksum over the rest, every relocation
  * inside the image, and the hooks' kinds and targets (their sites are the
@@ -354,6 +485,9 @@ int main(int argc, char **argv)
     test_hooks();
     test_hook_refusals();
     test_store();
+    test_failure();
+    test_wanted();
+    test_log();
     puts("plugins: ok");
     return 0;
 }

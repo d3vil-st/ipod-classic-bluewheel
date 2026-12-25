@@ -556,6 +556,7 @@ class Builds(unittest.TestCase):
         self.assertIn(b"v9.8.7+\0", image)
         self.assertIn(b"+dev-1a2b3c4\0", image)
         self.assertIn(b"BluewheelInstalled\0", image)
+        self.assertIn(b"BluewheelFailed\0", image)
         self.assertEqual([kind for kind, *_ in hooks], [compile.CALL])
 
     def link(self, source, text):
@@ -598,12 +599,14 @@ class Builds(unittest.TestCase):
 class Profile(unittest.TestCase):
     def test_the_base_names_every_plugin(self):
         with tempfile.TemporaryDirectory() as tmp:
-            table = build.plugin_names(Path(tmp)).read_text()
+            table = build.plugin_names(Path(tmp), "v9.8.7").read_text()
         for name, spec in build.PLUGINS.items():
             flags = ((plugin.ALWAYS if spec.get("always") else 0)
                      | (plugin.DEBUG if spec.get("debug") else 0))
-            self.assertIn(f'{{{build.PROFILE_BITS[name]}, "{name}", {flags}}}', table)
+            title = spec.get("title") or build.FEATURE_TITLES[name]
+            self.assertIn(f'{{{build.PROFILE_BITS[name]}, "{name}", {flags}, "{title}"}}', table)
             self.assertLess(build.PROFILE_BITS[name], plugin.IDS)
+        self.assertIn('cfw_base_version[] = "v9.8.7"', table)
         self.assertIn(f"cfw_plugin_name_count = {len(build.PLUGINS)};", table)
         self.assertIn("CFW_PLUGINS", build.PROFILES["base"]["defines"])
 
@@ -950,6 +953,19 @@ class Identify(unittest.TestCase):
         self.assertIsNone(flash.plugins_report(flash.bluewheel_fields({"Bluewheel": "v0.8.1+318"})))
         self.assertIsNone(flash.plugins_report(
             flash.bluewheel_fields({"Bluewheel": "v0.9.0+256", "BluewheelInstalled": "x"})))
+
+    def test_failed_plugins(self):
+        import flash
+        bits = build.PROFILE_BITS
+        info = flash.bluewheel_fields({
+            "Bluewheel": "v0.9.0+256", "BluewheelInstalled": "272",
+            "BluewheelFailed": f"{bits['clicker']}:init,{bits['formats']}d:ready,"
+                               f"{bits['waveform']}:refused-12,unknown,later:news"})
+        self.assertEqual(flash.plugins_report(info).splitlines()[1:], [
+            "the last start failed in clicker, as it started",
+            "the last start failed in formats's debug file, once all were loaded",
+            "waveform was not loaded (reason 12)",
+            "the last start failed, no plugin to name", "later:news"])
 
     def test_the_base_reports_what_it_has_built_in(self):
         self.assertEqual(build.base_features("base"), 0)

@@ -195,9 +195,47 @@ uint32_t cfw_store_start(uint32_t found, int no_plugins, uint32_t *flags)
     return CFW_SAFE_NO;
 }
 
+int cfw_trace_valid(const struct cfw_trace *trace)
+{
+    return trace->magic == CFW_TRACE_MAGIC &&
+           trace->crc32 == cfw_plugin_crc(0, trace, offsetof(struct cfw_trace, crc32));
+}
+
+void cfw_trace_seal(struct cfw_trace *trace)
+{
+    trace->magic = CFW_TRACE_MAGIC;
+    trace->crc32 = cfw_plugin_crc(0, trace, offsetof(struct cfw_trace, crc32));
+}
+
+struct cfw_failure cfw_failure_of(uint32_t found, const struct cfw_trace *trace)
+{
+    struct cfw_failure failed = {CFW_FAILED_NO, 0, 0, 0};
+    if (!(found & (CFW_STORE_LOADING | CFW_STORE_SAFE_LOADING)))
+        return failed;
+    failed.kind = CFW_FAILED_UNKNOWN;
+    if (trace && trace->phase >= CFW_PHASE_LOAD && trace->phase <= CFW_PHASE_READY &&
+        trace->id < CFW_PLUGIN_IDS) {
+        failed.kind = CFW_FAILED_PLUGIN;
+        failed.id = trace->id;
+        failed.sidecar = trace->sidecar;
+        failed.phase = trace->phase;
+    }
+    return failed;
+}
+
+int cfw_plugin_wanted(uint32_t flags, int disabled, uint32_t safe, int failed)
+{
+    if (safe == CFW_SAFE_NOTHING)
+        return 0;
+    if (flags & CFW_PLUGIN_ALWAYS)
+        return 1;
+    return !disabled && (safe == CFW_SAFE_NO || (flags & CFW_PLUGIN_DEBUG && !failed));
+}
+
 #ifndef CFW_HOST_TEST
 #include "osos.h"
 #include "patch.h"
+#include "plugin_log.h"
 #include "plugin_ui.h"
 #include "sites.h"
 #include "irq.h"
@@ -249,6 +287,7 @@ struct cfw_core_api cfw_core = {
     .audio_observer = cfw_audio_observer_add,
     .events = cfw_events_add,
     .restart = api_restart,
+    .log_read = cfw_log_read,
 };
 
 /* All in the payload's .bss, inside OSOS's own image: zero at every boot,
@@ -270,6 +309,40 @@ static uint8_t store_writable;
 /* Changes of `store` so far, and the last of them that is on the disk. */
 static volatile uint32_t store_changes, store_saved;
 static volatile uint8_t store_writers; /* tasks in store_save */
+
+/* --- the trace (plugin.h) --------------------------------------------------- */
+
+/* The first whole cache line past OSOS's data. */
+#define TRACE ((struct cfw_trace *)((OSOS_NATIVE_HEAP_BASE + CACHE_LINE - 1) & ~(CACHE_LINE - 1)))
+_Static_assert(CACHE_LINE * 2 <= CFW_TRACE_ROOM && sizeof(struct cfw_trace) <= CACHE_LINE,
+               "the trace is before the heap");
+static struct cfw_trace trace; /* as it is to be there */
+
+/* Into RAM itself, past the cache: a crash gives it no time to get there. */
+static void trace_write(void)
+{
+    cfw_trace_seal(&trace);
+    *(volatile struct cfw_trace *)TRACE = trace;
+    cfw_cache_flush();
+}
+
+static void trace_at(uint32_t phase, uint32_t id, uint32_t sidecar)
+{
+    uint32_t flags = cfw_irq_save(); /* the watchdog's task and the log's both come here */
+    trace.phase = (uint8_t)phase;
+    trace.id = (uint8_t)id;
+    trace.sidecar = (uint8_t)sidecar;
+    trace_write();
+    cfw_irq_restore(flags);
+}
+
+void cfw_trace_logged(void)
+{
+    uint32_t flags = cfw_irq_save();
+    trace.owed = (struct cfw_failure){CFW_FAILED_NO, 0, 0, 0};
+    trace_write();
+    cfw_irq_restore(flags);
+}
 
 /* --- the store: one block of the firmware partition ----------------------- */
 
@@ -432,6 +505,7 @@ static void api_restart(void)
     if (flags != store.flags)
         store_change(0, &flags);
     cfw_plugins_store_settle();
+    cfw_log_settle();
     /* A setting changed since the last sleep or disk mode is only in RAM:
      * written now, as sleep would, or the restart loses it. */
     uint8_t *record = cfw_core.preferences;
@@ -470,6 +544,7 @@ static void watch_task(int argc, char **argv)
     }
     uint32_t flags = store.flags & ~(CFW_STORE_LOADING | CFW_STORE_SAFE_LOADING);
     store_update(0, &flags);
+    trace_at(CFW_PHASE_DONE, 0, 0);
     for (;;)
         osos_task_sleep(0x10000); /* task exit is not known to be safe */
 }
@@ -523,6 +598,7 @@ static int load_file(int handle, uint32_t id, const uint32_t *parent, uint32_t *
                      uint32_t *ready_slot)
 {
     struct cfw_plugin_header header;
+    trace_at(CFW_PHASE_LOAD, id, parent != 0);
     if (!read_exact(handle, &header, sizeof header))
         return CFW_PLUGIN_BAD_HEADER;
     int status = cfw_plugin_header_check(&header, CFW_FIRMWARE_TAG, id, cfw_core.loaded, parent);
@@ -551,9 +627,11 @@ static int load_file(int handle, uint32_t id, const uint32_t *parent, uint32_t *
     cfw_cache_flush();
     /* From here the block stays: a plugin that refuses the load in its init
      * may have handed the core pointers into it. */
+    trace_at(CFW_PHASE_INIT, id, parent != 0);
     if (header.init != CFW_PLUGIN_NONE &&
         ((int (*)(const struct cfw_core_api *))(base + header.init))(&cfw_core))
         return CFW_PLUGIN_REFUSED;
+    trace_at(CFW_PHASE_HOOKS, id, parent != 0);
     uint32_t flags = cfw_irq_save();
     trampolines_used = cfw_plugin_hooks_apply(hooks, header.hook_count, base,
                                               (uint32_t)trampolines, trampolines_used);
@@ -605,13 +683,21 @@ void cfw_plugins_load(void)
     for (uint32_t i = 0; i < cfw_plugin_name_count; i++)
         if (cfw_plugin_names[i].flags & CFW_PLUGIN_ALWAYS && cfw_plugin_names[i].id < CFW_PLUGIN_IDS)
             cfw_core.always |= 1u << cfw_plugin_names[i].id;
+    if (cfw_trace_valid(TRACE))
+        cfw_core.found = *TRACE;
+    trace.starts = cfw_core.found.starts + 1;
     store_io(0);
+    cfw_core.failed = cfw_failure_of(store.flags, cfw_core.found.magic ? &cfw_core.found : 0);
+    /* One that an earlier start could not write to the log yet is kept, unless
+     * there is a newer one. */
+    trace.owed = cfw_core.failed.kind ? cfw_core.failed : cfw_core.found.owed;
     cfw_core.disabled = store.disabled;
     int handle, no_plugins = file_open(DATA_VOLUME, "", SAFE_FILE, "", &handle) == 0;
     if (no_plugins)
         file_close(handle);
     uint32_t flags;
     cfw_core.safe = cfw_store_start(store.flags, no_plugins, &flags);
+    trace.safe = (uint8_t)cfw_core.safe;
     /* Watched from here on; without a writable store, unwatched. */
     int watched = (flags != store.flags ? store_update(0, &flags) == 0 : store_writable) &&
                   cfw_core.safe != CFW_SAFE_NOTHING;
@@ -622,12 +708,13 @@ void cfw_plugins_load(void)
         uint32_t id = plugin->id, crc = 0;
         if (id >= CFW_PLUGIN_IDS)
             continue;
-        int always = (plugin->flags & CFW_PLUGIN_ALWAYS) != 0, status = CFW_PLUGIN_ABSENT;
+        int status = CFW_PLUGIN_ABSENT;
         if (file_open(RSRC_VOLUME, DIRECTORY, plugin->name, SUFFIX, &handle) == 0) {
             cfw_core.installed |= 1u << id;
             status = CFW_PLUGIN_DISABLED;
-            if (cfw_core.safe == CFW_SAFE_NO ? always || !(store.disabled >> id & 1)
-                                             : cfw_core.safe == CFW_SAFE_MENU && always)
+            if (cfw_plugin_wanted(plugin->flags, store.disabled >> id & 1, cfw_core.safe,
+                                  cfw_core.failed.kind == CFW_FAILED_PLUGIN &&
+                                      cfw_core.failed.id == id))
                 status = load_file(handle, id, 0, &crc, &ready[0][id]);
             file_close(handle);
         }
@@ -636,7 +723,7 @@ void cfw_plugins_load(void)
             continue;
         cfw_core.loaded |= 1u << id;
         if (plugin->flags & CFW_PLUGIN_DEBUG) {
-            sidecars = 1;
+            sidecars = cfw_core.safe == CFW_SAFE_NO;
         } else if (sidecars &&
                    file_open(RSRC_VOLUME, DIRECTORY, plugin->name, SIDECAR, &handle) == 0) {
             uint32_t own;
@@ -647,8 +734,12 @@ void cfw_plugins_load(void)
     }
     for (uint32_t kind = 0; kind < 2; kind++)
         for (uint32_t id = 0; id < CFW_PLUGIN_IDS; id++)
-            if (ready[kind][id])
+            if (ready[kind][id]) {
+                trace_at(CFW_PHASE_READY, id, kind);
                 ((void (*)(const struct cfw_core_api *))ready[kind][id])(&cfw_core);
+            }
+    trace_at(CFW_PHASE_RUN, 0, 0);
+    cfw_log_start(&trace.owed);
     if (watched && !osos_task_spawn("CFWW", watch_task, 0x20, WATCH_STACK)) {
         flags &= ~(CFW_STORE_LOADING | CFW_STORE_SAFE_LOADING);
         store_update(0, &flags); /* no one to wait: unwatched */

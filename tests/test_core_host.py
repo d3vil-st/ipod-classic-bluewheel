@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The framework's C on the host: our resources in OSOS's bank and the menu
-rows changed there (src/core/bank.c, ui.c), and the years album year keeps
-(src/features/album_years.h). Needs gcc."""
+rows changed there (src/core/bank.c, ui.c), the years album year keeps
+(src/features/album_years.h) and the keys sysinfo adds (src/features/sysinfo.c).
+Needs gcc."""
 
 import shutil
 import subprocess
@@ -30,6 +31,9 @@ class Core(unittest.TestCase):
 
     def test_album_years(self):
         self.run_host("test_album_years")
+
+    def test_sysinfo_keys(self):
+        self.run_host("test_sysinfo")
 
 
 if __name__ == "__main__":

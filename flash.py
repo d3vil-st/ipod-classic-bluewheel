@@ -119,7 +119,29 @@ def bluewheel_fields(info):
     installed = info.pop("BluewheelInstalled", None)
     if installed is not None and re.fullmatch(r"\d{1,10}", installed):
         info["BluewheelInstalledMask"] = int(installed)
+    failed = info.pop("BluewheelFailed", None)
+    if failed is not None:
+        info["BluewheelFailures"] = failures(failed)
     return info
+
+
+PHASES = {"load": "while it was read", "init": "as it started", "hooks": "as it was put in place",
+          "ready": "once all were loaded"}
+
+
+def failures(value):
+    """sysinfo's BluewheelFailed key (src/features/sysinfo.c) as sentences."""
+    out = []
+    for entry in value.split(","):
+        found = re.fullmatch(r"(\d{1,2})(d?):(?:(load|init|hooks|ready)|refused-(\d{1,3}))", entry)
+        if not found:
+            out.append("the last start failed, no plugin to name" if entry == "unknown" else entry)
+            continue
+        bit, sidecar, phase, status = found.groups()
+        name = profile_name(1 << int(bit)).removeprefix("core+") + ("'s debug file" if sidecar else "")
+        out.append(f"the last start failed in {name}, {PHASES[phase]}" if phase
+                   else f"{name} was not loaded (reason {status})")
+    return out
 
 
 def profile_name(mask):
@@ -160,7 +182,8 @@ def plugins_report(info):
         return None
     idle = installed & ~info.get("BluewheelMask", 0)
     return (f"plugins on the iPod: {profile_name(installed) if installed else 'none'}"
-            + (f" (not loaded: {profile_name(idle)})" if idle else ""))
+            + (f" (not loaded: {profile_name(idle)})" if idle else "")
+            + "".join(f"\n{line}" for line in info.get("BluewheelFailures", ())))
 
 
 class MassStorage:

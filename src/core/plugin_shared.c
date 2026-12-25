@@ -21,6 +21,7 @@
 #include "osos.h"
 #include "patch.h"
 #include "plugin.h"
+#include "plugin_log.h"
 #include "sites.h"
 
 #define OBSERVERS 4
@@ -91,6 +92,7 @@ typedef int (*disk_mode_fn)(void *, void *, void *, void *);
 PATCH_ARM int cfw_shared_disk_mode_enter(void *a, void *b, void *c, void *d)
 {
     cfw_plugins_store_settle(); /* the disk is the computer's from here on */
+    cfw_log_settle();
     tell(CFW_EVENT_DISK_MODE_ENTER);
     return OSOS_CALL(OSOS_DISK_MODE_ENTER, disk_mode_fn)(a, b, c, d);
 }
@@ -98,6 +100,7 @@ PATCH_ARM int cfw_shared_disk_mode_enter(void *a, void *b, void *c, void *d)
 PATCH_ARM int cfw_shared_disk_mode_exit(void *a, void *b, void *c, void *d)
 {
     int result = OSOS_CALL(OSOS_DISK_MODE_EXIT, disk_mode_fn)(a, b, c, d);
+    cfw_log_release();
     tell(CFW_EVENT_DISK_MODE_EXIT);
     return result;
 }

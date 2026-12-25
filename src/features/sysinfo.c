@@ -40,13 +40,24 @@ typedef void (*close_dict_fn)(void *writer, int depth);
  * version (CFW_SYSINFO_HEAD), the bits of the loaded plugins and of what the
  * base has built in, and a development build's CFW_SYSINFO_TAIL. A second
  * key, BluewheelInstalled, has the bits of the plugins with a file on the
- * iPod, loaded or not. */
+ * iPod, loaded or not.
+ *
+ * A third, BluewheelFailed, is there only when there is something to say: what
+ * the last start failed at and which plugins this one refused, separated by
+ * commas, each the plugin's bit, ":" and what happened:
+ *
+ *     4:init          the last start stopped in it: load, init, hooks or ready
+ *     4d:init         the same, in its debug sidecar
+ *     9:refused-12    not loaded: plugin.h's CFW_PLUGIN_* status
+ *     unknown         the last start failed, with no plugin to name
+ *
+ * The failed start is always the first. */
 #include "plugin.h"
 #if !defined(CFW_SYSINFO_HEAD) || !defined(CFW_SYSINFO_TAIL)
 #error "build.py defines CFW_SYSINFO_HEAD and CFW_SYSINFO_TAIL, the Bluewheel key's version"
 #endif
 
-static char value[96], installed[12];
+static char value[96], installed[12], failed[64];
 
 static char *put(char *out, const char *text)
 {
@@ -68,8 +79,35 @@ static char *put_decimal(char *out, uint32_t number)
     return out;
 }
 
+static void put_failed(const struct cfw_core_api *api)
+{
+    static const char *const phases[] = {
+        [CFW_PHASE_LOAD] = ":load", [CFW_PHASE_INIT] = ":init",
+        [CFW_PHASE_HOOKS] = ":hooks", [CFW_PHASE_READY] = ":ready",
+    };
+    char *out = failed;
+    if (api->failed.kind == CFW_FAILED_UNKNOWN) {
+        out = put(out, "unknown");
+    } else if (api->failed.kind == CFW_FAILED_PLUGIN) {
+        out = put_decimal(out, api->failed.id);
+        out = put(out, api->failed.sidecar ? "d" : "");
+        out = put(out, phases[api->failed.phase]);
+    }
+    /* Those that fit: the plist has no room for a long list. */
+    for (uint32_t id = 0; id < CFW_PLUGIN_IDS; id++)
+        if (cfw_plugin_refused(api->status[id]) &&
+            out + sizeof ",31:refused-255" <= failed + sizeof failed) {
+            out = put(out, out == failed ? "" : ",");
+            out = put_decimal(out, id);
+            out = put(out, ":refused-");
+            out = put_decimal(out, api->status[id]);
+        }
+    *out = 0;
+}
+
 void cfw_plugin_ready(const struct cfw_core_api *api)
 {
+    put_failed(api);
     _Static_assert(sizeof CFW_SYSINFO_HEAD + sizeof CFW_SYSINFO_TAIL + 12 <= sizeof value,
                    "the Bluewheel key's value");
     char *out = put(value, CFW_SYSINFO_HEAD "+");
@@ -85,6 +123,8 @@ PATCH_ARM void cfw_sysinfo_close(void *writer, int depth)
     if (value[0]) {
         ((add_string_fn)OSOS_PLIST_ADD_STRING)(writer, "Bluewheel", value, 1);
         ((add_string_fn)OSOS_PLIST_ADD_STRING)(writer, "BluewheelInstalled", installed, 1);
+        if (failed[0])
+            ((add_string_fn)OSOS_PLIST_ADD_STRING)(writer, "BluewheelFailed", failed, 1);
     }
     ((close_dict_fn)OSOS_PLIST_CLOSE_DICT)(writer, depth);
 }

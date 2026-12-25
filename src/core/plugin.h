@@ -109,6 +109,42 @@ struct cfw_store {
 };
 _Static_assert(sizeof(struct cfw_store) == 20, "toolkit/plugin.py STORE");
 
+/* Where the loader is, kept in RAM that nothing else uses and no start clears
+ * (between OSOS's data and its heap, which starts CFW_TRACE_ROOM later), so
+ * that a start that follows a crash can say what was running. A restart
+ * leaves RAM as it is; without power it is noise, and the checksum says so. */
+#define CFW_TRACE_MAGIC 0x52544c50u /* 'PLTR' */
+#define CFW_TRACE_ROOM  0x100u
+enum {
+    CFW_PHASE_NONE = 0,
+    CFW_PHASE_LOAD,    /* reading a plugin's file into place */
+    CFW_PHASE_INIT,    /* in its cfw_plugin_init */
+    CFW_PHASE_HOOKS,   /* its hooks and menus going in */
+    CFW_PHASE_READY,   /* in its cfw_plugin_ready */
+    CFW_PHASE_RUN,     /* everything loaded: OSOS runs with it, watched */
+    CFW_PHASE_DONE,    /* the watchdog was satisfied */
+};
+
+/* What the last start failed at (cfw_core_api.failed), known to the start that
+ * follows it: the store's flags say that it failed, the trace what it was at. */
+enum {
+    CFW_FAILED_NO = 0,
+    CFW_FAILED_UNKNOWN, /* everything was loaded, or the trace is gone */
+    CFW_FAILED_PLUGIN,  /* `id` (its debug sidecar), in `phase` */
+};
+struct cfw_failure {
+    uint8_t kind, id, sidecar, phase;
+} __attribute__((aligned(4))); /* a word, to copy as one */
+
+struct cfw_trace {
+    uint32_t magic;
+    uint8_t phase, id, sidecar, safe; /* of LOAD to READY: which plugin, or its debug sidecar */
+    uint32_t starts; /* since the RAM last lost it, this one included */
+    struct cfw_failure owed; /* a failed start's that is not in the log yet (plugin_log.c) */
+    uint32_t crc32;  /* zlib's, of what is before it */
+};
+_Static_assert(sizeof(struct cfw_trace) == 20, "one cache line has it");
+
 /* cfw_core_api.safe */
 enum {
     CFW_SAFE_NO = 0,
@@ -189,6 +225,16 @@ struct cfw_core_api {
     void (*audio_source)(cfw_audio_source_fn source);
     void (*audio_observer)(cfw_audio_block_fn observer);
     void (*events)(cfw_event_fn listener);
+    /* What the last start failed at, and the trace as this start found it
+     * (zero when it was gone): for sysinfo and CFW Info. */
+    struct cfw_failure failed;
+    struct cfw_trace found;
+    /* The log of failed starts and refused plugins (plugin_log.c): its last
+     * `room` - 1 bytes into `out` with a 0 after them, and how many, or -1
+     * when the disk can't be used now. Not on the UI task: the disk may have
+     * to start. log_changes counts what was written since the start. */
+    int (*log_read)(char *out, uint32_t room);
+    volatile uint32_t log_changes;
 };
 
 /* A plugin may define these (toolkit/plugin.py finds them by name).
@@ -226,15 +272,32 @@ int cfw_store_block_ours(const uint8_t *block, uint32_t size);
  * NoPlugins file is there: CFW_SAFE_*, and in *flags what the store's flags
  * are to be while it loads. */
 uint32_t cfw_store_start(uint32_t found, int no_plugins, uint32_t *flags);
+/* Whether a start loads a plugin that has a file: its name-table flags, whether
+ * the store has it off, CFW_SAFE_*, and whether the last start failed in it. */
+int cfw_plugin_wanted(uint32_t flags, int disabled, uint32_t safe, int failed);
+int cfw_trace_valid(const struct cfw_trace *trace);
+void cfw_trace_seal(struct cfw_trace *trace);
+/* What the last start failed at, from the store's flags and the trace (0: not
+ * valid) as this start found them. */
+struct cfw_failure cfw_failure_of(uint32_t found, const struct cfw_trace *trace);
+/* Whether a status (cfw_core_api.status) is a plugin the loader refused. */
+static inline int cfw_plugin_refused(uint32_t status)
+{
+    return status != CFW_PLUGIN_ABSENT && status != CFW_PLUGIN_LOADED &&
+           status != CFW_PLUGIN_DISABLED;
+}
 
 /* The name table build.py generates (plugin_names.c): the plugins this
  * firmware has, in load order. */
 #define CFW_PLUGIN_ALWAYS 1u /* loads in safe mode too, can't be switched off: the Plugins menu */
-#define CFW_PLUGIN_DEBUG  2u /* while it is loaded, the features' sidecars are loaded */
+/* While it is loaded, the features' sidecars are loaded; it loads in safe mode
+ * too, to show what failed, but without them and not if it was itself. */
+#define CFW_PLUGIN_DEBUG  2u
 struct cfw_plugin_name {
     uint32_t id;
     const char *name;
     uint32_t flags;
+    const char *title; /* as Settings > Plugins calls it */
 };
 extern const struct cfw_plugin_name cfw_plugin_names[];
 extern const uint32_t cfw_plugin_name_count;
