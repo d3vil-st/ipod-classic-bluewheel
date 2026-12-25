@@ -1008,6 +1008,10 @@ def find_input(directories, pin, what, mapped=False):
 
 @functools.lru_cache(maxsize=None)  # once per process: every set of a batch asks
 def git_revision():
+    """What CFW Info calls the build: the release at a release commit, as
+    release.py records it, otherwise the commit."""
+    if bw_version.is_release(git_version()):
+        return git_version()
     commit = bw_version.git(ROOT, "log", "-1", "--format=%h", "--abbrev=8") or bw_version.UNVERSIONED
     return f"{commit}-dirty" if bw_version.git(ROOT, "status", "--porcelain") else commit
 

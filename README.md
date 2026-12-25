@@ -12,6 +12,18 @@ accepts a plaintext OSOS on the firmware partition. On the Classic every
 feature is a plugin: one firmware loads them from files, and Settings › Plugins
 switches each on and off.
 
+> **To put this on your iPod, use
+> [WheelHouse](https://github.com/d3vil-st/ipod-classic-wheelhouse)**, the app
+> that installs it, updates it and puts Apple's firmware back. This repository
+> is the firmware's source, and this page is for those who build it themselves.
+>
+> **At your own risk.** This replaces the firmware of a device Apple no longer
+> supports, and a failed or interrupted flash can leave an iPod that does not
+> start. Back up your music first. The Bluetooth board
+> means soldering inside the iPod. There is no warranty of any kind (see
+> [License](#license)). [If the iPod does not start](#if-the-ipod-does-not-start)
+> says what to do then.
+
 ## Features
 
 On the Classic these are plugins, and a release is one base firmware per iPod
@@ -405,8 +417,9 @@ Vorbis, also as songs change by themselves). The starts of FLAC, Opus and
 Vorbis tracks and their joins were checked on a recording of the headphone
 output. Between tracks of different sample rates (Opus is always 48 kHz) there
 are about 0.4 s of silence. Not yet run on a device: Bluetooth with the module
-and its audio, the BLE companion, Simple iAP, and anything of this on 2.0.4 or
-2.0.5.
+and its audio, the BLE companion and Simple iAP. This list is the 1.1.2 iPod's:
+the plugins run on 2.0.4 too, where it was not gone through; nothing of it ran
+on 2.0.5.
 
 ## Requirements
 
@@ -506,8 +519,8 @@ re-flash the stock bootloader on the next boot.
 build.py, prepare.py   entry points; flash.py writes a bundle, remote.py is the remote plugin's
                        other end
 release.py             a release commit: the goldens at the new version
-toolkit/               menus (.ui → resources: ui_file, resource, menus), bitmap (PNG → BMap), compile, image
-                       patching, bundle, lba48, libusb (flash.py)
+toolkit/               menus (.ui → resources: ui_file, resource, menus), bitmap (PNG → BMap),
+                       compile, image patching, bundle, lba48, libusb (flash.py)
 src/core/              framework: hooks, resource install, Settings dispatch, loader; the base's
                        plugin loader, its API and shared hooks (plugin*.c/.h), the debug plugin
 src/bt/                Bluetooth: worker (bt*.c), UART driver, CFW_EXTRA entry and link script; as a
@@ -526,11 +539,12 @@ hardware/              wiring guide, Gerbers and previews for the FSC-BT1036C bo
 
 ## Status
 
-The plugins ran on a 1.1.2 iPod, as far as the end of [Plugins](#plugins)
-says. On 2.0.4 the features ran compiled in (`bt` and `full`, up to v0.8.1),
-not yet as plugins. 2.0.5 (the 2012 iPod classic) builds but has not run on a
-device: its addresses are ported from 2.0.4 by signature, and freeboot's ONB
-patch applies to its bootloader unchanged.
+| Firmware | iPod | State |
+|---|---|---|
+| 1.1.2 | Classic, 2007 | Runs; most of the testing is on it: the end of [Plugins](#plugins) says what was checked |
+| 2.0.4 | Classic, late 2009 | Runs, since v1.2.1 with the plugins; not checked item by item as 1.1.2 |
+| 2.0.5 | Classic, 2012 | Builds, but has **not run on a device**: its addresses are ported from 2.0.4 by signature, and freeboot's ONB patch applies to its bootloader unchanged |
+| 1.3 | Video, 5G and 5.5G | Its own port, with [fewer features](#feature-sets) |
 
 ## Flash
 
@@ -554,6 +568,17 @@ loaded plugins and the plugins on it. `--sync-clock` first sets the iPod's clock
 computer's local time (SCSI WRITE BUFFER, as libgpod's ipod-time-sync does) and
 reads it back. Not tested across a flash yet: OSOS may restore the old time on
 the reboot that follows.
+
+### If the iPod does not start
+
+- Restart it: hold Menu and Select for about 8 seconds.
+- A start that fails with plugins is followed by a safe one, without the
+  features' plugins: switch the last one off in Settings › Plugins. If only
+  disk mode works, a file `iPod_Control/Device/NoPlugins` keeps all of them out.
+- Otherwise put Apple's firmware back from DFU mode, which is in the iPod's ROM
+  and does not depend on what was flashed: hold Menu and Select until the screen
+  goes blank, then run WheelHouse's Restore (or `wheelhouse restore --dfu`). It
+  keeps the music when it can, and asks before it has to erase it.
 
 ## Tests
 
