@@ -404,7 +404,7 @@ PROFILE_BITS = {
 # decode them like the flags.
 PLUGIN_NOTES = {
     "badge": "Now Playing shows what the track is, under its place in the list: its format, and the "
-             "bits and sample rate of a lossless track or the bit rate and sample rate of another.",
+             "bits and sample rate of a lossless track or the bit rate of another.",
     "battery": "The status bar's battery has its percent in it, as on iOS, in the stock colours, with "
                "a bolt on external power.",
     "plugins": "Settings > Plugins: the plugins on the iPod, each switched on or off for the "

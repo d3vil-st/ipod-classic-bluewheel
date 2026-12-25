@@ -466,6 +466,12 @@
 #define OSOS_RECORD_DBID              0x110
 /* The song record's media type (the mhit's, +0xd0): the waveform is music's only. */
 #define OSOS_RECORD_MEDIA_TYPE        0xbc
+/* What else the import keeps of a track in its record (src/features/badge.c): kilobits a second (u16),
+ * the file's type (u16, OSOS's own code for the mhit's +0x90) and the file's name after
+ * iPod_Control/Music, "F00\ABCD.mp3", at most 35 characters and a 0. */
+#define OSOS_RECORD_KILOBITS          0x78
+#define OSOS_RECORD_FILE_TYPE         0x80
+#define OSOS_RECORD_FILE_NAME         0xc0
 /* The bar's chapter marks: ProgressBar_DrawChapterMarks(bar, ctx, rect), vt+0x138 (the stock draw's last call). */
 #define OSOS_BAR_DRAW_CHAPTERS_SLOT   0x138
 /* The player's item at a play-queue index (Player_GetCurrentItem calls it with the current index, player +0x5c). */

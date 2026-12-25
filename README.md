@@ -235,7 +235,7 @@ read. Classic only (2.0.4, 2.0.5, 1.1.2).
 | `formats` | FLAC, Opus and Vorbis, as the `formats` profile; the three DSP programs are in its file |
 | `battery` | The status bar's battery with the percent in it, as on iOS, in the stock battery's colours (green, yellow to red from 20 % down; flat light grey on the dark bar, as in disk mode), with a bolt on external power. The iPod has no gauge, only the battery's voltage, which OSOS turns into 16 steps; the number is interpolated between them and averaged, falls only on battery and rises only on external power, so it is an estimate. The full-screen battery pictures (charging, the idle clock) stay Apple's |
 | `waveform` | The waveform seek bar, as the `waveform` profile |
-| `badge` | Under "1 of 13" on Now Playing, what the track is: its format, in the format's colour, and a lossless track's bits and sample rate or another's bit rate and sample rate (FLAC 16-bit 44.1 kHz, MP3 320 kb/s 44.1 kHz). From what OSOS plays, not from the library's text; a VBR track's bit rate is its average. FLAC, Opus and Vorbis need the `formats` plugin, as they do to play |
+| `badge` | Under "1 of 13" on Now Playing, what the track is: its format, in the format's colour, and a lossless track's bits and sample rate or another's bit rate (FLAC 16-bit 44.1 kHz, MP3 320 kb/s). It comes with the title, from the library; the details of a lossless track once its file is open. A VBR track's bit rate is its average. FLAC, Opus and Vorbis need the `formats` plugin, as they do to play |
 | `albumyear`, `clicker`, `clock24`, `simpleiap` | As their profiles |
 | `remote` | The iPod's screen and buttons on a computer over USB (below): the Screen Sharing mode of Settings › USB Mode |
 

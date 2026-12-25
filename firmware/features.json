@@ -191,7 +191,7 @@
       "bit": 11
     },
     "badge": {
-      "description": "Now Playing shows what the track is, under its place in the list: its format, and the bits and sample rate of a lossless track or the bit rate and sample rate of another.",
+      "description": "Now Playing shows what the track is, under its place in the list: its format, and the bits and sample rate of a lossless track or the bit rate of another.",
       "bit": 23
     },
     "battery": {

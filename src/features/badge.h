@@ -54,8 +54,67 @@ static inline char *badge_words(char *out, const char *words)
     return out;
 }
 
+/* What the library says of a track, kept in memory: known as the title is,
+ * a second or more before the file is open. `name` is the file's, `type`
+ * OSOS's code for it, `ours` whether the formats plugin plays FLAC, Opus and
+ * Vorbis. The library has no sample size, so a lossless track is its format
+ * only: its details are added once the file is open. 0 when it can't be told
+ * what the track is. */
+#define BADGE_FILE_NAME 36u
+#define BADGE_TYPE_AAC  0x1f6u /* the database's 0x33 */
+static inline int badge_from_library(const char *name, uint32_t type, uint32_t kilobits,
+                                     int ours, struct badge_track *track)
+{
+    static const struct {
+        char extension[5];
+        uint8_t format;
+    } files[] = {{"mp3", BADGE_MP3},   {"m4a", BADGE_AAC},     {"m4b", BADGE_AAC},
+                 {"m4p", BADGE_AAC},   {"wav", BADGE_WAV},     {"aif", BADGE_AIFF},
+                 {"aiff", BADGE_AIFF}, {"aa", BADGE_AUDIBLE},  {"aax", BADGE_AUDIBLE},
+                 {"flac", BADGE_FLAC}, {"opus", BADGE_OPUS},   {"ogg", BADGE_VORBIS},
+                 {"oga", BADGE_VORBIS}};
+    uint32_t end = 0, dot = 0, format = BADGE_NONE;
+    for (; end < BADGE_FILE_NAME && name[end]; end++)
+        if (name[end] == '.')
+            dot = end + 1;
+    if (!dot || end == BADGE_FILE_NAME)
+        return 0;
+    for (uint32_t i = 0; i < sizeof files / sizeof files[0]; i++) {
+        uint32_t c = 0;
+        while (files[i].extension[c] && files[i].extension[c] == (name[dot + c] | 0x20))
+            c++;
+        if (!files[i].extension[c] && !name[dot + c])
+            format = files[i].format;
+    }
+    if (!ours && (format == BADGE_FLAC || format == BADGE_OPUS || format == BADGE_VORBIS))
+        return 0;
+    /* AAC and Apple Lossless files are named alike, and HE-AAC has AAC's
+     * type; its bit rates are low, a lossless track's mostly high. */
+    if (format == BADGE_AAC) {
+        if (kilobits >= 450)
+            format = BADGE_ALAC;
+        else if (type != BADGE_TYPE_AAC || kilobits < 96)
+            return 0;
+    }
+    if (format == BADGE_NONE)
+        return 0;
+    track->format = format;
+    track->rate = track->bits = 0;
+    track->bit_rate = kilobits * 1000;
+    return 1;
+}
+
+/* The bit rate to show of a track that is open: the library's, the average
+ * over the file. Of an MP3 with a variable bit rate OSOS has the first
+ * frame's. The file's own when the library has none. */
+static inline uint32_t badge_bit_rate(uint32_t opened, uint32_t library)
+{
+    return library ? library : opened;
+}
+
 /* Kilobits a second. An Opus track's are counted from its file, whose Ogg
- * pages add some 0.5 %: 193 for an encoder's 192. */
+ * pages add some 0.5 %: 193 for an encoder's 192. An MP3's and an AAC's may
+ * be one off, as counted from the file's size. */
 static inline uint32_t badge_kilobits(const struct badge_track *track)
 {
     static const uint16_t usual[] = {32, 48, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384,
@@ -64,23 +123,31 @@ static inline uint32_t badge_kilobits(const struct badge_track *track)
         for (unsigned i = 0; i < sizeof usual / sizeof usual[0]; i++)
             if (track->bit_rate >= usual[i] * 1000u && track->bit_rate <= usual[i] * 1009u)
                 return usual[i];
-    return (track->bit_rate + 500) / 1000;
+    uint32_t kilobits = (track->bit_rate + 500) / 1000;
+    if (track->format == BADGE_MP3 || track->format == BADGE_AAC)
+        for (unsigned i = 0; i < sizeof usual / sizeof usual[0]; i++)
+            if (kilobits + 1 >= usual[i] && kilobits <= usual[i] + 1u)
+                return usual[i];
+    return kilobits;
 }
 
-/* "16-bit  44.1 kHz" for a lossless track, "256 kb/s  44.1 kHz" for another. */
+/* "16-bit  44.1 kHz" for a lossless track, "256 kb/s" for another: Opus is
+ * always 48 kHz, and nearly every other one 44.1. */
 static inline void badge_details(const struct badge_track *track, char out[BADGE_TEXT])
 {
     char *at = out;
-    if (badge_formats[track->format].lossless) {
-        if (track->bits && track->bits <= 64)
-            at = badge_words(badge_number(at, track->bits), "-bit");
-    } else if (track->bit_rate >= 1000 && track->bit_rate < 10000000) {
-        at = badge_words(badge_number(at, badge_kilobits(track)), " kb/s");
+    *at = 0;
+    if (!badge_formats[track->format].lossless) {
+        if (track->bit_rate >= 1000 && track->bit_rate < 10000000)
+            *badge_words(badge_number(at, badge_kilobits(track)), " kb/s") = 0;
+        return;
     }
+    if (track->bits && track->bits <= 64)
+        at = badge_words(badge_number(at, track->bits), "-bit");
     if (track->rate && track->rate < 1000000) {
         if (at != out)
             at = badge_words(at, "  ");
-        uint32_t rest = (track->rate % 1000 + 5) / 10; /* 44.1, 22.05, 11.03 */
+        uint32_t rest = (track->rate % 1000 + 5) / 10; /* 44.1, 22.05 */
         at = badge_number(at, track->rate / 1000 + rest / 100);
         rest %= 100;
         if (rest) {

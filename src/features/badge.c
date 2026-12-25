@@ -1,15 +1,17 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Format badge: under "1 of 13" on Now Playing, what the playing track is
- * and its details: FLAC 16-bit 44.1 kHz, MP3 320 kb/s 44.1 kHz.
+ * and its details: FLAC 16-bit 44.1 kHz, MP3 320 kb/s.
  *
- * What it says is what plays, not what the library has. OSOS opens a track
- * with an audio source, which describes it in one record whatever the format:
- * codec, bits a second, a sample's bits, channels, rate. Its loader copies
- * that record once the track is open; our hook in that copy keeps what the
- * last tracks were, with the track's database id, as the next one is opened
- * while this one still plays. The formats plugin's sources describe their
- * tracks as AAC, which is how OSOS plays them, so that plugin is asked what
- * they are.
+ * It comes with the title: from the track's record in the library, which is
+ * in memory (badge_from_library). The file takes up to two seconds to open,
+ * and then what it says is what plays; only the bit rate stays the
+ * library's. OSOS opens a track with an audio source, which describes it in
+ * one record whatever the format: codec, bits a second, a sample's bits,
+ * channels, rate. Its loader copies that record once the track is open; our
+ * hook in that copy keeps what the last tracks were, with the track's
+ * database id, as the next one is opened while this one still plays. The
+ * formats plugin's sources describe their tracks as AAC, which is how OSOS
+ * plays them, so that plugin is asked what they are.
  *
  * The picture is an element of Now Playing's own (toolkit/now_playing.py),
  * an image that reads a property of the playback model we answer; OSOS
@@ -45,7 +47,7 @@ struct opened {
     uint64_t id;
     struct badge_track track;
 };
-#define OPENED 6u
+#define OPENED 64u /* a track played before has its details at once */
 static volatile struct opened opened[OPENED];
 static volatile uint32_t opens;
 static const struct cfw_formats_interface *formats;
@@ -136,18 +138,22 @@ static int playing(struct badge_track *track)
     struct osos_media_item_value item;
     if (!player || !osos_player_current_item(player, &item) || !item.word[2])
         return 0;
-    uint64_t id = FIELD(uint64_t, item.word[2], OSOS_RECORD_DBID);
+    const uint8_t *song = (const uint8_t *)item.word[2];
+    uint64_t id = FIELD(const uint64_t, song, OSOS_RECORD_DBID);
+    uint32_t kilobits = FIELD(const uint16_t, song, OSOS_RECORD_KILOBITS);
     for (uint32_t i = 0; i < OPENED; i++) {
         volatile struct opened *slot = &opened[(opens - 1 - i) % OPENED];
         if (id && slot->id == id) {
             track->format = slot->track.format;
             track->rate = slot->track.rate;
             track->bits = slot->track.bits;
-            track->bit_rate = slot->track.bit_rate;
+            track->bit_rate = badge_bit_rate(slot->track.bit_rate, kilobits * 1000);
             return track->format != BADGE_NONE;
         }
     }
-    return 0;
+    return badge_from_library((const char *)song + OSOS_RECORD_FILE_NAME,
+                              FIELD(const uint16_t, song, OSOS_RECORD_FILE_TYPE),
+                              kilobits, formats != 0, track);
 }
 
 /* What a view gets for a property of type 'BMap': the bitmap as in OSOS's
