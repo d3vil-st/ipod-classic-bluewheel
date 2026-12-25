@@ -36,6 +36,7 @@ static void from_library(void)
 {
     library("F00\\ABCD.mp3", 0x12d, 320, 0, BADGE_MP3, "320 kb/s");
     library("F00\\ABCD.MP3", 0x12e, 97, 0, BADGE_MP3, "96 kb/s");
+    library("F00\\ABCD.mp3", 0x12d, 326, 0, BADGE_MP3, "320 kb/s"); /* with a cover */
     library("F00\\ABCD.mp3", 0x12d, 0, 0, BADGE_MP3, "");
     library("F00\\ABCD.m4a", 0x1f6, 128, 0, BADGE_AAC, "128 kb/s");
     library("F00\\ABCD.m4a", 0x1f6, 64, 0, BADGE_NONE, 0);
@@ -75,6 +76,8 @@ int main(int argc, char **argv)
     details((struct badge_track){BADGE_FLAC, 48000, 24, 2300000}, "24-bit  48 kHz");
     details((struct badge_track){BADGE_ALAC, 44100, 0, 900000}, "44.1 kHz");
     details((struct badge_track){BADGE_AAC, 44100, 16, 255760}, "256 kb/s");
+    details((struct badge_track){BADGE_AAC, 44100, 16, 325000}, "325 kb/s");
+    details((struct badge_track){BADGE_MP3, 44100, 16, 364000}, "320 kb/s");
     details((struct badge_track){BADGE_MP3, 22050, 16, 64000}, "64 kb/s");
     details((struct badge_track){BADGE_MP3, 11025, 0, 32000}, "32 kb/s");
     details((struct badge_track){BADGE_OPUS, 48000, 0, 0}, "");

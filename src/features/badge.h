@@ -114,7 +114,8 @@ static inline uint32_t badge_bit_rate(uint32_t opened, uint32_t library)
 
 /* Kilobits a second. An Opus track's are counted from its file, whose Ogg
  * pages add some 0.5 %: 193 for an encoder's 192. An MP3's and an AAC's may
- * be one off, as counted from the file's size. */
+ * be one off, as counted from the file's size; some tools that fill the iPod
+ * count an MP3's cover in too, so it has at most 320, the most there is. */
 static inline uint32_t badge_kilobits(const struct badge_track *track)
 {
     static const uint16_t usual[] = {32, 48, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384,
@@ -124,6 +125,8 @@ static inline uint32_t badge_kilobits(const struct badge_track *track)
             if (track->bit_rate >= usual[i] * 1000u && track->bit_rate <= usual[i] * 1009u)
                 return usual[i];
     uint32_t kilobits = (track->bit_rate + 500) / 1000;
+    if (track->format == BADGE_MP3 && kilobits > 320)
+        return 320;
     if (track->format == BADGE_MP3 || track->format == BADGE_AAC)
         for (unsigned i = 0; i < sizeof usual / sizeof usual[0]; i++)
             if (kilobits + 1 >= usual[i] && kilobits <= usual[i] + 1u)
