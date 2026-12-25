@@ -20,10 +20,8 @@ SLOTS from Play leftwards, and each of those plugins has its bitmaps (icons):
     [ Title ...... ][Lock][Screen][BT][Play][Battery]
 """
 
-import struct
-
 from . import bitmap
-from .menus import SORC, Blob, join_blocks, split_blocks, u32
+from .resource import join_blocks, patched, split_blocks, u32
 
 # Template -> the bar it is: "white" (glossy sprites) or "dark" (flat ones).
 TEMPLATES = {"StatusBarWhite_Template": "white", "NowPlaying_StatusBarWhite_Template": "white",
@@ -79,12 +77,8 @@ def add_slot(menus, template, view, source):
         if kind == IMAG and left_of_play(block):
             _put(block, ANCHOR, view)
             _put(block, OFFSET, GAP)
-    slot = Blob(play)
-    _put(slot, OFFSET, GAP)
-    _put(slot, ANCHOR, play_view)
-    _put(slot, ANCHOR_EDGE, LEFT_EDGE)
-    _put(slot, SELF, view)
-    _put(slot, SOURCE, source)
+    slot = patched(play, {OFFSET * 4: GAP & 0xFFFFFFFF, ANCHOR * 4: play_view,
+                          ANCHOR_EDGE * 4: LEFT_EDGE, SELF * 4: view, SOURCE * 4: source})
     blocks.insert(plays[0] + 1, (IMAG, slot))
     menus.replace("View", template, join_blocks(blocks))
 
@@ -93,9 +87,7 @@ def bar_sources(menus, slot=0):
     """A slot's sources by bar: what it reads on the white ones and the dark one."""
     sources = {}
     for bar, prop in PROPERTIES.items():
-        sources[bar] = menus.allocate()
-        menus.add("SORC", sources[bar],
-                  join_blocks([(SORC, struct.pack("<III", POWER, prop + 2 * slot, 1))]))
+        sources[bar] = menus.bind(POWER, prop + 2 * slot)
     return sources
 
 

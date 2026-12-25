@@ -50,9 +50,13 @@ def is_release(text):
     return parse_release(text) is not None
 
 
-def _git(root, *args):
-    run = subprocess.run(["git", "-C", str(root), *args], text=True, capture_output=True)
-    return run.stdout.strip() if run.returncode == 0 else ""
+def git(root, *args):
+    """What git answers in the repository at root; "" when it can't."""
+    try:
+        answer = subprocess.check_output(("git", *args), cwd=root, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+    return answer.decode().strip()
 
 
 def newest_release(tags):
@@ -64,20 +68,20 @@ def newest_release(tags):
 def release_tags(root, *selector):
     """Release tags of the repository at root: all, or those `git tag`
     selects (e.g. "--points-at", "HEAD")."""
-    return [t for t in _git(root, "tag", "--list", *selector).split() if is_release(t)]
+    return [t for t in git(root, "tag", "--list", *selector).split() if is_release(t)]
 
 
 def inputs_dirty(root):
     """Whether the build inputs have uncommitted changes (the goldens
     aside)."""
     spec = [*BUILD_INPUTS, *(f":(exclude){g}" for g in GOLDENS)]
-    return bool(_git(root, "status", "--porcelain", "--", *spec))
+    return bool(git(root, "status", "--porcelain", "--", *spec))
 
 
 def git_version(root):
     """The version of a build from the checkout at root (module doc)."""
     root = Path(root)
-    commit = _git(root, "rev-parse", "--short=7", "HEAD")
+    commit = git(root, "rev-parse", "--short=7", "HEAD")
     if not commit:
         return UNVERSIONED
     dirty = inputs_dirty(root)

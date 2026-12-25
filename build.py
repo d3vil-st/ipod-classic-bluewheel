@@ -1008,11 +1008,8 @@ def find_input(directories, pin, what, mapped=False):
 
 @functools.lru_cache(maxsize=None)  # once per process: every set of a batch asks
 def git_revision():
-    def git(*args):
-        return subprocess.run(["git", "-C", str(ROOT), *args], text=True,
-                              capture_output=True).stdout.strip()
-    revision = git("rev-parse", "--short=8", "HEAD") or "unversioned"
-    return revision + ("-dirty" if git("status", "--porcelain") else "")
+    commit = bw_version.git(ROOT, "log", "-1", "--format=%h", "--abbrev=8") or bw_version.UNVERSIONED
+    return f"{commit}-dirty" if bw_version.git(ROOT, "status", "--porcelain") else commit
 
 
 @functools.lru_cache(maxsize=None)
