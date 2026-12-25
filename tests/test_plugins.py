@@ -504,11 +504,16 @@ class Builds(unittest.TestCase):
         source = (ROOT / "src/features/status_bar.c").read_text()
         first = int(re.search(r"CFW_STATUS_PROPERTY (0x[0-9a-f]+)u", source).group(1), 16)
         self.assertEqual(statusbar.PROPERTIES, {"white": first, "dark": first + 1})
-        for fw in FIRMWARES:
+        # The templates themselves need the firmware (skips without inputs/).
+        sys.path.insert(0, str(ROOT / "tests"))
+        from test_resources import _find_osos
+        images = {fw: osos for fw in FIRMWARES if (osos := _find_osos(fw)) is not None}
+        if not images:
+            self.skipTest("no stock firmware in inputs/")
+        for fw, osos in images.items():
             with self.subTest(fw=fw):
                 descriptor = json.loads((ROOT / "firmware" / fw / "firmware.json").read_text())
-                bank = menus.Bank((ROOT / "inputs" / fw / "osos.bin").read_bytes(),
-                                  descriptor["resource_bank"]["offset"],
+                bank = menus.Bank(osos, descriptor["resource_bank"]["offset"],
                                   descriptor["resource_bank"]["header"])
                 m = menus.Menus(bank, descriptor["resources"], menus.plugin_first_id(21), True)
                 statusbar.shared(m)

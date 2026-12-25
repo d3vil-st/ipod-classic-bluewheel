@@ -4,7 +4,7 @@
 For every heap-push profile (segmented resources, src/core/resources.c)
 this generates the UI resources twice from the user's own osos.bin: once
 whole and once segmented. Each segmented resource is then rebuilt the way
-cfw_install_resources does on the device -- its literal bytes plus spans
+src/core/bank.c does on the device -- its literal bytes plus spans
 copied from the loaded OSOS image -- and must equal the whole one, and no
 literal byte may be one the generator copied from a stock resource.
 
@@ -76,7 +76,7 @@ def _parse(source):
 
 
 def _replay(literal, words, image, load_offset):
-    """resources.c assemble(): literal runs and copies from the OSOS image."""
+    """bank.c cfw_bank_assemble(): literal runs and copies from the OSOS image."""
     out, position, i = bytearray(), 0, 0
     while i < len(words):
         size = words[i] & 0x7FFFFFFF
