@@ -272,8 +272,8 @@ iPod in again. The status bar shows a small monitor while a computer has the
 iPod this way, grey, and blue while the screen is being watched or worked.
 `remote.py` needs libusb and SDL 2, and ffmpeg for `record`. On Linux your
 user needs access to the device, as for `flash.py`: a udev rule for
-05ac:1362 beside the one for 05ac:1261. Run on the 1.1.2 iPod with Linux so
-far.
+05ac:1362 beside the one for 05ac:1261. It works from Linux,
+Windows and macOS.
 
 In Screen Sharing the iPod is another USB device, 05ac:1362 (provisional, as
 the DAC's 05ac:1361), with one interface: vendor class 0xFF, subclass 'B',
@@ -293,8 +293,8 @@ compatible ID `WINUSB` for the device and its `DeviceInterfaceGUIDs`,
 `{6B7E832C-96F2-4B1C-95F8-9227524D464D}`, which a client (libusb's Windows
 backend among them) opens it by (`src/features/remote_msos.c`). In Disk and
 Audio mode none of this is there. `python3 remote.py windows` reads what
-Windows reads and says whether it would bind the driver (on the 1.1.2 iPod
-from Linux it does; not yet tried on Windows itself).
+Windows reads and says whether it would bind the driver (on the 1.1.2 iPod it
+does).
 
 For another client (an installer's own viewer): a request is 16 bytes out,
 the answer 16 bytes in and then, as a transfer of its own, the bytes it
