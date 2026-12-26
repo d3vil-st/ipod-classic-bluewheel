@@ -1,130 +1,130 @@
 {
  "recipes": {
   "1.1.2/base": {
-   "bundle_sha512_256": "2adb9563837457fed5029ac930e806642a65e546dc969f4486400d2df15be40a",
+   "bundle_sha512_256": "e44327247f2a3edf33b9c82070ff229d5d3f0770ab16c6e49f744d881923e019",
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "eee1c416bf1382a59c1cd7fd0a8c000a94635b101f9af955bde42eb675e42135",
+    "payload.bin": "5c50fec4dca2212e030ff926b097c786e365c3a84ef0c0c16176edf94530fc2f",
     "plugin-albumyear.bwp": "c117e5481c4eaa29caee699f93f0ad3d80bef8b641dd4d1e63e0e5afcc99ff1c",
     "plugin-badge.bwp": "7167da9dc3e77808fcf1c1c22b5266bec76f8680b3d184c7e385649f59c5a36a",
     "plugin-battery.bwp": "d4fb0255eee6e0338c80bf9a86bff4664089d9c5793291263f55c94ad45cc9e8",
-    "plugin-ble-debug.bwp": "598d4a7c17fe39411589e91bb7ef48e160997ce08a77842101cedf5fae37eeeb",
+    "plugin-ble-debug.bwp": "5dc2dc8c366b0c6ce76d22b215c893ac1c2991eeed3d5d0421ce0900698c3d35",
     "plugin-ble.bwp": "bf04c19f273ed04235e6e3b6b49f9b8b7bc2cbf7c56a0fe0e938f529f0848c85",
-    "plugin-bt-debug.bwp": "0d15a225e63a655429c59f997774e841ae05d21b3be7bc930c411cdf8a5190cb",
+    "plugin-bt-debug.bwp": "e2c0326b44d60468ff137731e5a6d440d5321baed7d83eab559b6a93d33a7f75",
     "plugin-bt.bwp": "c0a53ab1d5a697344a37b77626e0d9ba28dad5c30d9c82c23e5da254bc1876ef",
-    "plugin-clicker-debug.bwp": "f0fc4aeeaf19718e5e518ec47e0c8096d653ca6e5f9a578e5c1481c137205302",
+    "plugin-clicker-debug.bwp": "2b404c68e5bdd1ae63ea05cf6d86440654b01ca8601129990d003f482fc50e23",
     "plugin-clicker.bwp": "bbfabed6d90b8bf452bbc09701ba702ab2d0b2cd912e0431a94ebaff98bb6797",
     "plugin-clock24.bwp": "6113dc28298aa35ec4abe2bed31b0983ccbb56032b95b347e674a1f365969ab5",
-    "plugin-debug.bwp": "c7d16ee9f9c02ba1cc9eeddfd8db252859b8040304935c21d482661ccaf2d605",
-    "plugin-formats.bwp": "459e6b9a48c9cb97a09bbe70458a0b68d2a1951e321a77992827323036d5bfd6",
+    "plugin-debug.bwp": "170f7ba10ae41f591626271e340624ef24708d174ecd81595ac552934a355706",
+    "plugin-formats.bwp": "57438ede27bf574d338ad0f0445f11dc695a7a527105ba75700fa1e20e9bbac5",
     "plugin-plugins.bwp": "bec0a0ddc1622c26b4f2f72c0d39b93040c3a40f6246b403267c517e596c0dbe",
     "plugin-remote.bwp": "580ee2ad2ce41431db2eeb926ad2073f8d8beac81651fd5e1a4a62f7dcdb3805",
     "plugin-simpleiap.bwp": "2704ab7e0b1321ea5b159c6aa1730bd0e5b620801f50994905c4ebe0befaf99d",
     "plugin-statusbar.bwp": "b1cba64f51042ec187f600adce406478e95333fcfcfedfa2c0c637600c39526b",
-    "plugin-sysinfo.bwp": "cfc30b5c42c1e170de2477091787513742fecfed55177f5c427ee26c9a9535a7",
-    "plugin-usbdac-debug.bwp": "9fc48f106c1a30960455a63b024cd659440ed4491fd4e419a7f9c309885ad811",
+    "plugin-sysinfo.bwp": "770939d78a0caf9cf781e60fe09d67bb46d19e4c68ead28636cea0ecc443bc98",
+    "plugin-usbdac-debug.bwp": "1b027aeb8eddf0625939abf4f37e6451f757275a169e9f6984825432ebb0c7fa",
     "plugin-usbdac.bwp": "69486509a5cf4ba27d4ce30e94d08a80acfbaa1dd51358e441f2bfd791e75843",
     "plugin-usbmode.bwp": "2a372591aea822614b18c0e7e268994ac1399a7d3026bc6d516e40bde0d28446",
     "plugin-waveform.bwp": "169496c6310ad7b7ef8792e43345dfb5835ddb37de316897da9ce2d67d2fdda9",
-    "recipe.json": "51f5c5c76ac83f428d69eff839bd8ca86e57a7e00125fa4bfdf6bddb66dfecab"
+    "recipe.json": "f831b63656e0e776e7ef592df269696d89980aeb745098e030b8fd9d8b640fdc"
    },
-   "patched_osos_sha256": "713e2ee5db320ace7446eadbc9a4d3a36e677bdf196aa9c5651384fcdd865017"
+   "patched_osos_sha256": "92c0abcd2da09a2b40240178797f1930f21f08f21d60aaa9f84c9f252ae0ee85"
   },
   "1.1.2/base+demo": {
-   "bundle_sha512_256": "29be53dd2e6eb43627f5b1cd7c8665bfe8870b6943911c8d3a5f8653665b1800",
+   "bundle_sha512_256": "458a456dc43411722b902ea29b2ac2aacbd94251765c0ac706c30e2a7c94bd49",
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "d23d7cce77b2dd2cbf253f1db21c4bfac3024a9ec2480f9cffc2c3c01355fc91",
+    "payload.bin": "bf6e93c807fa98e1727abe6b2e2d3f2b21f1c7c406368e6ac401670b0072eb87",
     "plugin-albumyear.bwp": "c117e5481c4eaa29caee699f93f0ad3d80bef8b641dd4d1e63e0e5afcc99ff1c",
     "plugin-badge.bwp": "7167da9dc3e77808fcf1c1c22b5266bec76f8680b3d184c7e385649f59c5a36a",
     "plugin-battery.bwp": "d4fb0255eee6e0338c80bf9a86bff4664089d9c5793291263f55c94ad45cc9e8",
-    "plugin-ble-debug.bwp": "5c2904b8e60b0618e073187a54da6c5f8eb38f73504e775a60935b2973323dad",
+    "plugin-ble-debug.bwp": "bae21566490c1e5a36abb8e77a5f7542b5b8c8d5af8378bad4896345f84526cc",
     "plugin-ble.bwp": "e901a3c60c291d2f7667c5daa2a35475e5cf1f039907d5fbdb4de2bf3856836d",
-    "plugin-bt-debug.bwp": "cb3f9d6c340dc15a98e69aa1737b2bca792b1cb27b0eb82eb81e92bdefb611f5",
+    "plugin-bt-debug.bwp": "184e822eb16ea831d7c7cab1bfd5eaf652499196de14082fe6cf7459758a8407",
     "plugin-bt.bwp": "faeb0e50ae41e14887b8873edf9bd32fe174f4f32f75e595f0344c465548598f",
-    "plugin-clicker-debug.bwp": "f0fc4aeeaf19718e5e518ec47e0c8096d653ca6e5f9a578e5c1481c137205302",
+    "plugin-clicker-debug.bwp": "2b404c68e5bdd1ae63ea05cf6d86440654b01ca8601129990d003f482fc50e23",
     "plugin-clicker.bwp": "bbfabed6d90b8bf452bbc09701ba702ab2d0b2cd912e0431a94ebaff98bb6797",
     "plugin-clock24.bwp": "6113dc28298aa35ec4abe2bed31b0983ccbb56032b95b347e674a1f365969ab5",
-    "plugin-debug.bwp": "c7d16ee9f9c02ba1cc9eeddfd8db252859b8040304935c21d482661ccaf2d605",
-    "plugin-formats.bwp": "459e6b9a48c9cb97a09bbe70458a0b68d2a1951e321a77992827323036d5bfd6",
+    "plugin-debug.bwp": "170f7ba10ae41f591626271e340624ef24708d174ecd81595ac552934a355706",
+    "plugin-formats.bwp": "57438ede27bf574d338ad0f0445f11dc695a7a527105ba75700fa1e20e9bbac5",
     "plugin-plugins.bwp": "bec0a0ddc1622c26b4f2f72c0d39b93040c3a40f6246b403267c517e596c0dbe",
     "plugin-remote.bwp": "580ee2ad2ce41431db2eeb926ad2073f8d8beac81651fd5e1a4a62f7dcdb3805",
     "plugin-simpleiap.bwp": "2704ab7e0b1321ea5b159c6aa1730bd0e5b620801f50994905c4ebe0befaf99d",
     "plugin-statusbar.bwp": "b1cba64f51042ec187f600adce406478e95333fcfcfedfa2c0c637600c39526b",
-    "plugin-sysinfo.bwp": "cfc30b5c42c1e170de2477091787513742fecfed55177f5c427ee26c9a9535a7",
-    "plugin-usbdac-debug.bwp": "9fc48f106c1a30960455a63b024cd659440ed4491fd4e419a7f9c309885ad811",
+    "plugin-sysinfo.bwp": "770939d78a0caf9cf781e60fe09d67bb46d19e4c68ead28636cea0ecc443bc98",
+    "plugin-usbdac-debug.bwp": "1b027aeb8eddf0625939abf4f37e6451f757275a169e9f6984825432ebb0c7fa",
     "plugin-usbdac.bwp": "69486509a5cf4ba27d4ce30e94d08a80acfbaa1dd51358e441f2bfd791e75843",
     "plugin-usbmode.bwp": "2a372591aea822614b18c0e7e268994ac1399a7d3026bc6d516e40bde0d28446",
     "plugin-waveform.bwp": "169496c6310ad7b7ef8792e43345dfb5835ddb37de316897da9ce2d67d2fdda9",
-    "recipe.json": "439f48eb8ac0d28b16c9b980268b7760d278a9e6d681e8767c4d60dfe9d59112"
+    "recipe.json": "5b0440f40fa87fb586acc91408f0c4444cc7ea598268fa382b35576f20897d37"
    },
-   "patched_osos_sha256": "773223fd1173ceae3e08ef75abd0b941b718ad3b8b358d7d8ee0bfb4194848b0"
+   "patched_osos_sha256": "c5503a43d26b6d748b08458a5781705e633c07d3212d731dc8980207171f6c06"
   },
   "1.1.2/base+lba48": {
-   "bundle_sha512_256": "2144ec42de49f59b0cc8651a36cdfc403554c7e4eb284fa4f481be2d325388ff",
+   "bundle_sha512_256": "733ddc8be4d906b6e5864444372922bb7689dcde540ebb189f9d1313494db9c6",
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "88ba6d40b6220bcb6ea2f44311c587bc6fe0cb60a3e98d94102219b86b6c8c75",
+    "payload.bin": "90004c4a75810ab4767c5e2eca4a11e2f84f0178ef423ba20e429493125d2d49",
     "plugin-albumyear.bwp": "c117e5481c4eaa29caee699f93f0ad3d80bef8b641dd4d1e63e0e5afcc99ff1c",
     "plugin-badge.bwp": "7167da9dc3e77808fcf1c1c22b5266bec76f8680b3d184c7e385649f59c5a36a",
     "plugin-battery.bwp": "d4fb0255eee6e0338c80bf9a86bff4664089d9c5793291263f55c94ad45cc9e8",
-    "plugin-ble-debug.bwp": "598d4a7c17fe39411589e91bb7ef48e160997ce08a77842101cedf5fae37eeeb",
+    "plugin-ble-debug.bwp": "5dc2dc8c366b0c6ce76d22b215c893ac1c2991eeed3d5d0421ce0900698c3d35",
     "plugin-ble.bwp": "bf04c19f273ed04235e6e3b6b49f9b8b7bc2cbf7c56a0fe0e938f529f0848c85",
-    "plugin-bt-debug.bwp": "0d15a225e63a655429c59f997774e841ae05d21b3be7bc930c411cdf8a5190cb",
+    "plugin-bt-debug.bwp": "e2c0326b44d60468ff137731e5a6d440d5321baed7d83eab559b6a93d33a7f75",
     "plugin-bt.bwp": "c0a53ab1d5a697344a37b77626e0d9ba28dad5c30d9c82c23e5da254bc1876ef",
-    "plugin-clicker-debug.bwp": "f0fc4aeeaf19718e5e518ec47e0c8096d653ca6e5f9a578e5c1481c137205302",
+    "plugin-clicker-debug.bwp": "2b404c68e5bdd1ae63ea05cf6d86440654b01ca8601129990d003f482fc50e23",
     "plugin-clicker.bwp": "bbfabed6d90b8bf452bbc09701ba702ab2d0b2cd912e0431a94ebaff98bb6797",
     "plugin-clock24.bwp": "6113dc28298aa35ec4abe2bed31b0983ccbb56032b95b347e674a1f365969ab5",
-    "plugin-debug.bwp": "c7d16ee9f9c02ba1cc9eeddfd8db252859b8040304935c21d482661ccaf2d605",
-    "plugin-formats.bwp": "459e6b9a48c9cb97a09bbe70458a0b68d2a1951e321a77992827323036d5bfd6",
+    "plugin-debug.bwp": "170f7ba10ae41f591626271e340624ef24708d174ecd81595ac552934a355706",
+    "plugin-formats.bwp": "57438ede27bf574d338ad0f0445f11dc695a7a527105ba75700fa1e20e9bbac5",
     "plugin-plugins.bwp": "bec0a0ddc1622c26b4f2f72c0d39b93040c3a40f6246b403267c517e596c0dbe",
     "plugin-remote.bwp": "580ee2ad2ce41431db2eeb926ad2073f8d8beac81651fd5e1a4a62f7dcdb3805",
     "plugin-simpleiap.bwp": "2704ab7e0b1321ea5b159c6aa1730bd0e5b620801f50994905c4ebe0befaf99d",
     "plugin-statusbar.bwp": "b1cba64f51042ec187f600adce406478e95333fcfcfedfa2c0c637600c39526b",
-    "plugin-sysinfo.bwp": "cfc30b5c42c1e170de2477091787513742fecfed55177f5c427ee26c9a9535a7",
-    "plugin-usbdac-debug.bwp": "9fc48f106c1a30960455a63b024cd659440ed4491fd4e419a7f9c309885ad811",
+    "plugin-sysinfo.bwp": "770939d78a0caf9cf781e60fe09d67bb46d19e4c68ead28636cea0ecc443bc98",
+    "plugin-usbdac-debug.bwp": "1b027aeb8eddf0625939abf4f37e6451f757275a169e9f6984825432ebb0c7fa",
     "plugin-usbdac.bwp": "69486509a5cf4ba27d4ce30e94d08a80acfbaa1dd51358e441f2bfd791e75843",
     "plugin-usbmode.bwp": "2a372591aea822614b18c0e7e268994ac1399a7d3026bc6d516e40bde0d28446",
     "plugin-waveform.bwp": "169496c6310ad7b7ef8792e43345dfb5835ddb37de316897da9ce2d67d2fdda9",
-    "recipe.json": "eb02685c02c4438b9ce4c7287247ae377579173687e12e54e3a20d80a376ee87"
+    "recipe.json": "243815b758d262ae228a7ae2af1d445f965d1b1f67dcf257949b33f0af316b2d"
    },
-   "patched_osos_sha256": "3072768ba4af2d138761dc4fb7d67f7a9a7077f67c73c7eaca224313ff89290a"
+   "patched_osos_sha256": "0af8c3eea0fc4f272aeda8eb3778ccf8e6c8f1acc3fd96f0662d3d9ebc8ecbdc"
   },
   "1.1.2/base+lba48+demo": {
-   "bundle_sha512_256": "d336b80d427d399973dab1de3f685437a2613021424f366efe5441920f1e8c53",
+   "bundle_sha512_256": "cd7074d00a4e8cd5b9a60a32aa453645436773bb927f7335f1d6e2bee7ad80c4",
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "aa66b9a2873110b39a0d87403f17063a442b7cfb0ae4245d6e6594268a790594",
+    "payload.bin": "c648c350a44cc2aeec6d9661578fd6ad9d76948b1e235a5f9f6394708f744654",
     "plugin-albumyear.bwp": "c117e5481c4eaa29caee699f93f0ad3d80bef8b641dd4d1e63e0e5afcc99ff1c",
     "plugin-badge.bwp": "7167da9dc3e77808fcf1c1c22b5266bec76f8680b3d184c7e385649f59c5a36a",
     "plugin-battery.bwp": "d4fb0255eee6e0338c80bf9a86bff4664089d9c5793291263f55c94ad45cc9e8",
-    "plugin-ble-debug.bwp": "5c2904b8e60b0618e073187a54da6c5f8eb38f73504e775a60935b2973323dad",
+    "plugin-ble-debug.bwp": "bae21566490c1e5a36abb8e77a5f7542b5b8c8d5af8378bad4896345f84526cc",
     "plugin-ble.bwp": "e901a3c60c291d2f7667c5daa2a35475e5cf1f039907d5fbdb4de2bf3856836d",
-    "plugin-bt-debug.bwp": "cb3f9d6c340dc15a98e69aa1737b2bca792b1cb27b0eb82eb81e92bdefb611f5",
+    "plugin-bt-debug.bwp": "184e822eb16ea831d7c7cab1bfd5eaf652499196de14082fe6cf7459758a8407",
     "plugin-bt.bwp": "faeb0e50ae41e14887b8873edf9bd32fe174f4f32f75e595f0344c465548598f",
-    "plugin-clicker-debug.bwp": "f0fc4aeeaf19718e5e518ec47e0c8096d653ca6e5f9a578e5c1481c137205302",
+    "plugin-clicker-debug.bwp": "2b404c68e5bdd1ae63ea05cf6d86440654b01ca8601129990d003f482fc50e23",
     "plugin-clicker.bwp": "bbfabed6d90b8bf452bbc09701ba702ab2d0b2cd912e0431a94ebaff98bb6797",
     "plugin-clock24.bwp": "6113dc28298aa35ec4abe2bed31b0983ccbb56032b95b347e674a1f365969ab5",
-    "plugin-debug.bwp": "c7d16ee9f9c02ba1cc9eeddfd8db252859b8040304935c21d482661ccaf2d605",
-    "plugin-formats.bwp": "459e6b9a48c9cb97a09bbe70458a0b68d2a1951e321a77992827323036d5bfd6",
+    "plugin-debug.bwp": "170f7ba10ae41f591626271e340624ef24708d174ecd81595ac552934a355706",
+    "plugin-formats.bwp": "57438ede27bf574d338ad0f0445f11dc695a7a527105ba75700fa1e20e9bbac5",
     "plugin-plugins.bwp": "bec0a0ddc1622c26b4f2f72c0d39b93040c3a40f6246b403267c517e596c0dbe",
     "plugin-remote.bwp": "580ee2ad2ce41431db2eeb926ad2073f8d8beac81651fd5e1a4a62f7dcdb3805",
     "plugin-simpleiap.bwp": "2704ab7e0b1321ea5b159c6aa1730bd0e5b620801f50994905c4ebe0befaf99d",
     "plugin-statusbar.bwp": "b1cba64f51042ec187f600adce406478e95333fcfcfedfa2c0c637600c39526b",
-    "plugin-sysinfo.bwp": "cfc30b5c42c1e170de2477091787513742fecfed55177f5c427ee26c9a9535a7",
-    "plugin-usbdac-debug.bwp": "9fc48f106c1a30960455a63b024cd659440ed4491fd4e419a7f9c309885ad811",
+    "plugin-sysinfo.bwp": "770939d78a0caf9cf781e60fe09d67bb46d19e4c68ead28636cea0ecc443bc98",
+    "plugin-usbdac-debug.bwp": "1b027aeb8eddf0625939abf4f37e6451f757275a169e9f6984825432ebb0c7fa",
     "plugin-usbdac.bwp": "69486509a5cf4ba27d4ce30e94d08a80acfbaa1dd51358e441f2bfd791e75843",
     "plugin-usbmode.bwp": "2a372591aea822614b18c0e7e268994ac1399a7d3026bc6d516e40bde0d28446",
     "plugin-waveform.bwp": "169496c6310ad7b7ef8792e43345dfb5835ddb37de316897da9ce2d67d2fdda9",
-    "recipe.json": "e0322cda80846e09f7ab73fba59c883b73dd1aca4aa1efd4354552e353748ddd"
+    "recipe.json": "672c65709c2b888d224169d481b5e808912c28f962e3385952d9a38b3b231464"
    },
-   "patched_osos_sha256": "f83778464120442a5ce9436d4e649aa09af008f2ae60e7ce3c1ac9645f6b58b8"
+   "patched_osos_sha256": "0a983897c02f027e0687080a5ecfce945dd8476dbf628d686529a65504e470ff"
   },
   "1.3/albumyear": {
    "bundle_stamp": "",
    "fingerprint": {
     "payload.bin": "69882eb81ce881b583a440ec39b0580a3a03e9532614bfcd359589cd4632f113",
-    "recipe.json": "664c9490f192ca1017d8e60d250dd189e1404b080073c2bfa1e969fc81934011"
+    "recipe.json": "f7c19a67ce5211ac06f44e9fbdda2bea2616678bbb33d614fe1938d731fc85c2"
    },
    "patched_osos_sha256": "1ff7f1f962127424abff3d77ee7c0708656c2e9f93740fcc0bd36e0fa68c1683",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
@@ -134,7 +134,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "9fa291f002221de79805d0a47c806336d7221eb59dcadebfbaf9dc30c1fe9159",
     "payload.bin": "c66f1cd8b8cda8908b6114ec15204f294ba75b5688700084729f6397848f81d0",
-    "recipe.json": "42ba4b722219f9c9c71042c1d234a2c122526a748f69f5038dff12e08890276d"
+    "recipe.json": "7eaa1ce039dd45549d4a688c94f0551d2dd6a5ccebee2e45891eaf5469cc5234"
    },
    "patched_osos_sha256": "a1c1e596f4d38ba2ee7c9c6c2d956df471b240ebb62512e916ddb1150a6b731c",
    "patched_rsrc_sha256": "39c79a693b7e95c6b4625d40e2a4e4636fa299b0141727a55d7b6286ad29c4b0"
@@ -144,7 +144,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "863ce1093cb991769cd64001e3e0ba056b05d14fa551d460475facf58c3eb9dd",
     "payload.bin": "70cc0409cf7df4034cd5c14742ccb4cb9c268cafe21fbdfa104780f952b66869",
-    "recipe.json": "cf68438f4d880cdce23b5ad6d391a6526f2052bcb0f2e5b395c541346be4b483"
+    "recipe.json": "f2009642c396d759ad3b188037316ec9dc973486824f341f526632ea62eab56f"
    },
    "patched_osos_sha256": "e961d8b0ae34503acaf6c806df436c2f92dfd2ad02ba27ed90e09cb856f1f8ed",
    "patched_rsrc_sha256": "5a5716da9b404e347aadeb2767d9f0376912d548cd3c04d336a9814aa30844f0"
@@ -154,7 +154,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "1586373b463f8d62d3598df711a391836065d48aafcc9e001a9e1c4a38165791",
     "payload.bin": "70cc0409cf7df4034cd5c14742ccb4cb9c268cafe21fbdfa104780f952b66869",
-    "recipe.json": "7883f1e89ade087c48f9e8e8e0fafd58ad6c002b8ac8b9d6df26cfd128ce9bbb"
+    "recipe.json": "206bd7b362f90cce98910409551df670638eeaf5ddf542c9e1a600e7cffcb600"
    },
    "patched_osos_sha256": "e961d8b0ae34503acaf6c806df436c2f92dfd2ad02ba27ed90e09cb856f1f8ed",
    "patched_rsrc_sha256": "61e3ec239cc62c76f85aa5cb07444996e7b02fc437467052b04b2be3f17851ea"
@@ -164,7 +164,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "449b8c03f9cf930a99a2dc134596863704849e6b5f98ca0c761e42c0be8ea6f0",
     "payload.bin": "abfaa5a12c3f7e1dcbdbc483cd17e02084f8c0d4139e59eb30cf4e626049a4b4",
-    "recipe.json": "62d966fb66d403643a959a5b7eeb3e5232fb8203500d97d4515ce1f724a74054"
+    "recipe.json": "90bbee3be66369664c3389aa1bbc744ea9dadf72381b488759139b919e7dc577"
    },
    "patched_osos_sha256": "87d108c5c7d637d1147a5b2c68690ac76d755a2279a9e2354c8a2fb90f121684",
    "patched_rsrc_sha256": "e1ad532f593f4f8f712fce91a00428b89c43f51ba36c3b8f871d4a73b49e706b"
@@ -174,7 +174,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "f484707c732230e6f2a8b457bd5783783545bff7f53d63769067a5b1b7e029d5",
     "payload.bin": "abfaa5a12c3f7e1dcbdbc483cd17e02084f8c0d4139e59eb30cf4e626049a4b4",
-    "recipe.json": "767245b68ff0d467af48e21a8407ce6af7d2a2b05202d9ae0ad54496f1c8146a"
+    "recipe.json": "82027707bb6587e79795b65d6adaa4c3e6484a05e0985ae667de7360b7d44d99"
    },
    "patched_osos_sha256": "87d108c5c7d637d1147a5b2c68690ac76d755a2279a9e2354c8a2fb90f121684",
    "patched_rsrc_sha256": "7901755073d3798a564e345986999d753bb82e3a16791c46914a3b6ef18ab7e5"
@@ -184,7 +184,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "449b8c03f9cf930a99a2dc134596863704849e6b5f98ca0c761e42c0be8ea6f0",
     "payload.bin": "abfaa5a12c3f7e1dcbdbc483cd17e02084f8c0d4139e59eb30cf4e626049a4b4",
-    "recipe.json": "e69add12eb86df12ff87dce3570e45272560a5f6228b62d9e26c6ed5dac33e53"
+    "recipe.json": "ae90dafa2cd40e50ba3e41942ce80a198ae8d032a49dc0c58ef1854546434a08"
    },
    "patched_osos_sha256": "c3d281c8afc0cfb5cc0b4959e39100778668ef8f4c47d079762b9ca36e1c11d1",
    "patched_rsrc_sha256": "e1ad532f593f4f8f712fce91a00428b89c43f51ba36c3b8f871d4a73b49e706b"
@@ -194,7 +194,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "f484707c732230e6f2a8b457bd5783783545bff7f53d63769067a5b1b7e029d5",
     "payload.bin": "abfaa5a12c3f7e1dcbdbc483cd17e02084f8c0d4139e59eb30cf4e626049a4b4",
-    "recipe.json": "da2ba3e8fa75a2e2a4279b6d24dffcd2e83724d17bc9b0bc19744891acad9bdc"
+    "recipe.json": "6966c3d3574375284e8c32a97044360fa4eb26344bfbbe7a884b592f73d37363"
    },
    "patched_osos_sha256": "c3d281c8afc0cfb5cc0b4959e39100778668ef8f4c47d079762b9ca36e1c11d1",
    "patched_rsrc_sha256": "7901755073d3798a564e345986999d753bb82e3a16791c46914a3b6ef18ab7e5"
@@ -204,7 +204,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "442a0aadafb6ec3be002b40dd5e52a06f6edf10db419a37bd90e641839a636bf",
     "payload.bin": "44125e0b0d05be16c28de2833140d5f3582d733c51b78c147f46b308a3f36f12",
-    "recipe.json": "2ed0e7003bb57368176bda513361cc4d97e724f9afc78efc668deeee25592bbe"
+    "recipe.json": "20e17d3d9b93133f2b01aff63b3f341b22833d685da3925f3d21d9b2a1d3e83b"
    },
    "patched_osos_sha256": "77da87d72c3412ac4fc2c8df2b12c44ef3469d2c50e487381d87d18d5e88a980",
    "patched_rsrc_sha256": "eee8b27107d09485c69f7b7863848baace7300747127b486b67e90f55ab26005"
@@ -214,7 +214,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "d37708437453038d6533320c2df0dcd684c0572804afbe7bf9e774435660a257",
     "payload.bin": "44125e0b0d05be16c28de2833140d5f3582d733c51b78c147f46b308a3f36f12",
-    "recipe.json": "8f1cc6ad1926cdc0c734a2e79e78e945c7e6bbfbdea442909c18fee7764e70c9"
+    "recipe.json": "ad2635dce71e9f1bcc66d170f0a56d0c6c7da5d1f2dd1534ade618823d41c9e5"
    },
    "patched_osos_sha256": "77da87d72c3412ac4fc2c8df2b12c44ef3469d2c50e487381d87d18d5e88a980",
    "patched_rsrc_sha256": "c5cc04c2129fe6cc11b85b1fa9ca77ecd7377887ec8a39e0693d82c6dc925ed6"
@@ -223,40 +223,40 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "1027504919c66ec8dc589900f6b47b5f57a47f00d9c2843f6f710e9165b45037",
-    "payload.bin": "457e3918d3fb814b660b8527d83f01580de9ef32bfe1de8b3eb99a5cb7a9eefe",
-    "recipe.json": "c6fd98aff71e507b4e5edb846096b03f114da5870e30d5f57ea6b7215dd62489"
+    "payload.bin": "3c0420846f0428cbdbb0426cd4a8d5c26d79a332c6cf13384e2a5a65605d8dea",
+    "recipe.json": "88cf37c88f38eff4a1279a98db081b71a46a423d63608b4b25dceafffffa563e"
    },
-   "patched_osos_sha256": "3738aa23b941745350900179b7ca857863d3f31863fba9bf8afcd0f3c4755c8c",
+   "patched_osos_sha256": "6687f2316c40662b9a89fee555989bcf865ff8094fc43a510b49730b08916fb1",
    "patched_rsrc_sha256": "5f47e664735215e94bca32fe3abb042b60c52658c488590036b6dd60b4cb29b3"
   },
   "1.3/albumyear+bt+clicker+formats+nowplaying+rating+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "830a7d18c92bac0732539d57fbbc95d317f47a00211e225bfb9a53a378735bca",
-    "payload.bin": "64e00698e45aa8e4515e18d2df5808f08c7d1c45297d7cdafa54ed302666f474",
-    "recipe.json": "3543c6b7c985db7262940c57cc28e1f1848f89ca3c44528c4471d212ca6be032"
+    "payload.bin": "991ac5c2d257f6a74c7a25e5793bf5ef5a3f937d52cfff69394facf014635607",
+    "recipe.json": "d135ea42b6c3d56be4e93ab9166367a3a5804fce7fd7ced9b0ed5f20483b9c9e"
    },
-   "patched_osos_sha256": "bb300909eeeee63d9e9fb4bddfa947c9513a7087b5c40ff71ee35c02ac80886b",
+   "patched_osos_sha256": "419848f6c70b668cc0d22d42ef8e84a5168e4786c3a3a5ef30929ba91ca973ad",
    "patched_rsrc_sha256": "5b0e05332815ec84eaabbd9db98344da611f4fd7c024ebfb8174eff300517e99"
   },
   "1.3/albumyear+bt+clicker+formats+nowplaying+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "6445a11c867f00d219d1dea3ae699552448905f1f3b1386d4a8e4800b8e9e235",
-    "payload.bin": "04551b8d34d48ea694642c8d952846165751f85e61975a504da8db0b5fbbb8c5",
-    "recipe.json": "575d2870e7460abaf30bfd539ee690a529e3a57971c5b9daa32846aac5fec5b9"
+    "payload.bin": "33568167a017c363b962ea8a23d506d16aa842867a658fac4035a4e2a9e92295",
+    "recipe.json": "8f62939e9e1c5d603edffecb39588673242edeac7174851e2376888661c3b7eb"
    },
-   "patched_osos_sha256": "1483be7b54abe2921c042e22425e0228d83bddcefdca276d0ffc0b451aea3286",
+   "patched_osos_sha256": "f4766c17efd8a9ea287ff888d96b4f7acd239d8e283b191a0a45e8da2a2a2583",
    "patched_rsrc_sha256": "85a3f9a7e3c7dd8b2a4b7c28f318b7cda3e2594c8429006997a2cb001226bb79"
   },
   "1.3/albumyear+bt+clicker+formats+nowplaying+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "b2974ceb2327952e773fe1dfd0d808c911c0fc380540ba3c1801551cabaaa2c1",
-    "payload.bin": "dc83bdf92dee48bbf6e982d616d3acc920ce7d192301f64fa09500a59f85587e",
-    "recipe.json": "82d127d11f59b65bbebd6cecc03deb9489aa52eb56c397dee58e1ad7cc53f6c4"
+    "payload.bin": "f1c6ed63c04c24298ad01197d2b9b2e42fef3ea2041378c2ef9d2b325b0f83b3",
+    "recipe.json": "8a558e0a3af0f7598b743899ea866df8df436dd0d7708795c9c7e868e59794a9"
    },
-   "patched_osos_sha256": "7206f605d9e805bb4188ec26e92cdd83a59397c7e0723d772f31faff7136fa55",
+   "patched_osos_sha256": "2708d7e30d985cfe401cc7b7dbac63c74775bdd6d6d36d31e103382f52e5ce05",
    "patched_rsrc_sha256": "5919a8ce775fdacd02ecd92375d8616cd1512cc25208988ad457d024040af888"
   },
   "1.3/albumyear+bt+clicker+formats+rating": {
@@ -264,7 +264,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "442a0aadafb6ec3be002b40dd5e52a06f6edf10db419a37bd90e641839a636bf",
     "payload.bin": "44125e0b0d05be16c28de2833140d5f3582d733c51b78c147f46b308a3f36f12",
-    "recipe.json": "a0b14ef057a61c7bc7e768ce66f59b1b40aeb02954814aac30c45e4f134da63c"
+    "recipe.json": "9bca28b12faca7f866a1fca6cb35b32907d3f97daa011c5093c6cbc5b72e587a"
    },
    "patched_osos_sha256": "f9190a9791d6e6941abdec764f3ce5bcde1049bc065618515105f4000d4438ef",
    "patched_rsrc_sha256": "eee8b27107d09485c69f7b7863848baace7300747127b486b67e90f55ab26005"
@@ -274,7 +274,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "d37708437453038d6533320c2df0dcd684c0572804afbe7bf9e774435660a257",
     "payload.bin": "44125e0b0d05be16c28de2833140d5f3582d733c51b78c147f46b308a3f36f12",
-    "recipe.json": "6a5684f42fbab65a04d58da8ae1a1eea80208c5d391da40244a1c48515c6e7d1"
+    "recipe.json": "64f8d5ab0a024d1ba6669e65225ec7c25af1d7c77cc723682ba139451ff30b97"
    },
    "patched_osos_sha256": "f9190a9791d6e6941abdec764f3ce5bcde1049bc065618515105f4000d4438ef",
    "patched_rsrc_sha256": "c5cc04c2129fe6cc11b85b1fa9ca77ecd7377887ec8a39e0693d82c6dc925ed6"
@@ -283,40 +283,40 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "1027504919c66ec8dc589900f6b47b5f57a47f00d9c2843f6f710e9165b45037",
-    "payload.bin": "50675c0d6f55685c776d69e02c3f612055343ce97c087c7e0118de6e57155b64",
-    "recipe.json": "30a8ba6c967ea5ba9a09a6e0f2da12965fb03b004276dce1252615925860349c"
+    "payload.bin": "54e3c67eae22e25cd9ce573b6dda50177a036edc182e75836f15b78ac8405bd7",
+    "recipe.json": "3089608d274ace9d7a6fc44db219575eb13fd156b31a4a1181fed91a509bd246"
    },
-   "patched_osos_sha256": "e077b9c2d94f19236a6f58aff173a5b3c4843894ca7aab8b1894ede53149e879",
+   "patched_osos_sha256": "ea83d64ec6008b1a49fadea288b64e4a2018dfb6a9f54424e8d051c6f66eff5c",
    "patched_rsrc_sha256": "5f47e664735215e94bca32fe3abb042b60c52658c488590036b6dd60b4cb29b3"
   },
   "1.3/albumyear+bt+clicker+formats+rating+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "830a7d18c92bac0732539d57fbbc95d317f47a00211e225bfb9a53a378735bca",
-    "payload.bin": "bc36a9f37c66d967e15c811160f02ff7824e35122f1bc763bbbac6f870837f87",
-    "recipe.json": "f223af929ae1205fcfca6d875a7fb587118547df1fbc6cda7d3e13d538b99209"
+    "payload.bin": "b0e4c056bded4601f7d0fcf3f46a8646037d50d02ea4a4b1994e8d9ac2604a73",
+    "recipe.json": "1f6269d072f53a479654faae26736e3c2ed9d6f50fe78e6d23f79f5ad07ef17a"
    },
-   "patched_osos_sha256": "cbec1b5bbae3a92e229411f183371efb1f2c5d880d5b1e8de11762bd79c65083",
+   "patched_osos_sha256": "a1233982e60ebae089a753dbdb77a7be8f5486165be78f40e7fc349674d77003",
    "patched_rsrc_sha256": "5b0e05332815ec84eaabbd9db98344da611f4fd7c024ebfb8174eff300517e99"
   },
   "1.3/albumyear+bt+clicker+formats+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "6445a11c867f00d219d1dea3ae699552448905f1f3b1386d4a8e4800b8e9e235",
-    "payload.bin": "a88585587c1a5d47b860be85efec4cacf831811f8e9ed29fdb6049606ceabbfb",
-    "recipe.json": "264afe8452c5e1823d38bdbc571c2bcae894202e332928995226be76b92a162e"
+    "payload.bin": "2156df2abdac5a4464a919f1b2acb3a1170bf41827cea3b10aceca12251b7a72",
+    "recipe.json": "5228d420d4167939793971b30c0a10074e8af9c9193e427d55446a11d69644f6"
    },
-   "patched_osos_sha256": "6bb71acc2940537daf389d8f9080b48695a9d7bce7d85a009dca6d1d63279a00",
+   "patched_osos_sha256": "48de24d8f4ab2714f9b7c20d98589a9dbad3924a904806fb10f68d9fd6e4d64a",
    "patched_rsrc_sha256": "85a3f9a7e3c7dd8b2a4b7c28f318b7cda3e2594c8429006997a2cb001226bb79"
   },
   "1.3/albumyear+bt+clicker+formats+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "b2974ceb2327952e773fe1dfd0d808c911c0fc380540ba3c1801551cabaaa2c1",
-    "payload.bin": "a77d4215ca7cb3c6cfc5bef7832c9f8a87b847702c4620392d9baab73defabea",
-    "recipe.json": "7032f29f78dc60116493036b10a9d27c6a7be964990eb13ecdabf116c238f3ab"
+    "payload.bin": "a11d2ef2ea8c9704f9fbc6dc20c8ae922e2f44a36f57059c15a31654cc2b6d86",
+    "recipe.json": "f586f222748d134fa8f09b97b4f4d43dd3f20702d008663ca996c6fb689719b2"
    },
-   "patched_osos_sha256": "1f332e979332da21da86161c7ed012cdbc77d0606e148cd7fbbd7c4196a991fb",
+   "patched_osos_sha256": "5dffc7933e666cae20a9c6e8845ffff00c3ce241ee0b81bd7ad04a05b0017e44",
    "patched_rsrc_sha256": "5919a8ce775fdacd02ecd92375d8616cd1512cc25208988ad457d024040af888"
   },
   "1.3/albumyear+bt+clicker+nowplaying": {
@@ -324,7 +324,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "863ce1093cb991769cd64001e3e0ba056b05d14fa551d460475facf58c3eb9dd",
     "payload.bin": "70cc0409cf7df4034cd5c14742ccb4cb9c268cafe21fbdfa104780f952b66869",
-    "recipe.json": "28adabcc2b623738513fa453658a004dd55462f8a653ca89005aa22f3c46765a"
+    "recipe.json": "a3d1193080f28ceaef5fab1a0e2a930cc3635f45a05870e2c285096c166533e6"
    },
    "patched_osos_sha256": "c91dca6cd37a5733d7af5f42a6a92c99989856637de438906b3a367089a7505a",
    "patched_rsrc_sha256": "5a5716da9b404e347aadeb2767d9f0376912d548cd3c04d336a9814aa30844f0"
@@ -334,7 +334,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "1586373b463f8d62d3598df711a391836065d48aafcc9e001a9e1c4a38165791",
     "payload.bin": "70cc0409cf7df4034cd5c14742ccb4cb9c268cafe21fbdfa104780f952b66869",
-    "recipe.json": "a7c7dd959eca40c6b0c912d815f90247d3f6a54b400c59b9dc07fa2f572c27c1"
+    "recipe.json": "3e57049b337ddc154af2033f8f01ae76714480932c08e65ac4914b783423eb2e"
    },
    "patched_osos_sha256": "c91dca6cd37a5733d7af5f42a6a92c99989856637de438906b3a367089a7505a",
    "patched_rsrc_sha256": "61e3ec239cc62c76f85aa5cb07444996e7b02fc437467052b04b2be3f17851ea"
@@ -344,7 +344,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "2b5f92120da9fcaba258a5ed7890c8b68720c0778f034d4c0e44b71b677f14ae",
     "payload.bin": "90856b297b5919c4def41400673798c88475cc60603806ec9f4b3fa0c38d52a8",
-    "recipe.json": "d76dbee38e06b27e47d0c9c7e4e37ec0bb3b215461c847c64a6b09dae9dda231"
+    "recipe.json": "21cec9b50d74ac2cbb855c3f8bb1e69e5db76d766f9b6c825d9133cd56ccfad9"
    },
    "patched_osos_sha256": "7286ec1c5875aa845d8c56b34cdc46dca72b71ceb66eb975ed6a428b2a377ff4",
    "patched_rsrc_sha256": "44a986addded38bc8632ad58d9917fb48450c2baad6b90d2d730263b4825bd21"
@@ -354,7 +354,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "b87a8cc3bfaac8e58e6d6c283078c7ac58af522cd3c77ce9f508e1040a7b8ed5",
     "payload.bin": "90856b297b5919c4def41400673798c88475cc60603806ec9f4b3fa0c38d52a8",
-    "recipe.json": "dd70606fec29b5284d197183f0d0b43c1854f9613b25ec19d5c11e16b47a4d68"
+    "recipe.json": "f9a22bfcfc986e4e354be30925cead2e5c8f202b3daac94c18341289b0cc5bd9"
    },
    "patched_osos_sha256": "7286ec1c5875aa845d8c56b34cdc46dca72b71ceb66eb975ed6a428b2a377ff4",
    "patched_rsrc_sha256": "1abd4870b6c15afc12c5c037a80d1324f42d8b6f2b2f4043a91e622ba339d5b7"
@@ -363,40 +363,40 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "94145333569739a0bc95df5c10b694d229e93a84005ec4102ca588576ef5c2dc",
-    "payload.bin": "42d4c636b89c8741f83f1422d35cfeaa0b8ca019dfb114d0e04de02922a5fbc3",
-    "recipe.json": "7eb13abdaa9bffdff2c5a2e2e898208627adbf3bc2701556870e320f9f9e044b"
+    "payload.bin": "9b5274fee914a3a4a8b61f6d05bd3361dfc7916ca16bc8f8167ff439b03a4606",
+    "recipe.json": "6b65420d43ff21fd44622f13e38a9482ee95c0e570cd6e7fbc257cdaa426d7a1"
    },
-   "patched_osos_sha256": "55837bc8b4989da2ccc33946b9a1b1c26c91d4a952e709b1a5b1072c9319ed2c",
+   "patched_osos_sha256": "9a1d46a5feee90897bc4061508bd3cb2a358412f772c452bd21a2924216a5d08",
    "patched_rsrc_sha256": "692bc0f8200e07ef1fb271bc4aa58fa17f36b4af738e60eee49f166cf0db4644"
   },
   "1.3/albumyear+bt+clicker+nowplaying+rating+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "530febd5a1e65be6054c73405ccbf46abadb145b21c80894954dc9f239320113",
-    "payload.bin": "4efc712dca6191cddf2d02527a5826d2c0e0f8ca2fa767b57a1e46a29eb96d9e",
-    "recipe.json": "5199348ca259ccf52b99e7afaeb522d35753840998dceca393ef3e3eba6a22ea"
+    "payload.bin": "b89809992fcb24acc24ef2d56efe4b8ee1b21a58fbe231438ad235e6057b7d99",
+    "recipe.json": "0c82506d2771d66abfda40753f92dc3e6078e12ce93899b3c9347c80656ec736"
    },
-   "patched_osos_sha256": "aa319d7bf48e08460de35d798ccd14501e06a4de840fc4f6fd29264c461046d1",
+   "patched_osos_sha256": "dff539448919cf42b429024207017e2522c1bc609b8b1cab7b055aad74934cde",
    "patched_rsrc_sha256": "9c6d243f2fcddfeca8cf59d4b3197e778a404d6bbaeb086c2bb5427b602037e3"
   },
   "1.3/albumyear+bt+clicker+nowplaying+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "846060bca474331c292108505ea0185646d5b953ba78f698c9b585234b7aabc9",
-    "payload.bin": "4da6ecb2c9fe5b4072e422c6efff64ef8f6fbd60949147cf3b905a67eb307363",
-    "recipe.json": "f47041ddabc2ca41bc909067ea501984654d87482c3926b6846909f65c6616f5"
+    "payload.bin": "6040f7cfbaeeb54f25afc277dee87fdc7a606466e6a3106fa88ba63d223fb22c",
+    "recipe.json": "5b56c9256710c8dd5193beb5a0c56b3ec3f6a1fbeb533882c77be720a7949793"
    },
-   "patched_osos_sha256": "14481312c2595e372f4f95233c826d22ca0f1dd42e8e4312520aaa6607a03dba",
+   "patched_osos_sha256": "90e24989d882c1a693cdb11f26622d06668c008968e2f62f72e93891168b0953",
    "patched_rsrc_sha256": "d2fd044d0f24df4a92664731d4907bd950963c58e45ef12f04ca198c22ab5495"
   },
   "1.3/albumyear+bt+clicker+nowplaying+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "d1f5757c7e9daae975406723ed63070231c8717e55d8bf5c363737ad9edf4b28",
-    "payload.bin": "92b617fb4dc3b64e8274ae27603543b5de8d89f5ed8ade533b6a69d3af80133b",
-    "recipe.json": "b7d7e291983caa4fa6b89ef65ea87547aa37189e34bd88e5329b35c785aede28"
+    "payload.bin": "af9077aab1395102042a4a5c2edfe2e2328b30c444aeb6bede40608ecdd45299",
+    "recipe.json": "8646a597a4804628828d1f8b2e5a6dc45cf7ebbcdfb2e437c3bafc0ec5347dbc"
    },
-   "patched_osos_sha256": "016d129cacd4af9c27bd58312cd6d8b88a588baf607ef263fac62d3c8ef1daf7",
+   "patched_osos_sha256": "7931d6b419673d7310ed34f400ee779d4a64fb9ec2f71b9f82baa54cca5184a3",
    "patched_rsrc_sha256": "bb5ebdea50f4da721ea3fb5a19395692c8999ce67cda0fdfd0990a9a9c83dbc6"
   },
   "1.3/albumyear+bt+clicker+rating": {
@@ -404,7 +404,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "2b5f92120da9fcaba258a5ed7890c8b68720c0778f034d4c0e44b71b677f14ae",
     "payload.bin": "90856b297b5919c4def41400673798c88475cc60603806ec9f4b3fa0c38d52a8",
-    "recipe.json": "0fd8d678acb003c4e1a903501048fec4a62ff23caa59a1b8e8bbe8026d478465"
+    "recipe.json": "f7d7beb9c1c813aa0759ea617265d3dd34b098692ae18dac71e129b8f20d30ea"
    },
    "patched_osos_sha256": "b297101f151c099b6a20685a4a4c4352ab5d280fc29e2da3be26de4e09ebcb0a",
    "patched_rsrc_sha256": "44a986addded38bc8632ad58d9917fb48450c2baad6b90d2d730263b4825bd21"
@@ -414,7 +414,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "b87a8cc3bfaac8e58e6d6c283078c7ac58af522cd3c77ce9f508e1040a7b8ed5",
     "payload.bin": "90856b297b5919c4def41400673798c88475cc60603806ec9f4b3fa0c38d52a8",
-    "recipe.json": "20c71649611583cb56e1667e25dc513105ba64ad110ad318367e394eee622164"
+    "recipe.json": "f6ec5743a6043cfe599c926307f037a64f0e59b1d306a5891f7800bd2651876e"
    },
    "patched_osos_sha256": "b297101f151c099b6a20685a4a4c4352ab5d280fc29e2da3be26de4e09ebcb0a",
    "patched_rsrc_sha256": "1abd4870b6c15afc12c5c037a80d1324f42d8b6f2b2f4043a91e622ba339d5b7"
@@ -423,40 +423,40 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "94145333569739a0bc95df5c10b694d229e93a84005ec4102ca588576ef5c2dc",
-    "payload.bin": "a347f1759619f27a979c7e729e7c278dde4673bd228a888ce7089ea1acaa3d47",
-    "recipe.json": "2b6e55f3bd416ac48f7a93d2bf110acda8de7dfec96bf9f24c63f6b041262a8d"
+    "payload.bin": "139527544e312d98768ed5870504078cc76371678176b7248b3c46d183c1f3fd",
+    "recipe.json": "2043ce0e2fd966085bc97f4e7520e6a5511fe43b09cccafeb70d39f56c5bfacd"
    },
-   "patched_osos_sha256": "2ca26f018b94ff22212785fa1895f0629ab89eebb01d9ac9f23c3f20ed498f22",
+   "patched_osos_sha256": "ec5f7971ccd27908b7efa8b8961c52b096854a4850c14522f965cef8ef832699",
    "patched_rsrc_sha256": "692bc0f8200e07ef1fb271bc4aa58fa17f36b4af738e60eee49f166cf0db4644"
   },
   "1.3/albumyear+bt+clicker+rating+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "530febd5a1e65be6054c73405ccbf46abadb145b21c80894954dc9f239320113",
-    "payload.bin": "03463898d58f59c7c60e94d1b16712032ed4048a62679189d10abc6b55d3ce7f",
-    "recipe.json": "f3f6212994b81758fac76f9d2784de4966b3e361cf43415d9b35cb5d30ae0eec"
+    "payload.bin": "f16c8239507c65527da2e57982238b6e726c9248e9f1455b0185a3047eb88b30",
+    "recipe.json": "8d5f47a2324ac42eb20f55664a23b298d90e5df0f8f215529203bd40a3442816"
    },
-   "patched_osos_sha256": "3a109ab52ab9b6190a50bba58f4e0bac99070574892475a35d26b5de925ea43f",
+   "patched_osos_sha256": "ea82e24938d5e2fa2c036a19cc66af37003c901d2c1b7c46e60afbccee1dd7ee",
    "patched_rsrc_sha256": "9c6d243f2fcddfeca8cf59d4b3197e778a404d6bbaeb086c2bb5427b602037e3"
   },
   "1.3/albumyear+bt+clicker+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "846060bca474331c292108505ea0185646d5b953ba78f698c9b585234b7aabc9",
-    "payload.bin": "269d19685806b67fa7f4e88d0b8c9b673f819912a65d5cfa8fa2c9761dda6efd",
-    "recipe.json": "26db83b2db7de06bb83bb071d2f62eb79e3af09e59868c0589ea3a822691af3c"
+    "payload.bin": "4830b6395c007367e65a21d189f1a26ed98e43261288d7409b87dd728632c1fe",
+    "recipe.json": "4f1c27c6deb66bf5921e40268d570e2e9012f2980cd450c7eda987c0f70dc314"
    },
-   "patched_osos_sha256": "c1c7369abc00a204749e70bebc30bf5a0c80bd903422981b1643bb7e22565aee",
+   "patched_osos_sha256": "9706c71033af3dc529f4ebd2d8b1ced8fb7ef57c9ca238a22041fa1cb75b628b",
    "patched_rsrc_sha256": "d2fd044d0f24df4a92664731d4907bd950963c58e45ef12f04ca198c22ab5495"
   },
   "1.3/albumyear+bt+clicker+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "d1f5757c7e9daae975406723ed63070231c8717e55d8bf5c363737ad9edf4b28",
-    "payload.bin": "c610d5aa5a2ed8ff3e896cf6f051e365ec9b4fe834c5388f9a66ca89e6de6e4c",
-    "recipe.json": "8803f3d8d7e401ad4338dcb0bb04f00c3a4f916cb04953c79f047e4cacda31c5"
+    "payload.bin": "aa7b1f75d8aa879f576296fca37965703550da8cb64faae7b934227a2dc8bb02",
+    "recipe.json": "c0088647de8fe14f4c3ceabe680e92bfcbaaadbba5eba6513b5404ccfd32bd59"
    },
-   "patched_osos_sha256": "a968d728c4dbdd3a4cda08165f2560fabff69aa1b4f516addd3db5998c784f63",
+   "patched_osos_sha256": "6c4143fb5d8933a071acc2c90052b9a941fee926a74db417233a29f011692f5f",
    "patched_rsrc_sha256": "bb5ebdea50f4da721ea3fb5a19395692c8999ce67cda0fdfd0990a9a9c83dbc6"
   },
   "1.3/albumyear+bt+demo": {
@@ -464,7 +464,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "a6cd511875bec8657dc2f968602e54ed8821d0c0d66a6671c3b4b8eb5d6d5984",
     "payload.bin": "c66f1cd8b8cda8908b6114ec15204f294ba75b5688700084729f6397848f81d0",
-    "recipe.json": "a4775e2a4f7a1933238cf4742a36758ef2175cbf458ec969afeac9b2304a8762"
+    "recipe.json": "3d19219b057d6d27e348560f6cee72fd8e72afe60ebb428d11b31fe058bd5028"
    },
    "patched_osos_sha256": "a1c1e596f4d38ba2ee7c9c6c2d956df471b240ebb62512e916ddb1150a6b731c",
    "patched_rsrc_sha256": "867cf18c9903edcdae71e58e229df868bf437e59b383c1058b42956d98797955"
@@ -474,7 +474,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "e0e6da22854771758f0e87935dc63feaf4296da1ab4c573030c968f606124af7",
     "payload.bin": "9cb403bdc1721de6a475b5bb18d4975f2f07b2e5fa6cb203c4a8a26c3dcb10a0",
-    "recipe.json": "d0fb17c259212084d07b792622b6d8a5efb015430f5aa842af9969ce312f7e90"
+    "recipe.json": "964d4c42e14e50d7c7ee2018bfda474236021664e774a17210833ff83cc2257c"
    },
    "patched_osos_sha256": "faf8795c09df464c95f09bc65bcc68b79079df7ee8d376a48c6ac8082716bcf6",
    "patched_rsrc_sha256": "dfc063723b43c76a383059aef8378bb4a6a2dfe2aa5e91ef6082704497cbd799"
@@ -484,7 +484,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "851204d3ee3112524005885e9464a8370cccd478c90b023650e7404e8eb49983",
     "payload.bin": "9cb403bdc1721de6a475b5bb18d4975f2f07b2e5fa6cb203c4a8a26c3dcb10a0",
-    "recipe.json": "ba4c14bdee9aeba26e329bebe0f28c14146dff42fee16eae1212c7ff5314ba5a"
+    "recipe.json": "e765eca2d353fe6c7332a2c4c604d8112d1458f2aed9f8f1c9c51365d1ccd0c1"
    },
    "patched_osos_sha256": "faf8795c09df464c95f09bc65bcc68b79079df7ee8d376a48c6ac8082716bcf6",
    "patched_rsrc_sha256": "2b310c170b1bbe2181859bef64d6477b12e5a531bf09d3d294469079ed78d155"
@@ -494,7 +494,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "e0e6da22854771758f0e87935dc63feaf4296da1ab4c573030c968f606124af7",
     "payload.bin": "9cb403bdc1721de6a475b5bb18d4975f2f07b2e5fa6cb203c4a8a26c3dcb10a0",
-    "recipe.json": "6584518cfe4f8cce8214ad4a957a8bbba20a0f8404238f3efbcbc38e7b9a6272"
+    "recipe.json": "0116359a4c6e1a273a87f7ae1bd7a564f4295a5f9b33df2db02e3cc85141a8e2"
    },
    "patched_osos_sha256": "7e5fdc0f7872326134c8f8fe719c02b26d403ce348252c10045742dc3fc2cf5a",
    "patched_rsrc_sha256": "dfc063723b43c76a383059aef8378bb4a6a2dfe2aa5e91ef6082704497cbd799"
@@ -504,7 +504,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "851204d3ee3112524005885e9464a8370cccd478c90b023650e7404e8eb49983",
     "payload.bin": "9cb403bdc1721de6a475b5bb18d4975f2f07b2e5fa6cb203c4a8a26c3dcb10a0",
-    "recipe.json": "f4fc17d0f8c75382bac17988f3d7f927795d7064dcbf51e800ae24aa581a96c2"
+    "recipe.json": "782dd3be7dcdbc1256cc362b50e3f58f1bd03724b573cbc9df886a235a1f4157"
    },
    "patched_osos_sha256": "7e5fdc0f7872326134c8f8fe719c02b26d403ce348252c10045742dc3fc2cf5a",
    "patched_rsrc_sha256": "2b310c170b1bbe2181859bef64d6477b12e5a531bf09d3d294469079ed78d155"
@@ -514,7 +514,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "102b9627ec3e1e9e4986fe49f75caf62bd7c9e1d350eb90042d58aff590ca012",
     "payload.bin": "5cd4f46ef25011be9af596626035fc890d2dd4e8aa573ac0ecaf7d2b16668b76",
-    "recipe.json": "310a3ba2bd4266efea49b9d12cbaae64373545db33c8ba9617103f19a7cf7a4c"
+    "recipe.json": "4382c6bc64aaaeb19f046675df231156368539d011ecd8f589bb7861248044cd"
    },
    "patched_osos_sha256": "16397fd80cdd9e3a2770fe16f2652cf2917f1d8ab714b16911e99a2493cc052f",
    "patched_rsrc_sha256": "5526d4b6e9c95c2c1e02539d7eb4acdc1578b432d8c39213a5e7e69229850dcd"
@@ -524,7 +524,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "9d7c928eabf01399464bc4fc65c4772564aa95a5df36de8c00ab3e300028010c",
     "payload.bin": "5cd4f46ef25011be9af596626035fc890d2dd4e8aa573ac0ecaf7d2b16668b76",
-    "recipe.json": "dbcb2cdd08fdaec25db42fc5f30e9b5db32dc85e1efb39b43eca9cf5cfdb5f35"
+    "recipe.json": "f1196982588f21a16518a52d5b24fa547a3ffeda6d3456432f596679ab48221e"
    },
    "patched_osos_sha256": "16397fd80cdd9e3a2770fe16f2652cf2917f1d8ab714b16911e99a2493cc052f",
    "patched_rsrc_sha256": "6cab8ae7568968681bf47298d0ddc25aecec2d9329e00b0ed71451d58da20e42"
@@ -533,40 +533,40 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "6c2363d312855f4b4e47806a93ddf07c75a186f2e79ae5818470aa5d0ad98938",
-    "payload.bin": "07b9e7868864bace29fb20ba14d1f3ec1716365e9a718d54711fe34b8c0a9fc7",
-    "recipe.json": "dba295d6ea73d2c64e9ad7f3bfeb4c06fc2f4aeaf7b0551b9c79aaa8c7c57086"
+    "payload.bin": "8c489d04f294f672d5baaecc7b22b4bca73a7f9633f91d4d74ea7afe589a0216",
+    "recipe.json": "0d4eed0e2beb3fe377dbdf83fda0f9ffb2fd7116db49f388fea5aeade9392b0c"
    },
-   "patched_osos_sha256": "16f7ad466598a8e53099da3dc8e9ab8e652d9b48cb37d787a7adfc91e5b48401",
+   "patched_osos_sha256": "949ca51cf620d1168d5bfd58f52c2ecf90420db9de60e75c67126c1fe07837d3",
    "patched_rsrc_sha256": "9c289ca392d1d56addcb7fa6bea28060a152c88e7a60d4b21e185445a1bd9a71"
   },
   "1.3/albumyear+bt+formats+nowplaying+rating+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "e3dade91cfb5def26f349545c7f57cb04ad45a7c546a0494b615a308a599762d",
-    "payload.bin": "639e28aa83ddec2f1439619213fe04145b3d4c2c232e6a55fd1d43d4ee927968",
-    "recipe.json": "2951f6b0860ff7ab3ab8c3eabea9d6614a158fe9156115a6ecc05750801a7e4d"
+    "payload.bin": "c35dee25fa4df2478d02e8e88827c8dfb4e0e38286139dc894e9eecf51a2ecf2",
+    "recipe.json": "b98049f7501f79c1be4cee218d7cfd5f9f90c39f3c2b579a6d24e6cb7ffccbed"
    },
-   "patched_osos_sha256": "4f2b4150979241a595f13bd8f5669d9c8537799da1376504da7005bd50a178a8",
+   "patched_osos_sha256": "48000ecbd3ce4b4043843ba388a52543857b16fce65815455d4c325e1795d310",
    "patched_rsrc_sha256": "748df3241aa1eddb866c1c7ef350e888ba18dadb03eb14fd2921ef7271d69586"
   },
   "1.3/albumyear+bt+formats+nowplaying+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "3df4d8b637471980cc170cb9b7fe6d75904735565b628f788322beb0ded21ff1",
-    "payload.bin": "b51a7edd09e185e9c4f16c190bb0e96345768f13d7283256f2567240ebb4cc31",
-    "recipe.json": "4109126871ca578c1d6f29933425e8e54977393559f13e0d5f828a1e14fa7197"
+    "payload.bin": "cb616d7f430c25b7b2885db6680b641032a078aa82576f52a957f8b6258c3211",
+    "recipe.json": "28bb4455c25bbf8ce2066ffb62055ef45a70566a2cd043c6d4ea72c854ec26f3"
    },
-   "patched_osos_sha256": "5d3b78259afa30d97ebd402130e1df23046a893f53f16ce648dcbba28104ef2f",
+   "patched_osos_sha256": "be7164267d21f1ac3bb49b38bd0e6b143c530290354221e66cda4dfc1d77b417",
    "patched_rsrc_sha256": "d3483846530a4e0a5b58d615ec413ebdcf7ba675e4ffeb9693820f9e8eaed4f0"
   },
   "1.3/albumyear+bt+formats+nowplaying+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "ee1df590dda877fbdc849dfd4cf7beb94a4af0d86206acada61bc28f42ad4242",
-    "payload.bin": "206f5677b6e3f593ce0c29c5ae6fca559d16dfbbc26688877f3ac430b8ab3d07",
-    "recipe.json": "e93fdbc7e4bc704bf8e2c896e6123585fc076f9ce2e4961ee1b71291e532bb53"
+    "payload.bin": "43373ecc722f88a4c2a5f01456ae90bcdd00f4650786cf2f942e22fdfa02eb3c",
+    "recipe.json": "c539f4107d8f5a86945347969d45b9007018ad3147a3e28da6f4e29eec3dda43"
    },
-   "patched_osos_sha256": "7ddc299ba40de66bade867a2089efea4c4501229f7d9133b5907b522a9da342e",
+   "patched_osos_sha256": "de3d5c72f95ae3efcd8e68076fce20d4800641fd606211a18a7e3a167e30116b",
    "patched_rsrc_sha256": "8b932aba663e513fea57c000e912880a41c6e5288b0e974fa4bc1d77e2effc85"
   },
   "1.3/albumyear+bt+formats+rating": {
@@ -574,7 +574,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "102b9627ec3e1e9e4986fe49f75caf62bd7c9e1d350eb90042d58aff590ca012",
     "payload.bin": "5cd4f46ef25011be9af596626035fc890d2dd4e8aa573ac0ecaf7d2b16668b76",
-    "recipe.json": "824492fb6c86b4ed9bd8c3a4f117008c82768b42380ad59c0e9b458afc939e7f"
+    "recipe.json": "04599df3e21fc2e0bde8921e97e8b4e99454f0066b1b26d47a887ad7dc2be31a"
    },
    "patched_osos_sha256": "87b6fd987ba483df566796b1194a87ae0274fcf2c51cbc7399ed6263472b51fa",
    "patched_rsrc_sha256": "5526d4b6e9c95c2c1e02539d7eb4acdc1578b432d8c39213a5e7e69229850dcd"
@@ -584,7 +584,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "9d7c928eabf01399464bc4fc65c4772564aa95a5df36de8c00ab3e300028010c",
     "payload.bin": "5cd4f46ef25011be9af596626035fc890d2dd4e8aa573ac0ecaf7d2b16668b76",
-    "recipe.json": "2136c336e118a01b3dece697fcb3f977e051ac2c9172c6e398d20c86b0090607"
+    "recipe.json": "91251281a6a808866a323b257fab8e040bcf7d9e7e7ab0d3689b7bd86325083a"
    },
    "patched_osos_sha256": "87b6fd987ba483df566796b1194a87ae0274fcf2c51cbc7399ed6263472b51fa",
    "patched_rsrc_sha256": "6cab8ae7568968681bf47298d0ddc25aecec2d9329e00b0ed71451d58da20e42"
@@ -593,40 +593,40 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "6c2363d312855f4b4e47806a93ddf07c75a186f2e79ae5818470aa5d0ad98938",
-    "payload.bin": "11a195b4c74152e56c07a29edd6faa414ef7a4358bc894edb69dbd60fbcaf763",
-    "recipe.json": "2124cc8ef7d30adffe44bf563b1b6ec29839e71be562c850370f13edb18a0cf0"
+    "payload.bin": "d93434c10379234eb7db3fac49b00924e4c14686944f54806894e6fcc3883610",
+    "recipe.json": "2d9421f437de7bf970922695ebea5ebb2d3a2d9d41c97da12a0e7a9ecd136e77"
    },
-   "patched_osos_sha256": "2d8c9fbd12c1d3baa7cf02694ca09e259a452e24134869fe544668f09fe1fa33",
+   "patched_osos_sha256": "21c430cb6bc7876b1505b30324a473d7a7f302c77537dd96b267e9019a5c58e2",
    "patched_rsrc_sha256": "9c289ca392d1d56addcb7fa6bea28060a152c88e7a60d4b21e185445a1bd9a71"
   },
   "1.3/albumyear+bt+formats+rating+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "e3dade91cfb5def26f349545c7f57cb04ad45a7c546a0494b615a308a599762d",
-    "payload.bin": "8b56b499df2fb85c20cff541116beb3cce61f0cbb4b722cbe3b5fd94a70fccb3",
-    "recipe.json": "5e0f77722d8da308c8df93b0bfaca2406ba2cd76b432b0a4c953d91859603a6d"
+    "payload.bin": "bc8ded215126fc2b08af769df81910ff86eecd27f4c7fa4c150e70a9fd88f794",
+    "recipe.json": "96b5c945cb8b9cb8ecee120430b80df03ba74489a4ce145aed87bc9981f21f72"
    },
-   "patched_osos_sha256": "e037159124eb8ab115e591642153df58be1ddc98c3aba56f1f732ae5503cb0c0",
+   "patched_osos_sha256": "4cc9a8d24234aacc2919ae94b9ddce01f59b769d9adae67fe5e08523a5c4e7b0",
    "patched_rsrc_sha256": "748df3241aa1eddb866c1c7ef350e888ba18dadb03eb14fd2921ef7271d69586"
   },
   "1.3/albumyear+bt+formats+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "3df4d8b637471980cc170cb9b7fe6d75904735565b628f788322beb0ded21ff1",
-    "payload.bin": "605ab52a6eb920181ba4eee52122b7effbc6c588900c89b10dad49d037ac07b4",
-    "recipe.json": "d652868e6c67c96c2e6fca13124d1f32fe934546595f385b21b63338c797869e"
+    "payload.bin": "884d6c68e22400f52ef98293c9abe0a95642027a61845697407232b2cd2aa6a1",
+    "recipe.json": "98c4f4fad3fe7cdfa80da6de6d73487b68f17a09eab4310dd3ab56f8618192e9"
    },
-   "patched_osos_sha256": "d9ee2058cde82924529cf7fc03abced6bb6f594c33f8f302f1f612a5a2038a46",
+   "patched_osos_sha256": "b38ad9dbe2b8cc6c561e26ef853f98337baa1a1b1ab3c5dd69a9b13d9165801f",
    "patched_rsrc_sha256": "d3483846530a4e0a5b58d615ec413ebdcf7ba675e4ffeb9693820f9e8eaed4f0"
   },
   "1.3/albumyear+bt+formats+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "ee1df590dda877fbdc849dfd4cf7beb94a4af0d86206acada61bc28f42ad4242",
-    "payload.bin": "8dd2253dc9b3545ac88b0be029d607ef1995b0b74447bf0bc9d9f91d54ad129c",
-    "recipe.json": "5ed3b431e8a435c1e98f7bbe28650125a7ca1fb559c27d15d1b88554725009d6"
+    "payload.bin": "b6ab428df5a40ec6747ef309e187eb022fbed17a78143e9569094f280e0219a6",
+    "recipe.json": "9d06e21d949b0775221947aa458c38a44bddf985506e827f8bb7b711969f1431"
    },
-   "patched_osos_sha256": "c6e97df5f78cc67abd1f63bee1172b2e2948df889db23b7ed0c3c7f4a6e6fbbd",
+   "patched_osos_sha256": "d3ddcc6f9babcbbdb23ac82224d9550909ab9911f41db1fcce29d85c5b784f91",
    "patched_rsrc_sha256": "8b932aba663e513fea57c000e912880a41c6e5288b0e974fa4bc1d77e2effc85"
   },
   "1.3/albumyear+bt+nowplaying": {
@@ -634,7 +634,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "9fa291f002221de79805d0a47c806336d7221eb59dcadebfbaf9dc30c1fe9159",
     "payload.bin": "c66f1cd8b8cda8908b6114ec15204f294ba75b5688700084729f6397848f81d0",
-    "recipe.json": "2214b7361bc8ae5bf269acc8c83d27f2675a4e03768de9772dfc7c45f50d752e"
+    "recipe.json": "06be0af40da167887156c3ebdc68e3d6a45d92755bbe3cac5b12f0a4f4fbe762"
    },
    "patched_osos_sha256": "915659ca2b76c363ec102383130c061e92212f6ac011adb4559601d4fe24cbd6",
    "patched_rsrc_sha256": "39c79a693b7e95c6b4625d40e2a4e4636fa299b0141727a55d7b6286ad29c4b0"
@@ -644,7 +644,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "a6cd511875bec8657dc2f968602e54ed8821d0c0d66a6671c3b4b8eb5d6d5984",
     "payload.bin": "c66f1cd8b8cda8908b6114ec15204f294ba75b5688700084729f6397848f81d0",
-    "recipe.json": "b97e219a29b8cdce7eec20947ee5e50b94f3e239ebc2246a202ab531fb5f8836"
+    "recipe.json": "7406e34a022a47149bc93bb7f3b536ff1f88aa79bfe6a633c9310b262a1f0058"
    },
    "patched_osos_sha256": "915659ca2b76c363ec102383130c061e92212f6ac011adb4559601d4fe24cbd6",
    "patched_rsrc_sha256": "867cf18c9903edcdae71e58e229df868bf437e59b383c1058b42956d98797955"
@@ -654,7 +654,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "d251c64ac312e6ab27be43a8dadb8b8f16ac032fc890255545c989cf551d9b0e",
     "payload.bin": "f31962b36745bb3582a9fe7b7ef8f7ccbe9fc91a5a2469603de246aec755130d",
-    "recipe.json": "27db9b779ba14f13532115f077da2fa3a289eecf7770ba975ce6fba894767db1"
+    "recipe.json": "ec07980ebf671c20d39c95b23997590cde76eadde02ebbb41c58bd5d848c253b"
    },
    "patched_osos_sha256": "ef9ec852ca5c88d481b9709d7b10768d25e5dbb23db87d4bc356de63077d03fc",
    "patched_rsrc_sha256": "51f1a9a88c6ba38158582365a5fff4e997b0ab5375f52e1f169b9ca4354b31f9"
@@ -664,7 +664,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "079c0a12606efaa6592a87d2bd8fb40a543d0024f846cacc2a8c95b726ef4331",
     "payload.bin": "f31962b36745bb3582a9fe7b7ef8f7ccbe9fc91a5a2469603de246aec755130d",
-    "recipe.json": "7b8eef4881ac5acdd90ca269e8af27a01cf5f3e1529125854afcb93dbd3c6ec4"
+    "recipe.json": "fba522869f51f4e5647c7e3a428bfae3d69a17d447e34faf05dd8811a88a871d"
    },
    "patched_osos_sha256": "ef9ec852ca5c88d481b9709d7b10768d25e5dbb23db87d4bc356de63077d03fc",
    "patched_rsrc_sha256": "dac5ee7d07f86d176396f952a9714eddb1a7a090188bb1e32399fac6967d4d18"
@@ -673,40 +673,40 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "b7f11984d8b95d24395eab56ab69b5b56d9032d8ba71ad00b2c087644582eed6",
-    "payload.bin": "a6fc6fc63b2281b74ae567bf5bffaa79d5b636a289aad6a9aa41c16a73a24fc7",
-    "recipe.json": "ec722a6ebd85b16449bf8273a70bd27c9712b9dcde496a689b7417d172696dc6"
+    "payload.bin": "d8ce1ad655994528ce78593e32ad2792f0352299d721ed71f4b8fccc5728037a",
+    "recipe.json": "c057d17171dba8fd4c17a43a2382ca9d08f1afc160b01bdd760bac303d842f4d"
    },
-   "patched_osos_sha256": "35ef8341f287e431955c9ef21a720551a93642e5d8dd79a188ebbfdd478ea115",
+   "patched_osos_sha256": "567aab9f2e866e21d5d538960abd0cadf421d372040417bc980dabfb6ab4101e",
    "patched_rsrc_sha256": "6b991ff61dd7fb4fa43887af685c7f63cc15ac9f424a36d0cf219ea9528eac23"
   },
   "1.3/albumyear+bt+nowplaying+rating+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "296f1c095a950fee28cc4364838f9037e516d83a71e6095fe2d8b609098991fd",
-    "payload.bin": "7e5bcfceb7f0a4b58da0e7644cbb157aa50a6c1a313c3e1a55f66df30e0187a5",
-    "recipe.json": "ba301154c29ecc9205034744a31b6443a2dcb56dbb136257882c3c94f5ebdfb9"
+    "payload.bin": "27b71bb4d42923ccca72899eb3d747ef65818145a976e9e4cf6ea4dbd1d48eec",
+    "recipe.json": "9b83f68da8bc4a69d0eeaa14bcf3010833ce6e6c78b422111bdc3b08ec37353c"
    },
-   "patched_osos_sha256": "1ed5bfc09d30b4003267dc70eb31641872dd50fd250dfe9f63ef1246f5b3223d",
+   "patched_osos_sha256": "35a3eefbb52b76ae9dfbba472066b6b832a35b7426e3c986798ba153d232181f",
    "patched_rsrc_sha256": "d50ea9bba1001c4c1be111792716624278ee692b99b4489289b5193ca3bc119e"
   },
   "1.3/albumyear+bt+nowplaying+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "d44e8eda5121d47ddcc91db38ff2ba18734fa841892017f432994d9cd4fc0bac",
-    "payload.bin": "9768f13a44afbf3e8d824af8582953353827b4a68ce07da2f87ea24728e17fb5",
-    "recipe.json": "463e4c77f9a1d614e76f2f871ba725ee122cdf28a82e53553d8c6394a7a0f811"
+    "payload.bin": "96aab44800dd1fcbb0b32eee2336c29e24fc70c659998e36b2f4542d7abe99df",
+    "recipe.json": "c0b0b0fcf3ee0c050efecada9e32cbf1076ef9423d9163d4d026f711e67a0f92"
    },
-   "patched_osos_sha256": "cda35f0d852c937990ab828e2479e131a552a6866f25e3e27401209fb6134072",
+   "patched_osos_sha256": "e429956e2226b2a78655f489a9915ad276f5e4c905eebacef071e82a59fd89da",
    "patched_rsrc_sha256": "441600238a50b19e50d96f997f6ffb561b6921cdf3759d30e10d840e664d354b"
   },
   "1.3/albumyear+bt+nowplaying+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "06dedce1431d12e75bfd6b0c429a3d533c46a534f57b57abbb7227067321aceb",
-    "payload.bin": "cbed66fff5c6dde31053ae2c6463d3ec853562ee8bb8d5504b16baa3889a2e85",
-    "recipe.json": "b5f1eaceba588024f6d0d3158522c6a9378676c7611e071ce39c1af067f97fc6"
+    "payload.bin": "04d1fd9548c5dee3242224bf62b1cda09e55b09777782b633bd8c54972c7ea89",
+    "recipe.json": "cd2b912c399099217e91226320d5b5511f3d25b32f306aca339d0630e4ba5112"
    },
-   "patched_osos_sha256": "88f8644f6778481a61d44524da0f7f1e88c2b61944617af3d42e2521b82c400b",
+   "patched_osos_sha256": "4ba388b72ac47bb7b6e464fff8f2d9d0eff72eab7b02a265c4662176a16b39cf",
    "patched_rsrc_sha256": "802b025863972f201d1fbbee1306b8e59fdefffcfd196ba0ff9b72c3c9814049"
   },
   "1.3/albumyear+bt+rating": {
@@ -714,7 +714,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "d251c64ac312e6ab27be43a8dadb8b8f16ac032fc890255545c989cf551d9b0e",
     "payload.bin": "f31962b36745bb3582a9fe7b7ef8f7ccbe9fc91a5a2469603de246aec755130d",
-    "recipe.json": "8e0a6a55c1ec3524531685bbbaa1451a65046d991698fded3a716b869de516c4"
+    "recipe.json": "1bbe648d2dc77cd48e02ad75e3dba7f9c7fa181f8b13087709229ccd068c4d1f"
    },
    "patched_osos_sha256": "5e94c432f9e0eb21064becccea7067bf0c5d88d0b9180da0d891df9e09c1ac2a",
    "patched_rsrc_sha256": "51f1a9a88c6ba38158582365a5fff4e997b0ab5375f52e1f169b9ca4354b31f9"
@@ -724,7 +724,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "079c0a12606efaa6592a87d2bd8fb40a543d0024f846cacc2a8c95b726ef4331",
     "payload.bin": "f31962b36745bb3582a9fe7b7ef8f7ccbe9fc91a5a2469603de246aec755130d",
-    "recipe.json": "85f09289edb7657248a549bab2fc7e657501f86ba44ab8d2fc2a7ee9f154b3af"
+    "recipe.json": "5fa8587cb5637fb1ffe7a2505796fcc0b4e7e7107d4a61a28cb31b924f84d2fe"
    },
    "patched_osos_sha256": "5e94c432f9e0eb21064becccea7067bf0c5d88d0b9180da0d891df9e09c1ac2a",
    "patched_rsrc_sha256": "dac5ee7d07f86d176396f952a9714eddb1a7a090188bb1e32399fac6967d4d18"
@@ -733,47 +733,47 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "b7f11984d8b95d24395eab56ab69b5b56d9032d8ba71ad00b2c087644582eed6",
-    "payload.bin": "681362a76c259da52a5ed91a98074dcec1fad69ee8e5e3a458a39a3a08d2d0e9",
-    "recipe.json": "cecd34046dfde009ef15df466f58c1507d08bb2e8b4e6f2b75731deaba5920e5"
+    "payload.bin": "cb97adb03dbc80b57b703ba8e5dc15112d251b3589f95532a9a3b1cd7e7d0736",
+    "recipe.json": "0b5c6c1058b8108d2e055f7d78b245573312f8425136c71433c1e13b0d366ba8"
    },
-   "patched_osos_sha256": "e72bfd222f393190531401c9bc80eca5c63f9426e35bf95b23750ab2da751d73",
+   "patched_osos_sha256": "dcf74099d467b4e71ba5046a23ef1a72052fb53d102bfc47e0b4b0956cec1aa2",
    "patched_rsrc_sha256": "6b991ff61dd7fb4fa43887af685c7f63cc15ac9f424a36d0cf219ea9528eac23"
   },
   "1.3/albumyear+bt+rating+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "296f1c095a950fee28cc4364838f9037e516d83a71e6095fe2d8b609098991fd",
-    "payload.bin": "b3f503159e7421909902e9f083a22bc698635684537276759280357d1193eddb",
-    "recipe.json": "dfada481c5bfc1d6204da328255602e2f4b47c9bd25f1aab0e54e5b949784f92"
+    "payload.bin": "6eaac33f1421055fa788e73946eeba158c70946c06a21033d84cfdd3daee84a8",
+    "recipe.json": "d977d10db057ae31fb10ce443b78eaed432a78f4728e18f52e1fea89186e2cf8"
    },
-   "patched_osos_sha256": "b7af08a6c860ef4e08a694574ba446f33515b34c96140ca7e323f90ec57b4be5",
+   "patched_osos_sha256": "63d485871890b1139f7ea3140862c3b837f74d825ff7ff720b44953298c0028d",
    "patched_rsrc_sha256": "d50ea9bba1001c4c1be111792716624278ee692b99b4489289b5193ca3bc119e"
   },
   "1.3/albumyear+bt+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "d44e8eda5121d47ddcc91db38ff2ba18734fa841892017f432994d9cd4fc0bac",
-    "payload.bin": "96d17d5cfcc8bf3545c2e5da5fb9be3dc6ce399326987eea6d37da645d36b702",
-    "recipe.json": "fc7c5bc0dd698d5541df8224cabc1443479db0ce09c1343dc605d6c01bf90339"
+    "payload.bin": "5152c1675be0aee0321036a701a76728b205e705da478d6dee84eabd282ceb64",
+    "recipe.json": "658e4f37aa5914967d581b0910b0985b14d14e03e7b6b40ab026c400e7f20584"
    },
-   "patched_osos_sha256": "ad8310d9f1fc5c82c4b381c03479f899a51d7825caa8c67685ddd3ca68685318",
+   "patched_osos_sha256": "068dccfe7bb90bf04afb8c25b10c4ed73fce271fded765d51ed0e913e6b360d9",
    "patched_rsrc_sha256": "441600238a50b19e50d96f997f6ffb561b6921cdf3759d30e10d840e664d354b"
   },
   "1.3/albumyear+bt+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "06dedce1431d12e75bfd6b0c429a3d533c46a534f57b57abbb7227067321aceb",
-    "payload.bin": "63278ce7aca45f6c61f7efcdbfcf1a1246e1f883eed369a369ff9e6648f0ebea",
-    "recipe.json": "176c1e40051445d8aa7f3a910adbe5140b662a3ad273953ea1bc1550480edf48"
+    "payload.bin": "a0f2805b886e6fbfa198fa6862bce5b37ee9213b788f9fe66e75d70c09227bf8",
+    "recipe.json": "99f695a4f53761c25c503035d6dfeb9a4b899819344b14a6662bda357a6d5a9c"
    },
-   "patched_osos_sha256": "5d0b1a4eee65ab610e2e94405c412a7b48316f21432817fc8630d15e4accbf3e",
+   "patched_osos_sha256": "26cb94a10ce4aaab294ce056e305e788ac39c3377cd84dc08251797a4614e638",
    "patched_rsrc_sha256": "802b025863972f201d1fbbee1306b8e59fdefffcfd196ba0ff9b72c3c9814049"
   },
   "1.3/albumyear+clicker": {
    "bundle_stamp": "",
    "fingerprint": {
     "payload.bin": "07927c3be51ed6a0d7b4db31350e524f6691395fa2761109bcf709ae2d5927f8",
-    "recipe.json": "5a155a2d84c0f75291c55b0ef1035a09268dbaf94294a43ba6ad86908c13a644"
+    "recipe.json": "3082d5695117b085c98c0196c4a656bb983ea63ce4b55cf0f691fb8015bed017"
    },
    "patched_osos_sha256": "9268b7ae63489bca6afa5c66cc7ef9443b2202f2e0956e77257a05a0c383fdc6",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
@@ -783,7 +783,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "237ef1c03444639935b8589b52aa5e5149e436c26245c0e7a06fb2de05a86b55",
     "payload.bin": "a971c50ae90a0161bdf0edfc171f932895df66ef3d1653766bf727d94f04d2a1",
-    "recipe.json": "7e0cdb112909e0c3dc2f51ffe557d42c8a50dc94bf8bd956f9f339ebeeddba66"
+    "recipe.json": "43a77cf57b4a49ba845947b7822cd9c31764aa59c5cc41d493c099205c703fb2"
    },
    "patched_osos_sha256": "5df5273ac21c78b72a13dc5a657ff527f8017c47be8eaaa09238f599318ab896",
    "patched_rsrc_sha256": "27f91e37c19ec3e4e183cb300f512c9b905dafaf6c149ebecf4d70ebe6a0501f"
@@ -793,7 +793,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "237ef1c03444639935b8589b52aa5e5149e436c26245c0e7a06fb2de05a86b55",
     "payload.bin": "a971c50ae90a0161bdf0edfc171f932895df66ef3d1653766bf727d94f04d2a1",
-    "recipe.json": "e5fc36b8fcede6144bcfa2095936a96e0a78ddaed9e9c7a1dba41503b2d0cbb8"
+    "recipe.json": "efd66a7b2b0945144037f344998df5c2640cde8285dd6f484e96a95acf0ab7a4"
    },
    "patched_osos_sha256": "7c75b6b5caf0b67d19d0989a49abe32ae3ed81e1bd48d8f466c514ba97825682",
    "patched_rsrc_sha256": "27f91e37c19ec3e4e183cb300f512c9b905dafaf6c149ebecf4d70ebe6a0501f"
@@ -803,7 +803,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "41897b1fe9f44233499d6a9127bbf5cbfa2af37d146b53be9b0e662abd93300e",
     "payload.bin": "dc64bd24172fe80f8426a122dc9e64b61d58cd78006205d0c3b4d05bd2869f49",
-    "recipe.json": "c54eb12146617e1a7f038b09987f227feaf33279c70fabbf62771dee5be7c15f"
+    "recipe.json": "be68f38f1154f8ccc5940a49ca7a28ac7bb436acd2ec8365d209439245db19e1"
    },
    "patched_osos_sha256": "e2889b7ac2865b27d4b02e5eb0c23a413bbd6c29a072cfdaea430b1b07cc5ee8",
    "patched_rsrc_sha256": "249b7a12d767f562fef5395abca4820aed17f8d904766a90e19dd2115efc4afd"
@@ -812,20 +812,20 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "0612abf68179190085d4ef774cbfc3d66494c4d1226273cf2b732adcbbf46be8",
-    "payload.bin": "0fb2c8261ebd271a56956b6c4e0a7e0319ccc65806f3743562af9e1d2a841f50",
-    "recipe.json": "20012a8215bff0dd1537029641e7e5da7dededfefe0f250101815e299c34abdf"
+    "payload.bin": "bce09d98b80192cd35937e1cac0080b2d854e82b5aba9c534ce0865e0b26a873",
+    "recipe.json": "29f9d94cb22e26a5652b3061ffd999930a7d6cbdecb43b0f2dcffd34e8c52c04"
    },
-   "patched_osos_sha256": "1e1b833e65d8f224a588940b345d78642b0e62dbf9a8bb3ae4b6df4da7e2bf6d",
+   "patched_osos_sha256": "20b80ae5ae94503264283a18bd49fcaca6e17d7bd016de7384542024f2f0b097",
    "patched_rsrc_sha256": "1fede3cd6629311689b777a36864d7a100d2964932dc0cfa12ccf93d00e56cb7"
   },
   "1.3/albumyear+clicker+formats+nowplaying+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "06763ab2f609c2119d793ddb066cab531174883d5041858938c77c4db7a47ed5",
-    "payload.bin": "f32bdfcba346aba24ca589e215c0fc6d9cce5fe68d415056d0c146c02b7e03c1",
-    "recipe.json": "fe7aea6165749e8ad955223c9c89d2f00927417dd68ffdb5ec6c324aa184af72"
+    "payload.bin": "14157ad75a51457dd1475688651e0da7cafdb24473546effa4e03c82f7f9a788",
+    "recipe.json": "67fe26f9ed4bb1926e9b6008ec78f29456feea1bc9d515eff56166cbfa9aa224"
    },
-   "patched_osos_sha256": "8126962c74fcb2796f82f977f017916540b81e89554bb2bd1e4af49385cb51de",
+   "patched_osos_sha256": "a9e0ce62b1beeb5235ec83ad3a8658cd41425aed44bcdd6d0a00a7f537889ed1",
    "patched_rsrc_sha256": "46c2f3cc50b52d88b365dd42e601489b8fb5110628e4cc23eabe8362a93deadb"
   },
   "1.3/albumyear+clicker+formats+rating": {
@@ -833,7 +833,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "41897b1fe9f44233499d6a9127bbf5cbfa2af37d146b53be9b0e662abd93300e",
     "payload.bin": "dc64bd24172fe80f8426a122dc9e64b61d58cd78006205d0c3b4d05bd2869f49",
-    "recipe.json": "e5a1091887ea74c10defe9eeb5015c67d03fb98cfe31cb6c4424760de6ce3965"
+    "recipe.json": "8e3bb47a1518f1a5e473c5495c3476dc88ca848de1d9def940558b68c5262b72"
    },
    "patched_osos_sha256": "09f45b8b14af21fbf6ad17584205017ac59325112b5727d795df9b4b60a4c429",
    "patched_rsrc_sha256": "249b7a12d767f562fef5395abca4820aed17f8d904766a90e19dd2115efc4afd"
@@ -842,27 +842,27 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "0612abf68179190085d4ef774cbfc3d66494c4d1226273cf2b732adcbbf46be8",
-    "payload.bin": "10547b3445d3a860dd7ec460e9d4a9cb1ccf0d88b1db5a6610c935cfa931bb06",
-    "recipe.json": "16baeeff5ee0ded8c1616db682d18625df6050cde55609ea66a5285abfc0e0dd"
+    "payload.bin": "24b5eb9f3bcc360aa37fa17030a845a55e898264ffd585a057b43c73b2eadbab",
+    "recipe.json": "02857e7a38ab6a8ea7f779016ef261d421c2f503d5381e704b68ca86de57c21f"
    },
-   "patched_osos_sha256": "a6a5021dcce7c0c4f572cc043fb60c2d9d8a0a773c3e2121d66724df4f54c925",
+   "patched_osos_sha256": "114089c142042908d0c397b7269c0fe32516f1200e5729a19fe557f574d09b93",
    "patched_rsrc_sha256": "1fede3cd6629311689b777a36864d7a100d2964932dc0cfa12ccf93d00e56cb7"
   },
   "1.3/albumyear+clicker+formats+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "06763ab2f609c2119d793ddb066cab531174883d5041858938c77c4db7a47ed5",
-    "payload.bin": "3fdec6e8803b02d000f626d812576da5b709918ea5713ff3852d9ee5108f34d0",
-    "recipe.json": "e52414cab9cae2bd130538442992a1a4835d4c696a869e454046d064723d30a8"
+    "payload.bin": "9fb0305d16b49a515f752776620f8a2faf56475b5124fac5c228119c46afeebe",
+    "recipe.json": "3cc78c781d7f65da2922fedca118fa6ea7223ef2f8bec3f2df574ded31198ca8"
    },
-   "patched_osos_sha256": "fafb212e7055a33f23a219b645f9f83d5124f9b555ea07ec077b15bfbb32b4de",
+   "patched_osos_sha256": "85da373aa983e336506a13ad6d2c78a857e670ed0aacc4125143977514f61ee3",
    "patched_rsrc_sha256": "46c2f3cc50b52d88b365dd42e601489b8fb5110628e4cc23eabe8362a93deadb"
   },
   "1.3/albumyear+clicker+nowplaying": {
    "bundle_stamp": "",
    "fingerprint": {
     "payload.bin": "07927c3be51ed6a0d7b4db31350e524f6691395fa2761109bcf709ae2d5927f8",
-    "recipe.json": "3a85d0a4b0e9657072d5197d6356f18229d4902eea8ac26d4081f517d574984d"
+    "recipe.json": "b2effcac131fcb58e402542e0f9a94ed40e8ad34d0bb7347bb4c3f04d4d2efb2"
    },
    "patched_osos_sha256": "54133ee3541e0c64ea9a1af7096624a522ddf12857308637cfe49edf747fb46d",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
@@ -871,7 +871,7 @@
    "bundle_stamp": "",
    "fingerprint": {
     "payload.bin": "6ef8051971460f531bcebb117431594a65fc1d029d232ee6feef678c78f2f837",
-    "recipe.json": "0641279d69fb59342cf17f9ad17fe0a4da8a2fef9c8f9396ef190ed4ef271def"
+    "recipe.json": "ad5a4c30559febf7a37f79cb556e15462dcb66db43398377d5a0ef1d2f90206d"
    },
    "patched_osos_sha256": "7ba68a4131bbbe35d32ebb108924701aaf8875ee12a45436f797229d2563e097",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
@@ -879,26 +879,26 @@
   "1.3/albumyear+clicker+nowplaying+rating+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "602f186c4141c8ef220a5d15ddccb1fe480f6413088858d9b4eb19412d4ed2ac",
-    "recipe.json": "e6198ea6714dcbe90e9600c4eeb83018f69b093e7ad9c6988105c04fa9408598"
+    "payload.bin": "badc228cf57bc3c2e9b80e0a704e4056fd478774c441d6099ecd42000f9cc4d5",
+    "recipe.json": "fb742b0c78a47cf15a7ddfcc06c0b47f936bfa9c8a3a4241a1d811bc42d4afa9"
    },
-   "patched_osos_sha256": "33464b25f02da2ca2a3a20810cb39e2c15db5a268d910bfb7d66d1a5922105b6",
+   "patched_osos_sha256": "2726cb8c8f37555a2ef84071242bcd551c2fd368a569731b2d9031a186c89703",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
   },
   "1.3/albumyear+clicker+nowplaying+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "a89e7219af665f8a7d4d92bb76909ae962d4d05f4a3a1bc97a2c73c232cc5b80",
-    "recipe.json": "cde79b737b71f14a5774b14551d548307158dcbbb91ea27c782d1757dc97e87e"
+    "payload.bin": "0fc59bdd1671bdacf6deda57dbbc560f86accc66b4ef96f4c10071811b354ea6",
+    "recipe.json": "80af92d9393912eac78d36fecc0bb5a784be316cfe678afc45d55631e2084291"
    },
-   "patched_osos_sha256": "1e17a5f4244fc0d47a7da232b1f8312acfeb636dae891203d518c8b28ccab587",
+   "patched_osos_sha256": "00e7a88fa2692175b17a90b3d8e624173324c095d4637dbaa3703e031efa20f0",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
   },
   "1.3/albumyear+clicker+rating": {
    "bundle_stamp": "",
    "fingerprint": {
     "payload.bin": "6ef8051971460f531bcebb117431594a65fc1d029d232ee6feef678c78f2f837",
-    "recipe.json": "3672c0d839ad4882e7549d756d515581ac2e3cab0b0bdb3bfd6d14f5943c7424"
+    "recipe.json": "4741dfea0b4d1a3695eac2079ffb6e0741c5e12388bdb917b06859faae370950"
    },
    "patched_osos_sha256": "074dbd162764625f01266386de72dea376f3f0e9d1392111b4467d79ba142d71",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
@@ -906,19 +906,19 @@
   "1.3/albumyear+clicker+rating+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "6d6950b80733d17ea89f225e036a5c49022c590e0d5ae94759044b243b2d7434",
-    "recipe.json": "4b32aab04d6bae4d5b8e9d3d7dc8f52256cf97f21be183d7c098a95df9117273"
+    "payload.bin": "e538a1f84eb85e21447f813519f12a546ad6ccc07d06ee227047e10c5eb151d0",
+    "recipe.json": "691d323ea75f69527ee5aefb2defdbb90fad7cb51cd7bb8bd9792378161f05d3"
    },
-   "patched_osos_sha256": "5f06139925458cd813f8b925d87234efb23fbba2bd8e4993e5b2947242e2bf91",
+   "patched_osos_sha256": "8162f3d4b66f163f98adcf08aa88c3fbe172486e29e296e1bbfa3d4c7623293b",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
   },
   "1.3/albumyear+clicker+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "cb280d6dfeb5f0b2afad57aaffdea737f885323edb58242c23c0572994f75655",
-    "recipe.json": "0f264cf93cbbe9e26e0c987851480cd7210cb6f2df980567231a472052ba041d"
+    "payload.bin": "f1182a27d4148011a5a8ed433729accf6636d856462c5491ab46e7d11e80fce4",
+    "recipe.json": "65d8665990e8e5f0b01cbe8f191812d31ee311b93d40189941701617a1e4f7fd"
    },
-   "patched_osos_sha256": "62f6836bef9100b38cf6b9cdd3af977886b4a65f852668765bbbf7bc4c0236eb",
+   "patched_osos_sha256": "e5d35dfbfeb2def62897d5100b523d1d4ea8ce61918b6e8f857b6560120790d0",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
   },
   "1.3/albumyear+formats": {
@@ -926,7 +926,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "272bf4cbe6568d05006735862773c081fa92315fe2f3efbb906d39f05c0668ca",
     "payload.bin": "6dacd0d62064a85068cb3967c8505b59fc05325b7e30695c182cf257229751c0",
-    "recipe.json": "d01a1708a11f99dace040af2b9b70f6228039d52531b92d04886c380460518cb"
+    "recipe.json": "c0890b030939845069a3885fc3a6e82a6357fc2b32bf16745410db58b3548f0e"
    },
    "patched_osos_sha256": "9c420447e1d6a5918b1dd6289b42d8418194b1972d536e418c27ee5c5e873fb9",
    "patched_rsrc_sha256": "65e77e790bbf08c826e8e0bff79b76ad336ac8e67519802fe1c1d6892b732677"
@@ -936,7 +936,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "272bf4cbe6568d05006735862773c081fa92315fe2f3efbb906d39f05c0668ca",
     "payload.bin": "6dacd0d62064a85068cb3967c8505b59fc05325b7e30695c182cf257229751c0",
-    "recipe.json": "32aa7113cde7fe9cddb96e16d6b712822625812c5cf8e6baf16c0ccdc98ba344"
+    "recipe.json": "1b534258e3bffd8b0abb6faa6922b61f1ef12a931fff6eadbe86cfae60434916"
    },
    "patched_osos_sha256": "b17e614bba517271078de794ec11a7a98825d29540be1e33246b3f0034198ae4",
    "patched_rsrc_sha256": "65e77e790bbf08c826e8e0bff79b76ad336ac8e67519802fe1c1d6892b732677"
@@ -946,7 +946,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "d62afa69d0ae9c311e12c1b0565761590aa041a33f31465fdf67cb9f8352fef0",
     "payload.bin": "c2ec184fa49a196a8763cbcfc16947acaf0bea8d2f493dfc013f4404711c9e50",
-    "recipe.json": "4b1ec515c606b2ee7e02ae65633be192c8051a34a1f376a6d4faad118cf90ac1"
+    "recipe.json": "e470a6117f2c1a7335dbc8a037ff1b57e9ec361f91530f3e8836b4d291ec126e"
    },
    "patched_osos_sha256": "1c639edb8b84f135d07f941e3789bc86bb8477e697447e7a28169b61151bea75",
    "patched_rsrc_sha256": "0ad6175e35ad4c924a5f508e3beb4781a12bfd968c6416340bb3c03be62249bb"
@@ -955,20 +955,20 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "00cf4a37c55bdf64ae6dd38ba149298ea8139c64a6b26e079e5b87242a06c3b5",
-    "payload.bin": "f18c6dc39c719cda7ee958d0950bf86d9be7bde14e386a03f2af193fc96ee62a",
-    "recipe.json": "9ba3d63b6ef431be97ea8a62cfd22417a90a25f89bce89042fdbb442bcd7f899"
+    "payload.bin": "4d21e1e7ebb60f7d4fcb7a4863ebcdb19261d4ff108d0eec02ff4a541065896d",
+    "recipe.json": "bb1e536a0ef10cb431b23e24d63024f093f9a49b67bfa53295d863beded48fcc"
    },
-   "patched_osos_sha256": "3ce902598d50d0c5ae327ded3479ae40d2bec1ab088fd8bcc1fa368d19e03169",
+   "patched_osos_sha256": "5ea7954cb0057fff32ecc22682938d34691386562edaf27bf1dba5c297da7bdc",
    "patched_rsrc_sha256": "e49bcd18dfe8a09a60cae1e7d070e087a3980fa5ac9c54a156f4215ffd3732ae"
   },
   "1.3/albumyear+formats+nowplaying+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "6fb757ec49708be74458bf32aceb5aa30e6d01ab6ed2ef52fd759453e09e7dff",
-    "payload.bin": "232958910844e549c8b676d5a893eef670ae598bd768a8f65d24e3ad4b1512b2",
-    "recipe.json": "b3172e7ab3dfbc4ce2630291fde18b25e4a58652855f170d0e94ac5d077c5ca6"
+    "payload.bin": "86b264a94d833a2fd7c9f3ab58f83a4bae9751f2f3a30f265740720e3f431878",
+    "recipe.json": "a42b89253e1e01cbfacb28c8544ba9ce1883c62df6a34e30d02d5ad35a70e9a5"
    },
-   "patched_osos_sha256": "ba5f6c608019f47aa6642561f1ff8fb960ca253e08f5da863d45933edfeb26aa",
+   "patched_osos_sha256": "b8fc09eecd418887723dacc7cc25b9d2d0b6c813489b8b8015affde087618b3e",
    "patched_rsrc_sha256": "3f291444e0eaa498ed576bb8176a5f43d287200a3f58e787e76792f41123bc95"
   },
   "1.3/albumyear+formats+rating": {
@@ -976,7 +976,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "d62afa69d0ae9c311e12c1b0565761590aa041a33f31465fdf67cb9f8352fef0",
     "payload.bin": "c2ec184fa49a196a8763cbcfc16947acaf0bea8d2f493dfc013f4404711c9e50",
-    "recipe.json": "79828eb94b92ef4ff1d1233cd351c6fc5fcc1b9e5a5867597be84a9129aee79b"
+    "recipe.json": "285ffeb18149c4c9cdd94441c67ab5e8966d652445e4c2c49d2927c7d6606102"
    },
    "patched_osos_sha256": "6dd27149de0a9fadfb5553ca752cf7925548b92e6f07376c34c5171585c6fd6b",
    "patched_rsrc_sha256": "0ad6175e35ad4c924a5f508e3beb4781a12bfd968c6416340bb3c03be62249bb"
@@ -985,27 +985,27 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "00cf4a37c55bdf64ae6dd38ba149298ea8139c64a6b26e079e5b87242a06c3b5",
-    "payload.bin": "995a595e6f0d45288dde8d0b0002c59533d9388e6d60c97aa4172b116293b358",
-    "recipe.json": "b9650fc79c4b43083990aee6202806533c8afaa6cc31de691e937741ea629d2c"
+    "payload.bin": "7dd814723d549f20c4d50616f5b30defc87799d651bd4c56b499e363f631129d",
+    "recipe.json": "6341908ca3c72d9a904761aff7c66abb3ddfb81b3057946c4f9d5286dc23e72a"
    },
-   "patched_osos_sha256": "6287064c706aa45c36012fc372f5368fddc3a3698c354ad1e9819e73521deaee",
+   "patched_osos_sha256": "6872819c4b718d26806d12ac144d78fca47f19cdaed37274cc43d9f169c0bd71",
    "patched_rsrc_sha256": "e49bcd18dfe8a09a60cae1e7d070e087a3980fa5ac9c54a156f4215ffd3732ae"
   },
   "1.3/albumyear+formats+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "6fb757ec49708be74458bf32aceb5aa30e6d01ab6ed2ef52fd759453e09e7dff",
-    "payload.bin": "b77f87a5814f3440120953b98c0fc4a7f9be704cdd42e5c15a698a4c37e2eef8",
-    "recipe.json": "04ccf11b2523017c506dadaa846b9f6a6a4f9897b679fcadd9ecbeee05bc80ee"
+    "payload.bin": "cce6af55c301a53e62fa7af7ffda5560a7a86ec3a6dbf531cdba5b296fe6abc0",
+    "recipe.json": "e6fddedd6d90678a50d2a8708b7a90bc9a5897f9a0b623b52440befafd25a0da"
    },
-   "patched_osos_sha256": "d948e55e1e49cb81a133e9a6d2190459f80e9127d1b498326b5d7f833916244b",
+   "patched_osos_sha256": "a39eb5a779f18ce24c4ba77a269f93f045bb0020274db4881dc53fe556d7f1fe",
    "patched_rsrc_sha256": "3f291444e0eaa498ed576bb8176a5f43d287200a3f58e787e76792f41123bc95"
   },
   "1.3/albumyear+nowplaying": {
    "bundle_stamp": "",
    "fingerprint": {
     "payload.bin": "69882eb81ce881b583a440ec39b0580a3a03e9532614bfcd359589cd4632f113",
-    "recipe.json": "723bd209b49c9f26df6976f1fb97cc9a45d464aff32ee80688d415a9e5b21cd6"
+    "recipe.json": "9393130cf8a03f0b0d29200ddbc4e5ce683c8c03418f80c0154e59606a1256e6"
    },
    "patched_osos_sha256": "6d55a6566785566cd3fa141fadd1a37daa537ce8f4849c7e79a56cb7a9af7fbd",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
@@ -1014,7 +1014,7 @@
    "bundle_stamp": "",
    "fingerprint": {
     "payload.bin": "355471f5606d0f3b8fa9811a02f4e9bc4aaa53bbb5cfceb8691d0e41b4ed4423",
-    "recipe.json": "3dad0500413b8a8563066e0ad75a29b81bbade5c2405794515b8b135320a149e"
+    "recipe.json": "045769a59bba5f98bcdcadea9f38b79fe87c246679d5e24c7484a5358cd7d31f"
    },
    "patched_osos_sha256": "9e6b04d9dc51ee8d2794172bc95da7de7944f096ce080bfc2ffcd67c588c3cd0",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
@@ -1022,26 +1022,26 @@
   "1.3/albumyear+nowplaying+rating+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "0fadf88cf35d27d92126b104179968ff844fcf4e5821601dfbf8e2ea169dd737",
-    "recipe.json": "b5afa0e4257bde2b91b61355533a83a73945e28f1d0bf9132d843440f0607249"
+    "payload.bin": "5445d6f7ab3b1af73815dde74b2411dfe0db4ed2a1aacc17d25a8ec77ec0b641",
+    "recipe.json": "e00e39f2090f89bd5c40664836e2220f78def6d5ee6469dd52af900ecc0554ac"
    },
-   "patched_osos_sha256": "2f9f555a1de5b63e17228db6c7c0300f622910ad65d4b7e253adf004eafe68da",
+   "patched_osos_sha256": "dde1e70871aa610e37ebdfed4a4966a33e8e52baa37d4c09151814a2c978a7bc",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
   },
   "1.3/albumyear+nowplaying+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "3609dc72ede194967a1f543f5b98e91e728c67aee4ee61e4e37f099cb90187c2",
-    "recipe.json": "57ef0157335e23b728f674e9fcd9a2774a97f6b77d10c4c2a963d95d019b52e4"
+    "payload.bin": "841577f4ee47f219b74efbc3d27722f43553b30ff2d8b5291db9b039db741f2c",
+    "recipe.json": "af03c4efb560b69417dc417a5df2ac93e79d250d7d04e734db4f07edc52ad152"
    },
-   "patched_osos_sha256": "7c7ceedb83ec79f4a25160197f1a070b47e47db980782f5a5e8cf8700f0d5988",
+   "patched_osos_sha256": "0aa93f38237f83417b02deb180e8a525a03524f11de13ceab7abfae3e61a516d",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
   },
   "1.3/albumyear+rating": {
    "bundle_stamp": "",
    "fingerprint": {
     "payload.bin": "355471f5606d0f3b8fa9811a02f4e9bc4aaa53bbb5cfceb8691d0e41b4ed4423",
-    "recipe.json": "7c7c25a7dac2d4bc08a14279d1bd4a29e3f3965ed00f8e963dceb5d048fb6f27"
+    "recipe.json": "cbe195166cb6d93386527abf3cb288d888896e0b5aa2713ba7901e5bfba9bbb5"
    },
    "patched_osos_sha256": "e9948a88543744155842dbe8b78029d77d363a87a7eb0e86897ba73847a2622e",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
@@ -1049,19 +1049,19 @@
   "1.3/albumyear+rating+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "bc1ffaf333889c444fa793a1af5bd10a9c56b6d3752d43447147c492b29bd410",
-    "recipe.json": "c477daf9c77aba9031ce8b3ffd865cbe3b470565af07f0d3bc2d493aef07646e"
+    "payload.bin": "c2fc86e1917d061aa4fc6fa47b71c07fa0ed6282ef11eda10d2f2f5e9b7ed367",
+    "recipe.json": "ec8114b7d1494e6feb341b2d2dbf1c45a30a54bb12fb1caf4156814e560d0704"
    },
-   "patched_osos_sha256": "7f9b6c68d1002d3260c9f117928f7a88d5aaf3d5717759dc5442da3983355a49",
+   "patched_osos_sha256": "4fc17bce7feef3c39773066190544e810961ebfbbd37e20aefe191a8fc568a9d",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
   },
   "1.3/albumyear+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "fd74b577d65e743af34c11487d6d69efa9e878d6a215d93a46d8a14701e31c4c",
-    "recipe.json": "e36f3aa286aec9effc3bd4f5baa2c3ec264005e25b41154a29ff3ecf18558941"
+    "payload.bin": "4b25919716737cbfef911107cfab27ac256006066e6349a6cd3d666e3ad4b670",
+    "recipe.json": "cf9c590365ec0e787482fa7479dea9eef5b5496cdd7d682ae811819029d7dc71"
    },
-   "patched_osos_sha256": "2b9c9754654bf69063ddb7affc6aa8cf53eb972077da0105ac01a85c089c6da0",
+   "patched_osos_sha256": "2114b60f74fe42dfd581a8ec3bc011a4982c0b3a4cc0df882fa7a1a6a8573487",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
   },
   "1.3/bt": {
@@ -1069,7 +1069,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "94f54e057b82b979ce897184446db28cab7bff4943187f1032d9782122cf708d",
     "payload.bin": "f8966fb20f853e21decaf43d011741db523fb7c861dac884396a20ae3162308b",
-    "recipe.json": "0a7e0cf5132813be4862494e115cc4ca482c9e025c30c3a356e51e8e47a3ec34"
+    "recipe.json": "bb092a734a41405aa0c04c1ea4ef46e1e40987239ce41af5489beed080f82e71"
    },
    "patched_osos_sha256": "45291db308ca839f0dff2616bfba863bb267a385779c572dfc30b0c0a4d2d968",
    "patched_rsrc_sha256": "64e7375c1186334de55e202bb92d163b7b2409cae58478ceca50a58f2a1f198b"
@@ -1079,7 +1079,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "c379bc9afc91dd328fbb305856b9733399016b53fd26fb29f6cd84d287b0f4e7",
     "payload.bin": "c09d5b25ea4fcc2d589b3d7015d9bf70829b7b9a05892de4cb3d6d27c98fd2e1",
-    "recipe.json": "36f879e5a8f0f8ad780627f910086a051ce63e8f4b69e4e27b3469cb572fa526"
+    "recipe.json": "f22e427b8d886d94e6db9d31d8084f4877118e434e209368beb798fbc1570fb6"
    },
    "patched_osos_sha256": "17e1c2d1a2d599362b38be56788218e8ed443b86f891cc1dcdc8e9917b287591",
    "patched_rsrc_sha256": "5bad14b0c36cc04a684ceba1ba37dae96179534c46e12290643c272dc0cb7fe3"
@@ -1089,7 +1089,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "152c8260b0c1ca49e98aa121e59d09b8b3a713410934a0c9043095b1d5c3c976",
     "payload.bin": "c09d5b25ea4fcc2d589b3d7015d9bf70829b7b9a05892de4cb3d6d27c98fd2e1",
-    "recipe.json": "90b69cfc670df7cf34fba9e810d3971c7c09e85f4ea642f2f131df15f815ce96"
+    "recipe.json": "93172074d324adfe172d14b959b965e9d9b67ae3037527374ae42024a07ba86d"
    },
    "patched_osos_sha256": "17e1c2d1a2d599362b38be56788218e8ed443b86f891cc1dcdc8e9917b287591",
    "patched_rsrc_sha256": "52a3b09f7711a21800cc0b41ddbf6b1aab8f91bbcffb4bdea8a7f7e4a0985d66"
@@ -1099,7 +1099,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "a4ae80bac46d9f9de9bb93e6ab2c71a58cf599a00e3bcdd9386c0daf617648fe",
     "payload.bin": "bd971b1f02b3a2235427e70c2bbdeb8a6673fc4cc23169a2b09ccfcf0f146aaf",
-    "recipe.json": "88154d2429e9f7e4d314e0ddc274147b824ff7460541be5dda004a1b98a31553"
+    "recipe.json": "232fcbedab0ab673d9f0b57db244d10ab2380e166cd99a0a6d64f809564c2651"
    },
    "patched_osos_sha256": "26944bb23947ee6441334b94839fefa11db2a95dc2a722d7b37e867d357f9a84",
    "patched_rsrc_sha256": "7c46f76b5dc2d4774caff57c7bb8e6fb07b27c0515603ab2c04caf1a085b51cc"
@@ -1109,7 +1109,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "cee68142fa1081d9759407ff611a1a89769e82d88f20a3103d5b8b8a2c3a7d0b",
     "payload.bin": "bd971b1f02b3a2235427e70c2bbdeb8a6673fc4cc23169a2b09ccfcf0f146aaf",
-    "recipe.json": "cad838aadd8b4318e9c4b3619ff39d2edf7190b1a7f4402bcd501e638de2fd4b"
+    "recipe.json": "7bfe13ee72261080c13f833c055f235b193ac763babb9bd656499252916436ab"
    },
    "patched_osos_sha256": "26944bb23947ee6441334b94839fefa11db2a95dc2a722d7b37e867d357f9a84",
    "patched_rsrc_sha256": "a9a3c09fde7cc46628217fa96f865d6f89f64eb50ab217f7a9a35d1118c0b372"
@@ -1119,7 +1119,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "a4ae80bac46d9f9de9bb93e6ab2c71a58cf599a00e3bcdd9386c0daf617648fe",
     "payload.bin": "bd971b1f02b3a2235427e70c2bbdeb8a6673fc4cc23169a2b09ccfcf0f146aaf",
-    "recipe.json": "450e5b3bc35f156a47c85bd7a18866c3361aabf2ccf0e856374f2a0967bb64d4"
+    "recipe.json": "4060b32ee53cf9f5003a75809cbeaa79382ac9b5a3b3aead21cc8a715ffc3b32"
    },
    "patched_osos_sha256": "8f92b527c6c4606df15b703b8aa744228d5c18c1acafea0799eb48767f04d5b9",
    "patched_rsrc_sha256": "7c46f76b5dc2d4774caff57c7bb8e6fb07b27c0515603ab2c04caf1a085b51cc"
@@ -1129,7 +1129,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "cee68142fa1081d9759407ff611a1a89769e82d88f20a3103d5b8b8a2c3a7d0b",
     "payload.bin": "bd971b1f02b3a2235427e70c2bbdeb8a6673fc4cc23169a2b09ccfcf0f146aaf",
-    "recipe.json": "42ea0b5d21f110fc620033b8a06c77802397ffc0d3bc3d2b48392bdb073dc185"
+    "recipe.json": "fc5d18b4141266b5a06065c5fc8a52b58de5de48d3e442d852513fc389fcacf9"
    },
    "patched_osos_sha256": "8f92b527c6c4606df15b703b8aa744228d5c18c1acafea0799eb48767f04d5b9",
    "patched_rsrc_sha256": "a9a3c09fde7cc46628217fa96f865d6f89f64eb50ab217f7a9a35d1118c0b372"
@@ -1139,7 +1139,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "8dc7afaac04b6733f7faec7cfbf48bbccd321d3b2533081c3e1a540eb69c2327",
     "payload.bin": "1e1a2743c08e8f5f9e57cf108cb6ec55f5a02303bbd75e276b2fb9e781d69752",
-    "recipe.json": "7247ad417b035ffb81fed5b7606032dfc1ecc457d624a998bd931a5e9eaf69e3"
+    "recipe.json": "b7a9d7cfa2b606b6380959492e31f8fbde58faf1c319177ecc06d59b997e7921"
    },
    "patched_osos_sha256": "d1a2663b60f2493ca1e25162442e8448caed784d3d350c6a0fdf6c14b3038eef",
    "patched_rsrc_sha256": "f2928f1d5142e4864fff15843fccc2c0745c1a08a21b21e0e2ffade3ac9f54dd"
@@ -1149,7 +1149,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "95e5e6a26b1e1e8f54611938bcd48c78acfd8a5f8a0b3989733c31d43ed1041e",
     "payload.bin": "1e1a2743c08e8f5f9e57cf108cb6ec55f5a02303bbd75e276b2fb9e781d69752",
-    "recipe.json": "b71cd510d38d8830e82ca9729ee7f89672d9e2a128debc158124cf9d25c88365"
+    "recipe.json": "06826f7dfe05ae9898675bc55527b14a7df36c2d50509f83047e044f2dca5285"
    },
    "patched_osos_sha256": "d1a2663b60f2493ca1e25162442e8448caed784d3d350c6a0fdf6c14b3038eef",
    "patched_rsrc_sha256": "5cbdce93cfdb751487488332392ce69b248351cfa2752eefc06b54c411cd80c8"
@@ -1158,40 +1158,40 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "5506f65a2637fe293d54237a19749de709077f95de31064f5e37601fdc4bac01",
-    "payload.bin": "a6f4b6155596c991795e7c701e0ef0d6d0ddbd424b84e9b94534b447b4870fe4",
-    "recipe.json": "16ff2fee47f8dd7d9f3b1463ce50d8fea3fa53f4a661b0628c54f390d15e1d61"
+    "payload.bin": "9324fad1b472c57c931dd3ed19aac9b645952c0f2553a1458829143661e48158",
+    "recipe.json": "3ebc8fd22ce2fb6d90550d27d486b12e26416b324ccd27828ce4e2304a709e05"
    },
-   "patched_osos_sha256": "ff8e7081bce2500456305357c305a2f4892b7b8de532fcba21be2725b4415302",
+   "patched_osos_sha256": "999322ce1924af8a41f251fa88490fc7445417c95a153f9f336182eb21771bc9",
    "patched_rsrc_sha256": "dde9edf0126a973ff4e864fc5c202aef64c028651fb8f4242422d0b4fb961f57"
   },
   "1.3/bt+clicker+formats+nowplaying+rating+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "5b8d49ac79c943e535ef9c514415fdc13b7115a460b839f5e99d118a46ba636a",
-    "payload.bin": "1d9305b748894fca245373e95ab4b5aca689fb9f9052434ba9222691dcfda699",
-    "recipe.json": "83131d6aa35531a01728f7b1a3c18413a9b9bd97ddf23cc85ceacb19f3b3e442"
+    "payload.bin": "ac548a41613d705e155ab5382629d7ad36fbc1b6d43f9699af8042efe4cee507",
+    "recipe.json": "f70cc155798600c5616c8b3952792d4fd611b1f359499a595344df00be49c4d2"
    },
-   "patched_osos_sha256": "7cc984ca1dd34c8914f9ec60752cb761c066b52926656c4a07485ee21ae1fe97",
+   "patched_osos_sha256": "27a30c05a24cbf0cfff3e50908373460902102159dae95d3459e02dec7465261",
    "patched_rsrc_sha256": "418f3a05f8916653d10f23742f8d4c32985945308062d46745a0a27874928303"
   },
   "1.3/bt+clicker+formats+nowplaying+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "4f65283def1a4c222f1fa1ea26861abcfe7a40d23d56f65237bac3d4a660089f",
-    "payload.bin": "ed76ad3c0725ea09f0ba547e4691be0b58754340f14e038cff8217884a19c45f",
-    "recipe.json": "f4e66934b275938326d582beab01738a5a22f4a97104e6cadc24d4b54e89ff08"
+    "payload.bin": "c89b2ddb1456666be39ac74a607386bbcf88c33ef175e6325c02afd3aa32f23f",
+    "recipe.json": "3b09cd19371b7e3e9430576c3907392dcc557785a5e1759edc2bb47580134742"
    },
-   "patched_osos_sha256": "4b7f4c5a9804f6f4c06e35d732acdccbe608f23575430c63320af1dcd3e50c07",
+   "patched_osos_sha256": "44c2c6203d0b9bd8772551f84043d8fe25d701d6d897d4b1379f7a1ca4d886f1",
    "patched_rsrc_sha256": "9f4320fbb050884cd0520c77b0ab5f9f6ab6a7e250a643b4b6b20e3881c754bb"
   },
   "1.3/bt+clicker+formats+nowplaying+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "13f52790653da5b14e413de8e188dddb441c4da35dccb0b66348db49c61f3efb",
-    "payload.bin": "460c53937ea50280d2a81746c32f4c4d6916f27040e175f3afc6ac3ced018fde",
-    "recipe.json": "f5d51b9b5cb6b33c142f5d22277adea31b67b4625118c67bfbd41207851e567c"
+    "payload.bin": "464d9f8b9df217b20a0a690b76fa1456fee70d32bac4a3c79e08c55df200663e",
+    "recipe.json": "0a23858fd9ed2296bb09e26b41c269599d335353c90ab5058824970323f1d820"
    },
-   "patched_osos_sha256": "b74453fe5058f3a72329399142ef0fb4b708a59eb7fb534e1135473687852460",
+   "patched_osos_sha256": "f1033a38f7ba897b43b9447edccb91a53cdb92f72df7a91b5479fcf99cacb1a5",
    "patched_rsrc_sha256": "afa30bdf97acd707f5191a41a76ee8211d3875af84a60524e15c7296c18a3189"
   },
   "1.3/bt+clicker+formats+rating": {
@@ -1199,7 +1199,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "8dc7afaac04b6733f7faec7cfbf48bbccd321d3b2533081c3e1a540eb69c2327",
     "payload.bin": "1e1a2743c08e8f5f9e57cf108cb6ec55f5a02303bbd75e276b2fb9e781d69752",
-    "recipe.json": "0d57ad5001068b45ff5160e8d04f299cd434ae9ca35612e0a996a714dd5ae90e"
+    "recipe.json": "ab22cc71c5583eadedb753fe70f2d45643e739667a7325ad28224b579dc00121"
    },
    "patched_osos_sha256": "0d158a0905411f9a8d7aa24ba0c9e759a934ed395fe60a57853d2e869b5042ad",
    "patched_rsrc_sha256": "f2928f1d5142e4864fff15843fccc2c0745c1a08a21b21e0e2ffade3ac9f54dd"
@@ -1209,7 +1209,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "95e5e6a26b1e1e8f54611938bcd48c78acfd8a5f8a0b3989733c31d43ed1041e",
     "payload.bin": "1e1a2743c08e8f5f9e57cf108cb6ec55f5a02303bbd75e276b2fb9e781d69752",
-    "recipe.json": "d7ce244986af45c846b3873c8d598f2e13ed6054a8d72c9365b6bdc6b292b450"
+    "recipe.json": "6f5f992f4585b61375dd97204b02dbf4b42a6df8f731907f6b4614df0d6e6976"
    },
    "patched_osos_sha256": "0d158a0905411f9a8d7aa24ba0c9e759a934ed395fe60a57853d2e869b5042ad",
    "patched_rsrc_sha256": "5cbdce93cfdb751487488332392ce69b248351cfa2752eefc06b54c411cd80c8"
@@ -1218,40 +1218,40 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "5506f65a2637fe293d54237a19749de709077f95de31064f5e37601fdc4bac01",
-    "payload.bin": "9b2a3ac6c88e5a5c21be0d63bec39fedcb337c8f024d2a198b92a1df83e28299",
-    "recipe.json": "719e3e9bd49fe05df8b25fe357dee7fa361a6a3dfc6cf55e0e7dff20b1f17069"
+    "payload.bin": "ee955570da3068222c65c9d9538f978de7ba35349cbde541058002302d8b7f5c",
+    "recipe.json": "d6c6153bf7a14066ae1994b53571d69fc4ba46782e706a5126c84f347a043171"
    },
-   "patched_osos_sha256": "e0d6cea70cb395792f7dfc1fe9750a6e40a0a43802a4262699914f9bfad0bf83",
+   "patched_osos_sha256": "e200a2c3236fa3d45d263943b283f2093089f4bb6086c4fa7ff695a56e42b3a0",
    "patched_rsrc_sha256": "dde9edf0126a973ff4e864fc5c202aef64c028651fb8f4242422d0b4fb961f57"
   },
   "1.3/bt+clicker+formats+rating+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "5b8d49ac79c943e535ef9c514415fdc13b7115a460b839f5e99d118a46ba636a",
-    "payload.bin": "f68915cd0240ab67b9bb6f03c47b6d1b4adfb3babf0b57c313896809294a2a2c",
-    "recipe.json": "c110cf332e7132d709923a9bcbeaa28d44525c427d8f841f18f35ff4195d8fda"
+    "payload.bin": "59584805b5d1a5db910e0cf211128c6b9ace592e9812ea358d5b4489edc1315b",
+    "recipe.json": "c0a5612132c98065d4368b940da421cf03947733d5d78a932afee60af3aea27f"
    },
-   "patched_osos_sha256": "2ebb2f56601651449aa91a9953e5bf0b5f8e412e4cb958c164e76afabb2ec5b9",
+   "patched_osos_sha256": "0eebe4fec69cae080a81c6b5066dd0f5303c7c190413a4b11faee4421859149d",
    "patched_rsrc_sha256": "418f3a05f8916653d10f23742f8d4c32985945308062d46745a0a27874928303"
   },
   "1.3/bt+clicker+formats+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "4f65283def1a4c222f1fa1ea26861abcfe7a40d23d56f65237bac3d4a660089f",
-    "payload.bin": "9fa0107cb37ab2f8370b4dbe6380f414991c309700f41fa1d131789927e42d06",
-    "recipe.json": "3e46518cf6f7d00786de6a27a6eae597a8a46d3cdd6cde3d0f7c3b35c49625d6"
+    "payload.bin": "61d6e99e50641a58e6b8fa3fc6c8eee2507b49ee35566c510912faf39b17b5f8",
+    "recipe.json": "8bf9569772a90d2cfdeece38097778739b9f98fba0256d8333f0b1f551648a1b"
    },
-   "patched_osos_sha256": "7727f9fb5ade5a8d37f7b6da023357b566c5823bef7a4f2e27e6dd5a7da238cf",
+   "patched_osos_sha256": "af6ae24c78d47d9195247bacc5fb054e55cf1573ca66173da46711c7e9281068",
    "patched_rsrc_sha256": "9f4320fbb050884cd0520c77b0ab5f9f6ab6a7e250a643b4b6b20e3881c754bb"
   },
   "1.3/bt+clicker+formats+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "13f52790653da5b14e413de8e188dddb441c4da35dccb0b66348db49c61f3efb",
-    "payload.bin": "5ebcb2bed995a68e03295a7ae7dc4625a933c9ea0de52e4909220f0714ee9704",
-    "recipe.json": "ecfbf326b54ded96faded5c7787330b86bdbadd52159d2d1fde0a81c2742f7f6"
+    "payload.bin": "6b7d5f66349981d8713ade63b373e76e6b65ee84b44bd312bd3ba7e99796d182",
+    "recipe.json": "535b0b113d5bdacbd1fd533e24e66378cfeaa6cc5479096aa184af8e7f8962bd"
    },
-   "patched_osos_sha256": "b5353d4174a111f057c633d119853db2fafdc679810b8c3585946cac9d637454",
+   "patched_osos_sha256": "66a0de7356390f07ba1936b6bd5a3e9fa69a4a4dfe25e77f01ef52b2605f72a2",
    "patched_rsrc_sha256": "afa30bdf97acd707f5191a41a76ee8211d3875af84a60524e15c7296c18a3189"
   },
   "1.3/bt+clicker+nowplaying": {
@@ -1259,7 +1259,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "c379bc9afc91dd328fbb305856b9733399016b53fd26fb29f6cd84d287b0f4e7",
     "payload.bin": "c09d5b25ea4fcc2d589b3d7015d9bf70829b7b9a05892de4cb3d6d27c98fd2e1",
-    "recipe.json": "d4cec4732ea3466120e4c817812018e1927cf9d98402b0bce6189825abff02d1"
+    "recipe.json": "b285f890c07fdd5c09ace538e91d04bc0d9980a2da03d3bd6d7210ff49ca3fc8"
    },
    "patched_osos_sha256": "3d0d14f6a4582f018d21ebbefd968db9700c46a5b4137e60d0a9808750994604",
    "patched_rsrc_sha256": "5bad14b0c36cc04a684ceba1ba37dae96179534c46e12290643c272dc0cb7fe3"
@@ -1269,7 +1269,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "152c8260b0c1ca49e98aa121e59d09b8b3a713410934a0c9043095b1d5c3c976",
     "payload.bin": "c09d5b25ea4fcc2d589b3d7015d9bf70829b7b9a05892de4cb3d6d27c98fd2e1",
-    "recipe.json": "91adefdb37b22c0f004f422ef33c0cc50813e2b101468c6e42ea168e06f2e142"
+    "recipe.json": "da05ae2551da4165313c7c88f0e7c1feff8403eb51c99953838d9e7454e1fa81"
    },
    "patched_osos_sha256": "3d0d14f6a4582f018d21ebbefd968db9700c46a5b4137e60d0a9808750994604",
    "patched_rsrc_sha256": "52a3b09f7711a21800cc0b41ddbf6b1aab8f91bbcffb4bdea8a7f7e4a0985d66"
@@ -1279,7 +1279,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "d1e7b5fe29c466b81f2be2e1a485fc82af7eefdb48f49aa80f3189c6eb142fc0",
     "payload.bin": "c59c2109475aeac4e7733dfce9632b38e4f4a6f6b4e22c3fd4fa358e54451581",
-    "recipe.json": "bbbcb1f687528ff73cf9080799a0b2fdf351deef5023802543863ef2854e2615"
+    "recipe.json": "ea27f78d6587821814f715d4bc697547dcbe526b86b825a9bf59631ec7a2098d"
    },
    "patched_osos_sha256": "c208adbe9fb86c23da00596ebe4f9c1fc69958f48ac6ba44574a9d30a7592da5",
    "patched_rsrc_sha256": "7a5b74c9ede2d0ae6899a2f2b0f76103be3767dd30af6e333be44ef9125e151b"
@@ -1289,7 +1289,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "f48d616a956b223104d259a5ddb66f29ad729a43327428ba0c4ba1fde678a851",
     "payload.bin": "c59c2109475aeac4e7733dfce9632b38e4f4a6f6b4e22c3fd4fa358e54451581",
-    "recipe.json": "00ecd6cbf0fac5e140eb8925ed3ee36ea683a0ff138ddb9dfb9f48671bb2b03a"
+    "recipe.json": "99e937f422b8301baebdcf52e4eb541d6bc499884d5082d5a4ad1ca9e94fe548"
    },
    "patched_osos_sha256": "c208adbe9fb86c23da00596ebe4f9c1fc69958f48ac6ba44574a9d30a7592da5",
    "patched_rsrc_sha256": "ed4a518bc50cad04fcccec0964042189e60a0dcdee12644700df34597cf751b3"
@@ -1298,40 +1298,40 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "c5d3ede007ed1fc6508f7e526d2bd78ab6e2d8c36e0f4a37c0263c9124929a88",
-    "payload.bin": "57fa384fe22f358b5e2d808570abdc1dda9e662f81ebc68c7df5fa6f7370e1cd",
-    "recipe.json": "82095be36ec4c912e1240aab4417e22639d90fee5a282b5a8722a1c83012e346"
+    "payload.bin": "ac4699c3685cb6cdcee05667a5a30ca573e86441744c9da601a7429c1780ec57",
+    "recipe.json": "49169faad3ceb252fd8a566e735445df3c5e9bc57637a47e414e6c49a5a14d41"
    },
-   "patched_osos_sha256": "6a86b7a70625a7860c24f0b33ebf52016108bdacaef507603b54e5b360ec80bb",
+   "patched_osos_sha256": "94dba5aee5376495aebb36d13817b093b1448c639e36f235093c43c991e0f8c9",
    "patched_rsrc_sha256": "97908fd63cc6498a8a8884f6030b796ea88675d4b3c6b90b5d14555cdc1909c4"
   },
   "1.3/bt+clicker+nowplaying+rating+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "1a267ea6f8d2b0eaf0dfb61750f44605217f14f80d57e74ae2ccf53237deff3b",
-    "payload.bin": "8b398f27534b358b671190edc1ab026bd831832053052d85b8767729945c7e53",
-    "recipe.json": "e33c1bad03fa65fedaf1de2b65592a9d22c25e2718afe59b2fa3df106ed3886b"
+    "payload.bin": "ed89a85ad47c733edd3b835fc77a0345414440cc5e1220e57696f03a2227bbc8",
+    "recipe.json": "953fa4684fd35358f1258f3ed415495fc300b52237ca1a063f3432c04a352870"
    },
-   "patched_osos_sha256": "90a6351566ee99c5506aef50528e8aad8515c79ba0dfa1edb30434c586369c66",
+   "patched_osos_sha256": "b1fd7ad95cfece0262c947d9281d82d2209f94bebc911a6b18834f8f21038667",
    "patched_rsrc_sha256": "876289eb970498f574732102576773339f7f478b9081f06bad66072b6a775596"
   },
   "1.3/bt+clicker+nowplaying+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "5e0807eb9cd00a051b3a0ebf6633f091e167d661fd59047680c96f7b131a777d",
-    "payload.bin": "6a07693973d44d1214529b256e3a389aa068fde77ce9782bab0ae93cc95783fc",
-    "recipe.json": "bc3b872ff30c6c680752eae1ca471d2a2c41f0d03222563df4d5987e8d1ce6c7"
+    "payload.bin": "d2a7a1000ac58f4cac4dc225dfb08c6ae79ac5a7e80e15a636dd22123759c139",
+    "recipe.json": "20f7eeb86923d0202d0ca5f34563e8002406a5365e94573d29a67847cc7df987"
    },
-   "patched_osos_sha256": "69f76cdd7e1567f89d6ffec5578cc10af732eb6329c946f449eabb73fcbe1555",
+   "patched_osos_sha256": "4edf59d0f20e864cff09acb837c257dbcc0747292183d9adafc049fe4a5b93be",
    "patched_rsrc_sha256": "f7b6f447dcd56af1dacc4d1f08ae36b6b70c9713ba4df34c11d1a287d188fd2b"
   },
   "1.3/bt+clicker+nowplaying+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "319cd7005b16b1a77b4e33a377072eebf0b586c0dd469733beb1d730fc2abffb",
-    "payload.bin": "73d9972b83621a941c41621e073bf16f8dfdd4567ca0979f2b2fc8d2e9a1cdbb",
-    "recipe.json": "541d6bcc8babfa1e7faaa31e884fcbf49811cb4803fac608be6cc2aabde30411"
+    "payload.bin": "0d98b2d5c571ce41a2f171dd292d749bbf1a5972c46ba82faec2348c0ed1e4ad",
+    "recipe.json": "d74b36f05ac01ecdb1ea87d598e3745fb981bb03f48eedd039e5f7fe064a10a0"
    },
-   "patched_osos_sha256": "c73b4461089c5c1814afb14a1263abd1307f2812b37f80094f974dda8ccc1eaa",
+   "patched_osos_sha256": "d065ecc8608ddc9a9b56b579c66f2da5a576b0f2a2da32f4cc44faf19df7a124",
    "patched_rsrc_sha256": "5f5004d878f6455618652761938a4c043718acf1fd179243869f7fc1cd19bb6a"
   },
   "1.3/bt+clicker+rating": {
@@ -1339,7 +1339,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "d1e7b5fe29c466b81f2be2e1a485fc82af7eefdb48f49aa80f3189c6eb142fc0",
     "payload.bin": "c59c2109475aeac4e7733dfce9632b38e4f4a6f6b4e22c3fd4fa358e54451581",
-    "recipe.json": "0e5dc92c50115a9fca652284c91b943bce8faeb2cef5b791e824c2c18ba23727"
+    "recipe.json": "f14263bc45fc6b488116cd67e64879e0983a526b6e7ddc0ab070831d8f93e9c4"
    },
    "patched_osos_sha256": "0fc026a1221b070d53b14dda285c7f73dd6230e900fc33b827cd479d1c483a1d",
    "patched_rsrc_sha256": "7a5b74c9ede2d0ae6899a2f2b0f76103be3767dd30af6e333be44ef9125e151b"
@@ -1349,7 +1349,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "f48d616a956b223104d259a5ddb66f29ad729a43327428ba0c4ba1fde678a851",
     "payload.bin": "c59c2109475aeac4e7733dfce9632b38e4f4a6f6b4e22c3fd4fa358e54451581",
-    "recipe.json": "c4c3b62edbe1c43f9ddbeb936d3ca4ea5520b34fb7e9aa5ccb143eed5f4ba9d8"
+    "recipe.json": "4ece80030c9699c62bb417bbf3088154b4a5687b0ca243b382f42a9e890247c4"
    },
    "patched_osos_sha256": "0fc026a1221b070d53b14dda285c7f73dd6230e900fc33b827cd479d1c483a1d",
    "patched_rsrc_sha256": "ed4a518bc50cad04fcccec0964042189e60a0dcdee12644700df34597cf751b3"
@@ -1358,40 +1358,40 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "c5d3ede007ed1fc6508f7e526d2bd78ab6e2d8c36e0f4a37c0263c9124929a88",
-    "payload.bin": "92b502924434cd17ca93822a660512d763cc46b098a6f9beb3d435207abefa6c",
-    "recipe.json": "88f3f5b62ac6bc6cf60d03caea6f592ee15abc3497df2a3cb4ed3b0b417ab66a"
+    "payload.bin": "b2bc8da5766ce0ad14c382f38abd6786a5cdfaa904d477f1efa767ac10d838d2",
+    "recipe.json": "30ea6b8ad096741528181a88a408d1f5205f553181b2c4c1f1514a14da45ade3"
    },
-   "patched_osos_sha256": "c8a13ec5d63058d68c4713e79ad3f0d8faaa7d2a8651329dad73e1f226a1b14e",
+   "patched_osos_sha256": "f2c125771dd2751d58bb9dcbe91b7ce61f22384cbb6f89087bcc9eff456b2705",
    "patched_rsrc_sha256": "97908fd63cc6498a8a8884f6030b796ea88675d4b3c6b90b5d14555cdc1909c4"
   },
   "1.3/bt+clicker+rating+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "1a267ea6f8d2b0eaf0dfb61750f44605217f14f80d57e74ae2ccf53237deff3b",
-    "payload.bin": "de5ac5829b2b741c3e13153dba003c667ff1b0be1092229aa8b13492bd1947e4",
-    "recipe.json": "ce48b62d3958596b44f2877b0954aee7f5151433992590ac91c975668c87ac7d"
+    "payload.bin": "64724ceb9f20123d4b15903427e864b28ebd8b20bcaffca81c59c3804bd91a05",
+    "recipe.json": "e81bf2622b36f4576c2107e4aa744e0954822aba91d15a327c553d9538aed168"
    },
-   "patched_osos_sha256": "750fc8a9e81e2e1880adf7713814a2982254f507331eb1491aac41973d3bbbad",
+   "patched_osos_sha256": "281ce262467444f9b62ba3d53b1199b9249ef2ff567dd82122fa505425215bb4",
    "patched_rsrc_sha256": "876289eb970498f574732102576773339f7f478b9081f06bad66072b6a775596"
   },
   "1.3/bt+clicker+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "5e0807eb9cd00a051b3a0ebf6633f091e167d661fd59047680c96f7b131a777d",
-    "payload.bin": "029a970625a583034d613432d45053cb497f6a46f7fe59f1e9e41a12fe310b2f",
-    "recipe.json": "14f1de216feaf419e52c1ccc2033a69dd91b0649c699e6c1aebafc2283a034e6"
+    "payload.bin": "23b4068d913a4745c55a31abd27f3e514b87f10321bf0fc1a112474b1609d8eb",
+    "recipe.json": "bdefbb6eef8e44b24e380fda3bbd1c2c1e7803594dd15490505c0e973ec61d53"
    },
-   "patched_osos_sha256": "99cddea651a9e7959f826dea1c8052b761ff099ad69a4160f1d7be6dde34ee93",
+   "patched_osos_sha256": "abc3fd60d559f9044ec21d86b2dc3662bf6b407c0623cf0a31b22afc901a921d",
    "patched_rsrc_sha256": "f7b6f447dcd56af1dacc4d1f08ae36b6b70c9713ba4df34c11d1a287d188fd2b"
   },
   "1.3/bt+clicker+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "319cd7005b16b1a77b4e33a377072eebf0b586c0dd469733beb1d730fc2abffb",
-    "payload.bin": "c98d8631573f5606084bdd88c02110bc092c62ea702a5a7fcf1989ca98c1c9b9",
-    "recipe.json": "46b790aa6fcb00ff21f76ef089d14b9f94aa62c408f13f7ed597319308ccd14a"
+    "payload.bin": "eca790fd23be5837407417e78536b342e9667ef3be4d288bc9b288510a345ebe",
+    "recipe.json": "cfe59573d72e957b9bcc4f93eba9a65e0f751ed37ff34cdf5daf6172c490f519"
    },
-   "patched_osos_sha256": "3997c6b0d5eedfe61f626e2755f3ca2d004f0220bc202edc7ebc3cef27ff38c6",
+   "patched_osos_sha256": "692a9920e81f95cbe383da4b9fd4114df5906a31347173a252c2bb5c54a3ba66",
    "patched_rsrc_sha256": "5f5004d878f6455618652761938a4c043718acf1fd179243869f7fc1cd19bb6a"
   },
   "1.3/bt+demo": {
@@ -1399,7 +1399,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "e8d26a3861e11c890e10d57e1003db6a15b5c73ada174268c3c0e9ca8417f71e",
     "payload.bin": "f8966fb20f853e21decaf43d011741db523fb7c861dac884396a20ae3162308b",
-    "recipe.json": "6d0915b16322547f74ace5a66f33e53b9e1abd54c1dbc29b4dd664b3a473b572"
+    "recipe.json": "3452f9d73894d76942537f34064702ad74715f757149895ebdc3d530608a084a"
    },
    "patched_osos_sha256": "45291db308ca839f0dff2616bfba863bb267a385779c572dfc30b0c0a4d2d968",
    "patched_rsrc_sha256": "b89e893f7e1a0aa8326eef59b9584b53d1bd950179a5207a095a0fb81b1a1c8f"
@@ -1409,7 +1409,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "085edc511aa29bd3a360fd730130b5de68b9f1c30a70c370a566b9cfd0426b68",
     "payload.bin": "39dc3848ee8bb9940b4ab3559492acc073f1a4dce4daaa91713e2800ac501347",
-    "recipe.json": "ea4ce0b080f402c993fe20c74987abd1a1d53523c1ef10036cfd7b78d5f25c31"
+    "recipe.json": "3d5dabba0e7a0b193b6365ba54e673165b6af02922b4318be036a0d61b09aeda"
    },
    "patched_osos_sha256": "04bc96345bb689a0ed60ca975e36c7cc8d52c442aa8d2a78925a257ee1835366",
    "patched_rsrc_sha256": "e4e264385d5d2c0acec77ea75648c8a72026108c7d8b0ffd79c21ac9473b5e1d"
@@ -1419,7 +1419,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "d3a18619e0fa627177480dbf7dfc968b8f1a3df0f7a0644b7304a28ba12992bf",
     "payload.bin": "39dc3848ee8bb9940b4ab3559492acc073f1a4dce4daaa91713e2800ac501347",
-    "recipe.json": "0616741763a2b8113ff5a8365fdbf43d31a03e2d9336578b5702a65a95038c31"
+    "recipe.json": "89b3a61bb1ae0e4a94abf11f09cc2081f3afee86a48cc0c93e5b12acce4650f6"
    },
    "patched_osos_sha256": "04bc96345bb689a0ed60ca975e36c7cc8d52c442aa8d2a78925a257ee1835366",
    "patched_rsrc_sha256": "79330a373623beeff8a8a10e3d7885643899386463272ad5a8d80342877168c8"
@@ -1429,7 +1429,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "085edc511aa29bd3a360fd730130b5de68b9f1c30a70c370a566b9cfd0426b68",
     "payload.bin": "39dc3848ee8bb9940b4ab3559492acc073f1a4dce4daaa91713e2800ac501347",
-    "recipe.json": "539c45aaaa3f08a1f70be3b37c67c978450a94cc8e1ef29d42062c28094103bf"
+    "recipe.json": "87e4e85d98cb8b13a230c4d5eba74adcf5f505af37c2e8ed5d552a5d3a6b51ca"
    },
    "patched_osos_sha256": "45397372e2135f1f0b475b59045542ba122d2f3c35300354810330d8bef192f7",
    "patched_rsrc_sha256": "e4e264385d5d2c0acec77ea75648c8a72026108c7d8b0ffd79c21ac9473b5e1d"
@@ -1439,7 +1439,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "d3a18619e0fa627177480dbf7dfc968b8f1a3df0f7a0644b7304a28ba12992bf",
     "payload.bin": "39dc3848ee8bb9940b4ab3559492acc073f1a4dce4daaa91713e2800ac501347",
-    "recipe.json": "2132159f1ee68b5a17dc77033fa4ba2ac5df2ff00887ac54df148688c50f365f"
+    "recipe.json": "fe9dd1f14c32733355a04d1370a39f73af26d393da8e4f5b47aa898dcccbccfe"
    },
    "patched_osos_sha256": "45397372e2135f1f0b475b59045542ba122d2f3c35300354810330d8bef192f7",
    "patched_rsrc_sha256": "79330a373623beeff8a8a10e3d7885643899386463272ad5a8d80342877168c8"
@@ -1449,7 +1449,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "aaad62980eec01be7fd7b012bd525848f0c004023223d24a35191fc82f9d33e1",
     "payload.bin": "fde284f9807417203532708c7ac8d88a98ba9ff4d5b46986751592a5a082b04f",
-    "recipe.json": "5f38a61a74da601a02616ebe7b1fdd3405d72ad351833382de5487f65e02dfef"
+    "recipe.json": "10939d790d9e1b044c740c733eaeb7d4ccb1b4584601d53aa5b215d98eafaff8"
    },
    "patched_osos_sha256": "e1500c9219df4ddec2f718e3b0497ed6960c5bfb6d7cd2ffa814fe07ad0836c8",
    "patched_rsrc_sha256": "784cd0984f6293ebbd0b47345acb547b55921130855219f8d1bc65dc94fd4ac4"
@@ -1459,7 +1459,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "b79062aa2797e56902d78253e4077dba1bd3c6883989c854bbad04ed4a961517",
     "payload.bin": "fde284f9807417203532708c7ac8d88a98ba9ff4d5b46986751592a5a082b04f",
-    "recipe.json": "69c72d94beb9079d7f19079684955d17129147c7c224ea80b3b8de560cd7ce04"
+    "recipe.json": "0817ad62cbc61603e2b431e9e75aeb9b4813e6ed721e96ef2b15f86de3fb9314"
    },
    "patched_osos_sha256": "e1500c9219df4ddec2f718e3b0497ed6960c5bfb6d7cd2ffa814fe07ad0836c8",
    "patched_rsrc_sha256": "87975f5af3039f2fc5a685b68bb8f7bb78bdbffaad4525ab89cc5528684fec67"
@@ -1468,40 +1468,40 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "b96b66f3fb2abf7e9ebffd382cc93f73525395ee473ba35b130d912e1dab6a81",
-    "payload.bin": "62592d0b067c2b8a097fe48a541eb338faf49a485cc01e5b1e48b3f203e49da2",
-    "recipe.json": "53252d61e6ab0653adcc7ec6e192b6582e5a282b52191467941e409f7fdef3a4"
+    "payload.bin": "0a59f6ecc5fe1500384d2259205084231dcb7646f5e270dcc23214d488a3fe43",
+    "recipe.json": "6d01ae83540ef80845e99c39291ceb8ea041ece9c24dc9f2cbcf70e83ff6a262"
    },
-   "patched_osos_sha256": "db0801e78264740847f3eee47e9eb508e19433c6aa915d6efc328dd9000f747a",
+   "patched_osos_sha256": "717333b33c835f0cf78aa8c1cb6f316d696ed133de555a7ea8f72d083f0b25e6",
    "patched_rsrc_sha256": "7e0462dbfa358453fdf1032970f9aea6fdc18337c3cdd724d3192276bb396778"
   },
   "1.3/bt+formats+nowplaying+rating+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "752105539eb10122efff8e6ae02ed2f574afa89c46e319261fe8f418097e1433",
-    "payload.bin": "1471ee18a202c52eec52b7fc51f5d0f4652d072b1b17efe41d894de51ef32e43",
-    "recipe.json": "cb067f69297a6a6c28078f166c90953e17638ff0a7afc0dbb0d5da667cb09947"
+    "payload.bin": "0a7c5cf4d87534c4ce550aefc5009f8b25c9e0d7bba2fbf48f18b678c0b27fd1",
+    "recipe.json": "f47e53fd89eaf33c9b89c6b4aeb3c33775d6d38adb561af2833a4150adfd1571"
    },
-   "patched_osos_sha256": "fa70a1587732e3883106fa939954a6b6547ae854f410d24df1b6c10b407633b8",
+   "patched_osos_sha256": "2dc3c16d3e5bb98a871aeb4c5d1c9790d071507dcff19c061a982e46bb96541b",
    "patched_rsrc_sha256": "0267ba9e9ba8ec0d3b9ed2d71f1e111263f8a9f2445c99f2ccab01557af12ab5"
   },
   "1.3/bt+formats+nowplaying+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "445fc05bacb16ec867efcc27c408fd622a0d6d580750a3076dfb147d4e2479c9",
-    "payload.bin": "5415ee29024135c79a008998a9222f1c9c8fc642ddc48e85af3ead09479c9593",
-    "recipe.json": "9514fab587b90db23a4c46950f179aef76c02d8b8596349b945d89459eabf252"
+    "payload.bin": "e7229cab6a298722a8a8d5fdcf9504f1be67fe03e1b09661e2eaf028806af9fa",
+    "recipe.json": "8713ad17deb32402e4f69be41bdf6e62f57f9e01e5b783c0cfb6d889ff58e3e5"
    },
-   "patched_osos_sha256": "eb04e3009db84dba1ce5d5257f874b80cc762f4bfb844030a5735a5a2d13196d",
+   "patched_osos_sha256": "6c2125f40d8402dd541889343936d883d91ba73e2719bf9b669aa9be6eec7996",
    "patched_rsrc_sha256": "99d7ded3d9091b6c3dbed95a47aae7da706520fd881924cbe0ecf055b9831160"
   },
   "1.3/bt+formats+nowplaying+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "bb6d9827f6fab8ae9730ee5aeb7640846a1b22ce1843f6403f7ef185d0748ebc",
-    "payload.bin": "18c42bc436f1818dece0fd539a9e7a4d18f1e7be60c53fa1b0c5679cf639e3a3",
-    "recipe.json": "91b126121e2036d882d00f4659f6fece2249a1ec6985a15f4f76e89956d23066"
+    "payload.bin": "c612717bd2c73b71890a49ec0b019b3000ef5f6912bd6283b13c509ac2fea8d5",
+    "recipe.json": "ceb54d2488cc4132df9ffbf843eb51fe69ac3abdeda8279dab0700d393621547"
    },
-   "patched_osos_sha256": "b312064ffd72bf88b85452b2c118ba55d8facbdbf4177a01c63e1e378e480e2c",
+   "patched_osos_sha256": "d4941af59d808c33b198f0f8f72ab8879f57a32a1aa621b007a5b2af41eb2e99",
    "patched_rsrc_sha256": "79d80ceb1702cf0ac02c88503465d125b93fc5d4d36bc93bdb2e2f5b64799473"
   },
   "1.3/bt+formats+rating": {
@@ -1509,7 +1509,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "aaad62980eec01be7fd7b012bd525848f0c004023223d24a35191fc82f9d33e1",
     "payload.bin": "fde284f9807417203532708c7ac8d88a98ba9ff4d5b46986751592a5a082b04f",
-    "recipe.json": "2848582de886e832b62617e9023caff2ac814ab90ea17e8f345fe6e6b1bee1ff"
+    "recipe.json": "53b5729a1a20b2c0f6000a0ce292eb61531936ad7cae9f5150c4019086e5458b"
    },
    "patched_osos_sha256": "1128a69da7fbd05de100c882534584053e03350f3c2995022b5e9e761cd7df3c",
    "patched_rsrc_sha256": "784cd0984f6293ebbd0b47345acb547b55921130855219f8d1bc65dc94fd4ac4"
@@ -1519,7 +1519,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "b79062aa2797e56902d78253e4077dba1bd3c6883989c854bbad04ed4a961517",
     "payload.bin": "fde284f9807417203532708c7ac8d88a98ba9ff4d5b46986751592a5a082b04f",
-    "recipe.json": "0fbd3636d8e021c5b2d2be023285b4c1769ffe4a3c0acbeab33b5d4a3c37e728"
+    "recipe.json": "67074cf99e7a9fa7c8a51aeb1baab6cd43431677a46db21d10b36b257c93039a"
    },
    "patched_osos_sha256": "1128a69da7fbd05de100c882534584053e03350f3c2995022b5e9e761cd7df3c",
    "patched_rsrc_sha256": "87975f5af3039f2fc5a685b68bb8f7bb78bdbffaad4525ab89cc5528684fec67"
@@ -1528,40 +1528,40 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "b96b66f3fb2abf7e9ebffd382cc93f73525395ee473ba35b130d912e1dab6a81",
-    "payload.bin": "d24fd7e170e5a42bd043821e4d252a476b5ba4e4ac8a45ed6ebb5da36538d192",
-    "recipe.json": "2ad5761b9036b390769c51f7d269da08482fd0dd04ac9924e28d849372f80f58"
+    "payload.bin": "e36a67f89d06c1f453065e8127617035b095220af1cd7c634a891d231f09fc29",
+    "recipe.json": "4c9962dbe7b11e1461d7c2e5dfda3fb7189f5798953c004090524585b9e391cc"
    },
-   "patched_osos_sha256": "876f50c519c84e15a7a6f4a791e094232ed1c031e479a588233dee9966d6628f",
+   "patched_osos_sha256": "8f36771a1c0600203ddc358a8f4f04335c637eb2bf2f1df9e0ca91497f4532da",
    "patched_rsrc_sha256": "7e0462dbfa358453fdf1032970f9aea6fdc18337c3cdd724d3192276bb396778"
   },
   "1.3/bt+formats+rating+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "752105539eb10122efff8e6ae02ed2f574afa89c46e319261fe8f418097e1433",
-    "payload.bin": "7047ec5a84cbe1b27480574f6f825986fe5ef2ae9d2a0551f4176a540ae75236",
-    "recipe.json": "21c46c55bb5e24587563d0d4afdc4bf40e2e8373c253b68308a6521ab9216f02"
+    "payload.bin": "b384f1ae6ec6854ba28af74a478c96b57e4c5006623b88c0b0550821b8881cea",
+    "recipe.json": "38eb50c0779a102b2a333453bafd5b165a65e383e3f5a8939b4fed5b8ee75631"
    },
-   "patched_osos_sha256": "b50e43131a7e61fe7cde8ee0529a2379b45bced9e832f509c69eac56fa7e31ba",
+   "patched_osos_sha256": "3f2a423d716df48a17b0b0d851aff12f949411edcbed6e267033ae90fe5e0438",
    "patched_rsrc_sha256": "0267ba9e9ba8ec0d3b9ed2d71f1e111263f8a9f2445c99f2ccab01557af12ab5"
   },
   "1.3/bt+formats+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "445fc05bacb16ec867efcc27c408fd622a0d6d580750a3076dfb147d4e2479c9",
-    "payload.bin": "43e351b2e8bb66ce81064a1f59a271550867fe2fd2218ee31ab3641b73667fc3",
-    "recipe.json": "b7dd6e722ddec7233b3a019014bb25fa2c0e3a3cfe54225d22d7d0b171a398a9"
+    "payload.bin": "163736bd3426b7c9ef65b518bf8b4e6daae5a3b7acf44f093c50453f0a650ff6",
+    "recipe.json": "22515d7b9b540eef4007b5484440d519999633a794381ee5d215b5246d0f7b74"
    },
-   "patched_osos_sha256": "fef67642727608f336b7bf5ba9aaf6e282483a55a9b8d9cd626c1d0982e70726",
+   "patched_osos_sha256": "9c1e2df8ac532d90d69fb94e2467719091a313c456df7b41e9c8f5ca86338b35",
    "patched_rsrc_sha256": "99d7ded3d9091b6c3dbed95a47aae7da706520fd881924cbe0ecf055b9831160"
   },
   "1.3/bt+formats+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "bb6d9827f6fab8ae9730ee5aeb7640846a1b22ce1843f6403f7ef185d0748ebc",
-    "payload.bin": "46c64af47377b3fbd22ad69a21bbd3daa4bd59e48b383c7a50c9a53e457e66ed",
-    "recipe.json": "4fdea6c808121ae13c6482483b1d40a654d6d29404589409af56287b9aed312a"
+    "payload.bin": "ed6dafae68bf8aba6b9030f04c06e36772dd86a73622848def4e41df8c0f6781",
+    "recipe.json": "77e089c4460674e151ca31e73c4926aad5ec80c1f6bdbdde8aa1a861893c0c8d"
    },
-   "patched_osos_sha256": "0baeb1df8231b5e2e7a83f7b14cd787cd3ded8b51b4c82793a312447f8180b1b",
+   "patched_osos_sha256": "81a54d92d49225676ca095a124286d8656195116fe7b53e4d4fea3169914e143",
    "patched_rsrc_sha256": "79d80ceb1702cf0ac02c88503465d125b93fc5d4d36bc93bdb2e2f5b64799473"
   },
   "1.3/bt+nowplaying": {
@@ -1569,7 +1569,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "94f54e057b82b979ce897184446db28cab7bff4943187f1032d9782122cf708d",
     "payload.bin": "f8966fb20f853e21decaf43d011741db523fb7c861dac884396a20ae3162308b",
-    "recipe.json": "be5f375c00362125c62d0990466c9d744aabe7edb838a8608734f35b464deba5"
+    "recipe.json": "94601b46264ea717df79bcd3f7e9b705c3d8e1fe6458a4f7d64dfea07199f338"
    },
    "patched_osos_sha256": "6fbe8516e6fda1309334a32e0c9af77daa2b3f6489c1b59c0972f5435505863f",
    "patched_rsrc_sha256": "64e7375c1186334de55e202bb92d163b7b2409cae58478ceca50a58f2a1f198b"
@@ -1579,7 +1579,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "e8d26a3861e11c890e10d57e1003db6a15b5c73ada174268c3c0e9ca8417f71e",
     "payload.bin": "f8966fb20f853e21decaf43d011741db523fb7c861dac884396a20ae3162308b",
-    "recipe.json": "ec3f58041db0a14f8bfe2c8f1623adffbfb268ea0a7ffdcf49b6a54f5dada2e1"
+    "recipe.json": "cab1e0b6875a55803b23202d0e66592e833f37df65998115251d26936768f4f9"
    },
    "patched_osos_sha256": "6fbe8516e6fda1309334a32e0c9af77daa2b3f6489c1b59c0972f5435505863f",
    "patched_rsrc_sha256": "b89e893f7e1a0aa8326eef59b9584b53d1bd950179a5207a095a0fb81b1a1c8f"
@@ -1589,7 +1589,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "9e1b63a7a5878ee7e9759f1e7298b1822a5ef4993666e66931c4fb18a72842f3",
     "payload.bin": "1449aadc386604aaedb376cae0bc6846b716d2391dc86e629b1c2f5b33028464",
-    "recipe.json": "39981e880f4459d614d4f9a025fbf4f9c95362068d47f65c0f7a771ee2939ede"
+    "recipe.json": "b5913295d2e1b1090c19c70c6510de2d23a4d4cec55c349ffcc9e0c4d5a28058"
    },
    "patched_osos_sha256": "c997743ecea71d81c70021c07acac85dbd674bfc3cb19305c8c7ea04790871a7",
    "patched_rsrc_sha256": "d0723462814d11acec54f57810fa2516983a49f366ccf73c5e7a06189f661801"
@@ -1599,7 +1599,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "c79209cba36469afe97d3398d5a888720b2125753c11eebeffc519a914096b59",
     "payload.bin": "1449aadc386604aaedb376cae0bc6846b716d2391dc86e629b1c2f5b33028464",
-    "recipe.json": "7b91ff80ee94fe2795c88e83cc5f708cb83485ad176bf5dc5290042d50fd4fa6"
+    "recipe.json": "50c5b73c4988181536819b4e58d569b3b11a4d98f226c6a27049ad27526ebc82"
    },
    "patched_osos_sha256": "c997743ecea71d81c70021c07acac85dbd674bfc3cb19305c8c7ea04790871a7",
    "patched_rsrc_sha256": "95e6d7a421b269ae7c15b3ac84df61a1c3ecd8e5cdb948d3ba1d70066895b7a7"
@@ -1608,40 +1608,40 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "151f4c079b0b5cf53a8316ea55e24673527865396b0a9ad968cc3f1fe783a064",
-    "payload.bin": "289c2a8264c8533977d76091a908fb18d06afe0baed2ae269423ebde7527c760",
-    "recipe.json": "7217da8417328c4b1e772f3d10ad3e77419e5e2aa70e1ce68ea5e3cb0c88ddfb"
+    "payload.bin": "82248d86b5c5f082724ee696356780d840fc9441f85c713e6b83bef33eb7aa2a",
+    "recipe.json": "4c01fbeaa9b295d989802f3f23e2ed01600c71c6aed47f55762a8ecf699b64c1"
    },
-   "patched_osos_sha256": "33fa53ead24ed70cf3a79d660df576be1e9cb7ab04e9ae7465fa5ab9b128cdad",
+   "patched_osos_sha256": "2851edb0087a166cdf572996b404cd562a739f00a7426e2179c19dd46621acd8",
    "patched_rsrc_sha256": "fd7e75815256e90ec5c7f72fd69473fa7398b2c99786add7becd2d17265822d1"
   },
   "1.3/bt+nowplaying+rating+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "856bc07c5f3c1dedff78963d6b2f680f6753ce4778ce5a2538d4c8a308d3d978",
-    "payload.bin": "65160e307c8a7302d90f4d5553cd8189ac232edfd7f98d69511ea195747416fa",
-    "recipe.json": "bd4ced0bf53d2c9b3067bee27b971cf6c5eae72b3c68b6d58c8b11ca89f2d824"
+    "payload.bin": "210f4d91acfbd0b5b0057a600a8326099e29b8299086950c365f9bea20808cc5",
+    "recipe.json": "3fa7b03f63366dd50ffcbffa6eb0a8443b314aed9fe41fd874a2b26a6a2ed817"
    },
-   "patched_osos_sha256": "3120e02faa9fa7b562f88230c40fa98221353e4a93c83c45d65b8bab2f4f171d",
+   "patched_osos_sha256": "b5e11b920433a3350f55e423f957d32d3505bbe76397959e0d7d714757a7e6ee",
    "patched_rsrc_sha256": "03f19035ce88a53e6086c3a1e59085c4b0f3e6bf37bc8cbe130e731fe03a7b70"
   },
   "1.3/bt+nowplaying+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "95f4cf0befffc17e967970ea7e39c255bbf29ce1115cbfd0138e900f650ca977",
-    "payload.bin": "6e36e7b303beb210cefda74e81883cf10610960025004037d90cb649d302bd6b",
-    "recipe.json": "3b63a6a64a034a11f829347105f62998f054d7adbf08a2d6fa6b6bda200ac4be"
+    "payload.bin": "22eb1e066dfbc9cad01850f4a4840f527748aef7edde980dd3164df89b4af8a0",
+    "recipe.json": "96c0a18298e0f5fe009c45c2aad1ebe3a5326759b3d8f8c4059656b7619720ae"
    },
-   "patched_osos_sha256": "95ed55b0c723d5c07898ec6b9e6eff4c8bfed1d078d3814ad76e12b79e297b21",
+   "patched_osos_sha256": "1eeb2a5c92086469532c4d737bc11d7d0dc694ad2bc6ecd3faf81c764f8a1592",
    "patched_rsrc_sha256": "c5a3c945bee5127c342c38e126e3642a68c02c424f2f5bcbd442623bbbdfe00e"
   },
   "1.3/bt+nowplaying+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "de2ee4a7ef3015e7ae4855769da27a1160a75fb151a1d644ef57424de1cef7cc",
-    "payload.bin": "44b6ae5a75fe2d32823c4376e0a87c725ccfc3fbe0617719f2e5fc26de8f49d2",
-    "recipe.json": "85aa221c221f15efdd926e272c1bcac37168301cbc413608d5adef8ae5af6ed8"
+    "payload.bin": "b97954cc90e12eeb0d003edf3cabbd565cf36bb48fd86d5aacd0e2a4f0253308",
+    "recipe.json": "fb7ba573ef0e4a6a23d2fbc81b6c573386488293ad177ad01e876b0a5cd2aeb4"
    },
-   "patched_osos_sha256": "fd39b40810a4c911a7bdc3be70f1132a8ca46e1d8466ee28bb54f7b218e5af7e",
+   "patched_osos_sha256": "fb954447eadbf6ff850d27153234e927ce52f8145e2aece1249e14987160d6e4",
    "patched_rsrc_sha256": "6a8fec27a63412b243e40b0bfcc3565b6caacc4af1553fef9a2c4f3ad22c28cb"
   },
   "1.3/bt+rating": {
@@ -1649,7 +1649,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "9e1b63a7a5878ee7e9759f1e7298b1822a5ef4993666e66931c4fb18a72842f3",
     "payload.bin": "1449aadc386604aaedb376cae0bc6846b716d2391dc86e629b1c2f5b33028464",
-    "recipe.json": "6f2f0612a000529ed38c4b4870d092db7639efe0b0856fa67138a92a690771a3"
+    "recipe.json": "a8e1650ce9753a4e195fa27e74562f8b4f97127db8bbbc0b4df8aca3b5a83f79"
    },
    "patched_osos_sha256": "701563329cb81d0478eefbd3d2f8e7ab3e606067a8691040340b934514281aba",
    "patched_rsrc_sha256": "d0723462814d11acec54f57810fa2516983a49f366ccf73c5e7a06189f661801"
@@ -1659,7 +1659,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "c79209cba36469afe97d3398d5a888720b2125753c11eebeffc519a914096b59",
     "payload.bin": "1449aadc386604aaedb376cae0bc6846b716d2391dc86e629b1c2f5b33028464",
-    "recipe.json": "b5ae52aad6057489d506c29c648cfb72f79548947368c7e450e9dc81802427e0"
+    "recipe.json": "2b192a758397f0c73ded006787c95ccf71aceec37607ec11ea3395273dc77c00"
    },
    "patched_osos_sha256": "701563329cb81d0478eefbd3d2f8e7ab3e606067a8691040340b934514281aba",
    "patched_rsrc_sha256": "95e6d7a421b269ae7c15b3ac84df61a1c3ecd8e5cdb948d3ba1d70066895b7a7"
@@ -1668,47 +1668,47 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "151f4c079b0b5cf53a8316ea55e24673527865396b0a9ad968cc3f1fe783a064",
-    "payload.bin": "866b6b5f08cec1f7f1bdbd94f6ba373c09ae657e8738373fecc1a8fe68aab410",
-    "recipe.json": "e0fc64014f520545cf232ee95e251455db97b6effa4f6b4b5d650c9f5176015b"
+    "payload.bin": "d7a2657b2ae242736e5b933207f7d7c62d60237bb39a62a006fdaf41aef31218",
+    "recipe.json": "36f35212b89cc3c6c3008e2670d5079448de648521e9e2007538d39c41562bf0"
    },
-   "patched_osos_sha256": "5ffd357d53c2abf23fe952c0ecd2ed43bae081f84202f2e1e7e2e7177bb4b380",
+   "patched_osos_sha256": "c89c4bb9dbcb4f71c3d1a181e22bbc71ff50fd685f7542b4822e8418d6e63fb0",
    "patched_rsrc_sha256": "fd7e75815256e90ec5c7f72fd69473fa7398b2c99786add7becd2d17265822d1"
   },
   "1.3/bt+rating+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "856bc07c5f3c1dedff78963d6b2f680f6753ce4778ce5a2538d4c8a308d3d978",
-    "payload.bin": "943125154650d02dd72ebf104857646475212879c85745134c9e0f6d0c3f0a1b",
-    "recipe.json": "f3c0cbbe35098dd8a464e611667df9e83e479f6efeb28a408f1b96054101372d"
+    "payload.bin": "b046ba5137ed6f975b81684359cfbf22c33be7cea69de21d6be95b63822f2415",
+    "recipe.json": "8803309445c78c9301f823a00e1ddacb452e7b31d4754e1ae5c0a610dd0cdeda"
    },
-   "patched_osos_sha256": "ac5b65d15cdee5ae0f0231b374e4c40551a3804507d5af81859801caa8ee392e",
+   "patched_osos_sha256": "125f2e820740c344bb22f0bb97a3b167cc91e13542acd48788d0085848355c62",
    "patched_rsrc_sha256": "03f19035ce88a53e6086c3a1e59085c4b0f3e6bf37bc8cbe130e731fe03a7b70"
   },
   "1.3/bt+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "95f4cf0befffc17e967970ea7e39c255bbf29ce1115cbfd0138e900f650ca977",
-    "payload.bin": "3a566044b748292c07d372bd9ac41ab9b5ba7a95ea7ecad09b073a491ea70b5c",
-    "recipe.json": "6a68554223c8d957bbee64d551f2a92a7aafb5abd6e2968fee4ef1e6789655f7"
+    "payload.bin": "77c8c074c8b85e29c57e5ce29a07610694c68f608dac507173870f78a511f146",
+    "recipe.json": "595e7c9595ccbc21b83df8252e01e36ed98522255a1334396109f115ab5a5eaf"
    },
-   "patched_osos_sha256": "51ee70acfc27ddf937d0e1013f9dfe884c393f684ab5c7998adfcc840b948f5c",
+   "patched_osos_sha256": "ed426d028123a82917457429561b102502097bdfa6ba9dbab35e1c3ea5f9a6eb",
    "patched_rsrc_sha256": "c5a3c945bee5127c342c38e126e3642a68c02c424f2f5bcbd442623bbbdfe00e"
   },
   "1.3/bt+sysinfo+demo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "de2ee4a7ef3015e7ae4855769da27a1160a75fb151a1d644ef57424de1cef7cc",
-    "payload.bin": "f4b8ab7bf87359f608f78df23f4e874bf5b9d877e1e23b4b3733c1f83d34f36a",
-    "recipe.json": "a5efe2b025fe677ed634329a4182f534bc2a56ca624fc87405536f4c4d6f9d89"
+    "payload.bin": "c0c4f5282605671a8b8f0873a83edf56e201dafda554f1209e9048da62fb91f2",
+    "recipe.json": "e3f10415bbc1f30629d431382836e9e735c66e1573844d52c56817b37af9827a"
    },
-   "patched_osos_sha256": "b0492d158519d26abd4739bb5921b2fae42bf9664e187e35aace6482b8cbda63",
+   "patched_osos_sha256": "68f8b832bcd7e4afc4afc3d9b6fd9de12fac41ea66a8f90a4fae7752f0101211",
    "patched_rsrc_sha256": "6a8fec27a63412b243e40b0bfcc3565b6caacc4af1553fef9a2c4f3ad22c28cb"
   },
   "1.3/clicker": {
    "bundle_stamp": "",
    "fingerprint": {
     "payload.bin": "20e50a5086dfb3a14ba7780ff6f73336385b84210c66841cd4b40ebd5027cca2",
-    "recipe.json": "6df2df493af7fc2bea0d75ab004cf55d18c1c82c08d1ea897982e7a6eb64af22"
+    "recipe.json": "c2e4f5ac6014aa9946fc4fa1683f05a99519b0babee3b95bfbfaaf5944e6fbbc"
    },
    "patched_osos_sha256": "e3bdc9b1f37dc9a1d36239c483917eeedba33bc96dddee19fd3f225a93157304",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
@@ -1718,7 +1718,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "b89fffca3552756176a87bc5036c9d4cb45c69bf54dbadbac452de20e5e453ff",
     "payload.bin": "5f8f6cac5569b604e20b2d7d2714a23a715d8dd85e50d3eab61c6d9c97898729",
-    "recipe.json": "1e4e185eaf84c2d716164621890e60ba37386f1ab66ca9daf841894fc482450d"
+    "recipe.json": "8959de0b4cf7262f23d47cdf35f81b6e80af13f25fe41b1bbd930b4c75d24c04"
    },
    "patched_osos_sha256": "22e0c8be5310d93231ace777092ff2ad2dd0edf6d4be118b9d0fb8bc754ad329",
    "patched_rsrc_sha256": "28d1d65d1455dd3ce2d14dfe488acf1198fc06438a2d1701366938df58ab4bef"
@@ -1728,7 +1728,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "b89fffca3552756176a87bc5036c9d4cb45c69bf54dbadbac452de20e5e453ff",
     "payload.bin": "5f8f6cac5569b604e20b2d7d2714a23a715d8dd85e50d3eab61c6d9c97898729",
-    "recipe.json": "875246a4ccf40b7cce8c2f6088b1b88c0d724542e29e0b11b577ed5f21d2ea88"
+    "recipe.json": "d52e5076a042aaeb14def37d5a7061cd627b95065c4ccdc36f7514f934bd247c"
    },
    "patched_osos_sha256": "20efb12d54a353b30cde3b27dfda23ab884cd494db9c93aa36f8bfcc9927c103",
    "patched_rsrc_sha256": "28d1d65d1455dd3ce2d14dfe488acf1198fc06438a2d1701366938df58ab4bef"
@@ -1738,7 +1738,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "b89fffca3552756176a87bc5036c9d4cb45c69bf54dbadbac452de20e5e453ff",
     "payload.bin": "d406eea89c7f41257c0232a9c2f6507d02986b7cf96fb27e21715113547c8c4a",
-    "recipe.json": "d2f08e64850370fb7542049fd19868491d438e36e27d767d28c995a0a200eb82"
+    "recipe.json": "3342cda4ae92aae82658e12de9a922b918b6df452ee72a8bb82162552344a52e"
    },
    "patched_osos_sha256": "b68c985ffcdc7499133cbec4972e7e695d04e81c5521c7f44c1cabc2a272bb56",
    "patched_rsrc_sha256": "28d1d65d1455dd3ce2d14dfe488acf1198fc06438a2d1701366938df58ab4bef"
@@ -1747,20 +1747,20 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "b89fffca3552756176a87bc5036c9d4cb45c69bf54dbadbac452de20e5e453ff",
-    "payload.bin": "9ffcb840fa1c9e0288fc8854cb7a1b7644afa62af7a500109f5769d28c0a0ecf",
-    "recipe.json": "96e4ab065baf47c4ab0cf664e7f2cc92c257260c7d8063c0bffb43a536069c4a"
+    "payload.bin": "72a04bf6f414deef4c14f69ea15f07166796263186a2931b528212c06c0c45c6",
+    "recipe.json": "b24ebae0f221dfdc09453d43153b83d882e8d55830ea0fb721412ce68db4e137"
    },
-   "patched_osos_sha256": "e8a002062a2f492c4c781cff1007e367e697ad68536be897505beef1deb73b06",
+   "patched_osos_sha256": "8557053ffa4002486ee3e6b701135bc75552f5cecc0c45c3e0c1200de95110bd",
    "patched_rsrc_sha256": "28d1d65d1455dd3ce2d14dfe488acf1198fc06438a2d1701366938df58ab4bef"
   },
   "1.3/clicker+formats+nowplaying+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "b89fffca3552756176a87bc5036c9d4cb45c69bf54dbadbac452de20e5e453ff",
-    "payload.bin": "de9b0a21f88a2d386e4375809028c3e8649b38376651e7cc0929b242ffd60d74",
-    "recipe.json": "0d601a49aa976d08b7c8c6fbba7387cd476e37d3629d6f9ad92478b51fe99f75"
+    "payload.bin": "5b2b1ba5193566d95fa28c40512e599d3a8ed3bafc437cfbfdf2a7600a0620ca",
+    "recipe.json": "747558880b1dc056375d69e984a4639dc466f571d68ecabc16e938aeb9ccdc3b"
    },
-   "patched_osos_sha256": "6e084e5ee7d0415848362f146b6c43ba23c4e107e6027d5147e9c769498d2a39",
+   "patched_osos_sha256": "3367c423cb25200ff5a01e57f465fed758d4e3497d876aac68b073c85fc80c19",
    "patched_rsrc_sha256": "28d1d65d1455dd3ce2d14dfe488acf1198fc06438a2d1701366938df58ab4bef"
   },
   "1.3/clicker+formats+rating": {
@@ -1768,7 +1768,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "b89fffca3552756176a87bc5036c9d4cb45c69bf54dbadbac452de20e5e453ff",
     "payload.bin": "d406eea89c7f41257c0232a9c2f6507d02986b7cf96fb27e21715113547c8c4a",
-    "recipe.json": "dcd0adf307ec34fb33eaf80fc07f6f40ffc7cd6f27e1d6200760be1a4e6e216a"
+    "recipe.json": "88151af433580dbb853a3cb4238626f0416b20756b0593fef049cc5b979de980"
    },
    "patched_osos_sha256": "5399d07135f001273b87364aad3038070e5483c6eb2002fba44cf5a308788645",
    "patched_rsrc_sha256": "28d1d65d1455dd3ce2d14dfe488acf1198fc06438a2d1701366938df58ab4bef"
@@ -1777,27 +1777,27 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "b89fffca3552756176a87bc5036c9d4cb45c69bf54dbadbac452de20e5e453ff",
-    "payload.bin": "43ff6517d7a4abe7d9273e1da48b5002499259679a3cd1a031b5959345ec2b6f",
-    "recipe.json": "0fd6eec55da2d702bf6660be7af35fc61a38ccb0380e114fe2498be39e9b5428"
+    "payload.bin": "1ad6807196ca8fec09195748146c87f948e85bd1a551e1b6f72a62960288925b",
+    "recipe.json": "45b50c14ace6e92a4eeb200cf7751c285dd72b0fd578946a54a56c4a7921f7cb"
    },
-   "patched_osos_sha256": "be412fd07b3ef169d7217810f347029f36a056e20a33a46a8e6715a5e7a40f8a",
+   "patched_osos_sha256": "1504d529a0e36fc1316eadec9d872b82b608a6f5978f9b18697f63607bc82fc2",
    "patched_rsrc_sha256": "28d1d65d1455dd3ce2d14dfe488acf1198fc06438a2d1701366938df58ab4bef"
   },
   "1.3/clicker+formats+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "b89fffca3552756176a87bc5036c9d4cb45c69bf54dbadbac452de20e5e453ff",
-    "payload.bin": "31e2e12b2dde6fea14800338ce53c038553f133b9f22b252dc1b2d918a42bee4",
-    "recipe.json": "233646eb77ce31c7264be90892295af8b202d2d80416b7e8657bb02d8722327c"
+    "payload.bin": "d72b5caf0fe1839436290f9b729f2f61763892ede97fde117fce58cb4ab422c9",
+    "recipe.json": "51e2edba6aa2d80343279d233e79879e05c91b1f78c722dab3f9f73918fa57cf"
    },
-   "patched_osos_sha256": "0bb45aee91551a1caca57dd973f7756173073f9fb5410bdca30e71ad2b242b3a",
+   "patched_osos_sha256": "27d14a7791aae4b38283279907a2e38c45a91489545b059d6938c779f2e81ae7",
    "patched_rsrc_sha256": "28d1d65d1455dd3ce2d14dfe488acf1198fc06438a2d1701366938df58ab4bef"
   },
   "1.3/clicker+nowplaying": {
    "bundle_stamp": "",
    "fingerprint": {
     "payload.bin": "20e50a5086dfb3a14ba7780ff6f73336385b84210c66841cd4b40ebd5027cca2",
-    "recipe.json": "bc38a6bba4d9879c34d96a8d29b2aa4b2412e606bf584387544131a26d3e4876"
+    "recipe.json": "efabac05b22eabc34c5ecb2f7e6f52f2bde97dede23de5b04a52fbc97c3a8834"
    },
    "patched_osos_sha256": "351dcf491ed2c6519c8dff3ca3698164056c89e7f7b7b5e7a49d40bb0526a493",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
@@ -1806,7 +1806,7 @@
    "bundle_stamp": "",
    "fingerprint": {
     "payload.bin": "f1221ca30bdb2b64a3dec7672cc47c1afecd8e33ad8c022008efee32c79d95d5",
-    "recipe.json": "f69ea792a72606bc348bfd26c63e72fd632b3c49ab657a059b882941204b5bc3"
+    "recipe.json": "27e2eda87dc15f4ddde504bea92c171fe51f14cf670e2286e24d09c37803a6e7"
    },
    "patched_osos_sha256": "65b0bb8ae5fe09250371790e7ea6780cdc462dea3833b00305a6e8d06aeaf500",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
@@ -1814,26 +1814,26 @@
   "1.3/clicker+nowplaying+rating+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "8cb33a563060cc8af7b5da862841a50e888325de533c7b9af97b975c18f2b7b0",
-    "recipe.json": "8b480e1b1a5a056480967f3b3e95dc22272e4211bb1ce4fe3e2d7867e8e477ba"
+    "payload.bin": "902cd594b884725cae78c7f2ede571814aa7eab36783634ea91c4367d78671ac",
+    "recipe.json": "aa560ce143eef98d1dd0223d0547cd720733df09ab4a924bccdc3b90ff456ac9"
    },
-   "patched_osos_sha256": "e7486c7609dd6f46fa606e0873f4598239dfa0f2d0d9e45bf7f7e7300c03320a",
+   "patched_osos_sha256": "1d049fbe094aa4172c62e390a6f23e0c1cb53a2e4fb5d3047d4d5067d24bcbcc",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
   },
   "1.3/clicker+nowplaying+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "27d6a2851e82d0d7a9b703e716c543f5ed99fec1445b760daae73abcdf957fb2",
-    "recipe.json": "1b4bd3655956d56c96aafa0ba37d180f7c80599d506e62cb73b8d5d8923fddaf"
+    "payload.bin": "14c6614a7a6a39df807d4de559678773ee04e43953dca6e5e222deeb244e855b",
+    "recipe.json": "3adf67c2eff6bbb4667965ee7aa0331cb4bcfaf696f0eb88d8bb420b52181cb5"
    },
-   "patched_osos_sha256": "0a77f527fb37f80ad2e0f9fa0daa700ec32b7566eae6aafc67173f0e616db884",
+   "patched_osos_sha256": "79118c7beaddf0036b6f16f6533ad448300535a9e2ce3ea1368c13f71206ac6c",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
   },
   "1.3/clicker+rating": {
    "bundle_stamp": "",
    "fingerprint": {
     "payload.bin": "f1221ca30bdb2b64a3dec7672cc47c1afecd8e33ad8c022008efee32c79d95d5",
-    "recipe.json": "917ea0bfb2f36c033ef02589cebcc4b5809f46ae1e3fd20f09d4a28a3b99b111"
+    "recipe.json": "248af7be1e643c201ad342c6a489363dcf5a27f8e7add419ffa8d1e435c7572b"
    },
    "patched_osos_sha256": "11f857e04253402503b37db3997913f192fd290b063451a994ae990612a8e956",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
@@ -1841,26 +1841,26 @@
   "1.3/clicker+rating+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "69ae85cbe78fa88785ae2dfb7a89064eb13b598954326b96adad099f93b49b6a",
-    "recipe.json": "86fd59cb543a2dc1aa43d8799797cd1cb13030d8fc13988a4ef04ed8afdd73a7"
+    "payload.bin": "772e64721bc6fa841fecc08db27baab877630075b66d63d41ac113997711a26f",
+    "recipe.json": "b07511ec65a1106dd3ce7eb15a1f96caa16f43cd25fae6eba2ee6c7e0a58ad4d"
    },
-   "patched_osos_sha256": "7af39d6d0f29ea1634cf4fc1a5182f74de8db3188a84f38bb9dc85bf4c51d762",
+   "patched_osos_sha256": "2f76e92a8dff1f3be03208449f6cfd4189af021f0b1cb2341282cb7175e4e881",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
   },
   "1.3/clicker+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "984692a0e9f69bb433946566704c7d910854c90bc7c843108bd2d0c90010f054",
-    "recipe.json": "fae4ece942150e40fc647f10ce438f22d6e183d73bbb499a20b2830a6e1c6972"
+    "payload.bin": "0ae67e69bab99406c6a754668d16372494652299c3a2070d51b0ca034ac6c05c",
+    "recipe.json": "dfb3b478521766ac11fba7465b67ff54e0705c76a5d926d85dd1fff05acaee6e"
    },
-   "patched_osos_sha256": "91b782bb16ecea4ceaad885d659d5ff0223e643d3e49a86f4a13322441ce2632",
+   "patched_osos_sha256": "4acc579201cc8511868db01dcf86495a9afae92947dc75175ff10d34b8126584",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
   },
   "1.3/core": {
    "bundle_stamp": "",
    "fingerprint": {
     "payload.bin": "1f5a85671bc82c2f3651d400423bee86b9f2a18135aab6fae94dd5ddad135222",
-    "recipe.json": "79f5c6a777ee6433011cc5d87b1b0f1f912f5706951741c9ea93754a32eb7e88"
+    "recipe.json": "b9561f96cd06253f89a004bdf25072fae98d15abb05b974f888ce49e6dd73ffe"
    },
    "patched_osos_sha256": "80c5e94c10b30d702f21bcbb0177118973470105f1f97ca826ba13f20ea24121",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
@@ -1870,7 +1870,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "be489af5ef853f6c7e0d26b3ffefbba02025f7fd5f7391841dbc8d471af7d10d",
     "payload.bin": "230d422b5be1b3e19007d1967612af506927e688f8adac8a0861933db8df7295",
-    "recipe.json": "61d5e0df35af79a2da28492caed8b1402ac7d9f3d555d7d0934c18a0ddaf4de3"
+    "recipe.json": "33b4ce23db6fe7f4c080a23daff32c327076dd769db89254ac6d1ef608fbb0f8"
    },
    "patched_osos_sha256": "71ebef8616b6768ec8803d890c7b22c71032692f3530e668ba0963264e4cd0d5",
    "patched_rsrc_sha256": "5c66f14d6d49cbc40728f88e9c5a388275431553dfcd17e20ce314d76b464541"
@@ -1880,7 +1880,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "be489af5ef853f6c7e0d26b3ffefbba02025f7fd5f7391841dbc8d471af7d10d",
     "payload.bin": "230d422b5be1b3e19007d1967612af506927e688f8adac8a0861933db8df7295",
-    "recipe.json": "0bae93d35929d7beabf1819af2d54704adbe459c9c57ac8387651f4c67dcb52c"
+    "recipe.json": "725ac753723a6dc28fb300d76e9bce087ce20e3dbbabdd93b4fdf17687fc42e4"
    },
    "patched_osos_sha256": "07ce05a8112c08374b30feaa3623be528fde3dc484327a9a35bb88db62724422",
    "patched_rsrc_sha256": "5c66f14d6d49cbc40728f88e9c5a388275431553dfcd17e20ce314d76b464541"
@@ -1890,7 +1890,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "be489af5ef853f6c7e0d26b3ffefbba02025f7fd5f7391841dbc8d471af7d10d",
     "payload.bin": "524221b5fff1ef93ee975ece5a1a1312ec0ac2e76f51422f9c36f7a3b5a0c6a1",
-    "recipe.json": "9ea24fd4a40343c40c8de84fbbe923cd6b631cd563a90856f2ee586085b62560"
+    "recipe.json": "6c78310aaf51f1fe75cc27543cff268ac88d97cdf08b7e4716715ffc934e7ffa"
    },
    "patched_osos_sha256": "0784e5199234ffdfff2b2e03a89eb04ff109ea8a578413d03c755eba49874c36",
    "patched_rsrc_sha256": "5c66f14d6d49cbc40728f88e9c5a388275431553dfcd17e20ce314d76b464541"
@@ -1899,20 +1899,20 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "be489af5ef853f6c7e0d26b3ffefbba02025f7fd5f7391841dbc8d471af7d10d",
-    "payload.bin": "9807666f7a4469a61b05d1f60025dcaabfde1aa1685cba3be81b0c4e58c547a5",
-    "recipe.json": "1950c5affb7315ff5df3d2e4b70c87f864007599c415d4e414d0194a61ebc009"
+    "payload.bin": "04725a2440d8a2057134aca39f6ee201bcc3a06925b1086019c62935971e097e",
+    "recipe.json": "16efca32dba660ba2e25052cd1dd1e6d953800959aa73a6b07b0b1c7e843fb9e"
    },
-   "patched_osos_sha256": "edd96b33c8d1e5f4a79f5c1b6d33d0a9966fcdc21cc90edde790f8a37f68caca",
+   "patched_osos_sha256": "b2e57e762c0c8837bf43390ed425290be264155580c0066a96f4358e46c4d2b5",
    "patched_rsrc_sha256": "5c66f14d6d49cbc40728f88e9c5a388275431553dfcd17e20ce314d76b464541"
   },
   "1.3/formats+nowplaying+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "be489af5ef853f6c7e0d26b3ffefbba02025f7fd5f7391841dbc8d471af7d10d",
-    "payload.bin": "3db8ac809363c05e0b633c88c2baae0140731d91177653a86d54ad5bb49e47ad",
-    "recipe.json": "4c40d45735baab295a823d94f20bdbda3213ad9115ae7bd8869e8e7e3c3655a4"
+    "payload.bin": "ce5e4c701672353a06575a7950d967d374f6f7f5351b8e161c7c0867cca338f3",
+    "recipe.json": "187ecabf82a1c3b4be7cb81121c73d93ca813bff5178e0bf622a6c1ece083faa"
    },
-   "patched_osos_sha256": "a634f424ceb21cbd8bced82ee610f9efb8abe9f9d1010ed0c5b2f70666140416",
+   "patched_osos_sha256": "6e6d3d23352d9e0cd3a606f89d545925ff661e4f5fc8d99ba9cfde51fcc905b4",
    "patched_rsrc_sha256": "5c66f14d6d49cbc40728f88e9c5a388275431553dfcd17e20ce314d76b464541"
   },
   "1.3/formats+rating": {
@@ -1920,7 +1920,7 @@
    "fingerprint": {
     "CFW_EXTRA.BIN": "be489af5ef853f6c7e0d26b3ffefbba02025f7fd5f7391841dbc8d471af7d10d",
     "payload.bin": "524221b5fff1ef93ee975ece5a1a1312ec0ac2e76f51422f9c36f7a3b5a0c6a1",
-    "recipe.json": "ab2cd7f15d8aafeeb82733088c5dfea663a04f2dfa10dfe48894176ac6d55945"
+    "recipe.json": "be3337b54511f90634fa7fd92d75bfd3e6f1d4cac156340780c52fb4edfc71a1"
    },
    "patched_osos_sha256": "23b8b2979f8295e1b79fa784c23f37c19eb6bbc92839a32b06228a8eabb7e4d5",
    "patched_rsrc_sha256": "5c66f14d6d49cbc40728f88e9c5a388275431553dfcd17e20ce314d76b464541"
@@ -1929,27 +1929,27 @@
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "be489af5ef853f6c7e0d26b3ffefbba02025f7fd5f7391841dbc8d471af7d10d",
-    "payload.bin": "baf942aa6b0738b5e391c382471cdeb5b59715fe4020f73c8f4c5b630819a762",
-    "recipe.json": "9e75c169ba2055ddb6e9e292192e46438a320408fa650cef0c07fa5187e435d8"
+    "payload.bin": "1be49a0f3cee7f6c848964d3b61e86821762c08a41adbf21bf55654e37bf0655",
+    "recipe.json": "222dfc5b6c7d94c559bb18207acce74f372a47fee77a0e916821331671b5c367"
    },
-   "patched_osos_sha256": "24be2e98a66bad1095818c7de6e5e8d051bce82fced577bc5f7e704d1534a563",
+   "patched_osos_sha256": "5f5d00ab9870972e070e87de52e7b3493a86ebb22a2f018da8831d04c6bc06af",
    "patched_rsrc_sha256": "5c66f14d6d49cbc40728f88e9c5a388275431553dfcd17e20ce314d76b464541"
   },
   "1.3/formats+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
     "CFW_EXTRA.BIN": "be489af5ef853f6c7e0d26b3ffefbba02025f7fd5f7391841dbc8d471af7d10d",
-    "payload.bin": "e9f0c0017499ba01df68ebd3f03a30aff1c95d5cd84e95156d86c6903bfb09a2",
-    "recipe.json": "753f3bbdfe754f291c08374b34a3501b9b711afde524732ad78ccce8795e466a"
+    "payload.bin": "76b48d83f16bc07c420cc54a0fcfc6565e47b80849e724fa3a8d884bec38e239",
+    "recipe.json": "9a73f115ff7868d835dd7028c30e338c560028362c602ba63836e393339c6f51"
    },
-   "patched_osos_sha256": "4844e2f225030b568f987eed90e4b52d92d93084f28f243270980ba401bc71b2",
+   "patched_osos_sha256": "b2f4ee41df9070ae0990679a59988f231ea928a54f31e62fe626b05f55a9b53e",
    "patched_rsrc_sha256": "5c66f14d6d49cbc40728f88e9c5a388275431553dfcd17e20ce314d76b464541"
   },
   "1.3/nowplaying": {
    "bundle_stamp": "",
    "fingerprint": {
     "payload.bin": "1f5a85671bc82c2f3651d400423bee86b9f2a18135aab6fae94dd5ddad135222",
-    "recipe.json": "5eeb14a00c86a9da9ff5bfcac065b9c0ffd2637d2ed67b75ec88e463d034c54b"
+    "recipe.json": "f0a3acb3fd95abe39fd7f298ad84440f1da4b84f3c2abf7cf05f67ee7413da02"
    },
    "patched_osos_sha256": "35d3c022f38e8db05ce5db1707c6604e25dc180f1db28f4091359f616a9f8f0b",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
@@ -1958,7 +1958,7 @@
    "bundle_stamp": "",
    "fingerprint": {
     "payload.bin": "df4de8995d5032ca0d8ca2d97d951bf910cbda50a4c365d620946787e0280dbc",
-    "recipe.json": "490630870d397e9205b964815f6c941723194715159e3cddd3fd313349d8184d"
+    "recipe.json": "31b5da6515f6e501f8571a562d9b4943846305c367993521822b58744ac483e8"
    },
    "patched_osos_sha256": "df607983e77e5df6e4f5cccd105fec556b5cefda7cfb6dcfab69fad1a8b44c3b",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
@@ -1966,26 +1966,26 @@
   "1.3/nowplaying+rating+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "9e40de86eff90ef04d89fcd61628dfded1cb16a3ab538c619f5fd09529fb05ac",
-    "recipe.json": "e7f3a0a9acd46c3247b43237bb0833afbd1eb8d74f1749e09dec4ae19152c180"
+    "payload.bin": "06a7a578c526e3b60c45a028c6648c1a7e584a0149d305195320a9dc78855ed0",
+    "recipe.json": "d1692cd20f268452a6791e4ae66adb1153a2c37ad1f26e3c72d271e68fe21f78"
    },
-   "patched_osos_sha256": "8bac3d4db8790c7bee1607b6d0f8767121c5324af69206afadb08306f64c79ba",
+   "patched_osos_sha256": "cc9e5e1065bea6b02deb2930fc692de20b4961908a11730009ac9705e21dcbe9",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
   },
   "1.3/nowplaying+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "749671e13baf5ee24c3ebbdff4374460d20d8bd562219323325906deb185d4ef",
-    "recipe.json": "86effe1415e0714002dc78ae74ce4efb32ed11947b2df6a3c4597b7c220125ae"
+    "payload.bin": "a0669573817d0073cd0bc5d8f4eb55a312f50b9e09537bcf4c93f6615d474a0f",
+    "recipe.json": "939b51d875e4aab2c4efcd0a88c548ea3fef886d39a47c208cdbc6fe748fface"
    },
-   "patched_osos_sha256": "bd0d933c497a66d4cd5f6e9129fe0ca418d1bb4a31d51418ea503383a408c998",
+   "patched_osos_sha256": "5cca056386bcd3d7e7a8ab24196c2c8cd1dccac94347e48c5e62e062f5310bd3",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
   },
   "1.3/rating": {
    "bundle_stamp": "",
    "fingerprint": {
     "payload.bin": "df4de8995d5032ca0d8ca2d97d951bf910cbda50a4c365d620946787e0280dbc",
-    "recipe.json": "a151522b1377b083a0b27d937c1920f142ac7851f59290781a01e4d7377842f4"
+    "recipe.json": "f9393ddcca9f14e25ea93633d7a3fa6169a5289a7eaedf7e8f1bcc711a5087db"
    },
    "patched_osos_sha256": "b8da30defb8b7162add227454c441ed3ac49a769e2808164bd8ce146a7a7a069",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
@@ -1993,142 +1993,142 @@
   "1.3/rating+sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "85d8575ba02c7f5196e4e14c79703c2b309ed8a1fb94ee26e013ec159639a3a3",
-    "recipe.json": "09bf064059820b794e67672422200f7ed938e198dc5baad08ac2ce5183c72343"
+    "payload.bin": "1bc25a225b81c20fc1ecae2fef6da210473772d873345b2894d954088f976aa9",
+    "recipe.json": "dca96d79427adcd3d0ad8f05090cd160ef8d7cfed77c25fd9e0eb51e5e92adb5"
    },
-   "patched_osos_sha256": "f16896f66236a30aea8e69ba8d5d67316652b917e15122aecff102f63c63b498",
+   "patched_osos_sha256": "e5b1ed6535c448b9a541f37fb026a02f814ddfcee32a10e30ad948d26b0e7281",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
   },
   "1.3/sysinfo": {
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "38df9957af58112a69cc84642f0209f0a5321d6011caa0b12d44b898c65de749",
-    "recipe.json": "a35023500bc71463e4f3dfdc8c0a1a67348402711270156da804e9679b3cd832"
+    "payload.bin": "6b68ea89febc0c519158c96f31b96658eac4cd0cf9023e4f5978aedb7ffe47be",
+    "recipe.json": "1030c129d68215315799bc96f9687c7dd11c566fe605d02573c2f22fda6405dc"
    },
-   "patched_osos_sha256": "5875d3d86cdf5f7686dc36f2ba1973ec370fb4c81a4b244ce7c8f305e57b28b6",
+   "patched_osos_sha256": "a61b30f93d6747b813287d7c748f84ff8bc4baf9b635fe8eae4154b312fdffce",
    "patched_rsrc_sha256": "080d43f7cf87fb4b4a3f079ce7f35731a217031bf59f1fc80cb87fa49821af11"
   },
   "2.0.4/base": {
-   "bundle_sha512_256": "0cc40b13ec915d48c7e6b2395ec9a3c58f7b34728b007226c8f411509fcc2009",
+   "bundle_sha512_256": "2bd8dc602240d8b31f98bb0b08376aeaa4c96d334cd6eb562176279a041cb98d",
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "c0dbf176ff259ca2d6bf839b17e6c14a6002571ede3afa08394dbb3d8ee82d61",
+    "payload.bin": "8dde32193e4b170855df24f2e9660a921e049dd0bb9477ad655e058b8d6e5a57",
     "plugin-albumyear.bwp": "9fbae06bbed93431f7d473834bfdc787415486511c29b891289cde3d7cd3a46b",
     "plugin-badge.bwp": "d435b0dc4d948ca70640b5395aa156f42119cc0c83a195a22adc2a5f5f72f4a7",
     "plugin-battery.bwp": "30137f9badf102ae9fc836447c905c1875ced3db1dc551c7c1c4ebeb2f9f4687",
-    "plugin-ble-debug.bwp": "b2d0025e3ceb7d17188ca195dcd4c161e98bbe90eb6d09f68b0813cf4bbfce37",
+    "plugin-ble-debug.bwp": "d836cb7610828bd9d3c450603ef69dc5a584bcfdca65ea76da6c1d703f5c16f5",
     "plugin-ble.bwp": "5dd7eae38dd171faade805bd5a2fe3fcc2a0fca444f5f90ddf83984021708c83",
-    "plugin-bt-debug.bwp": "e7f5659f838a96c61473bf7b243d58f71349e6d5a8ecb2350cc0350a8c669d5f",
+    "plugin-bt-debug.bwp": "5b185a0dfd6d75cb303fe0de47209b107da6923e91eee81c0aa53638ff1409bb",
     "plugin-bt.bwp": "96d7addef13ad5a9ae259590ccb6f1c2f11bf8fb335c71c4417f40a7d8a61323",
-    "plugin-clicker-debug.bwp": "a70523de7e9dbba87c5ad8ba714baab7d962d9935ef7f7e15d70f0e01fe798c0",
+    "plugin-clicker-debug.bwp": "c73b056e217753981e44dd7cd35c314a9a543d3553f3fdcbf2f15c9a35acedbf",
     "plugin-clicker.bwp": "7f859a9b5d775718cbe72d8b2fb58a20fcaba2854878e128ee8ce7f84ad621ef",
     "plugin-clock24.bwp": "51de9251ded7ef0ff058e930d53f8b58248a5537a7618b005b1d76d76cb38eb1",
-    "plugin-debug.bwp": "240df6f476ef3ee6600e2b25dec8dd94f64065af0d7663a017250326a7f21904",
-    "plugin-formats.bwp": "7d76118097637ce66fa54e04b978f5b5cbb153d1e3228efca20c8c3358f04863",
+    "plugin-debug.bwp": "08c8957e967d7d7c9aaacc56b317534512687f95ea3b28db0980cc60c5987249",
+    "plugin-formats.bwp": "34cfcfdf6ee50fd6e2559b7de29dc73d205f8dda7f8f34127692b96fa6bcd89a",
     "plugin-plugins.bwp": "63582c568a3edc7701e239cd211e26d6090ae9e70851cc4ceeb40bc488487ca2",
     "plugin-remote.bwp": "8aea81932cc27695f0e2320b67b3f94ed98e6c99d667e19a1f03fff651674bfc",
     "plugin-simpleiap.bwp": "3647c64d3af98762e11ec038bb2b6e7b1fb38bc57f70116188429964efd9afc2",
     "plugin-statusbar.bwp": "d93ae72fa6ecf0e286fd119fc3bd8737895d722ee430896c5269a62f930921b0",
-    "plugin-sysinfo.bwp": "0c89be9d03d36b66fca3f43c40b20b9d06d1fc2e1e467a3b1e8bc1579629105d",
-    "plugin-usbdac-debug.bwp": "ba0a47c28f15b011147a10953f66dac59721e31c5af4e360fb75b13e7d81cb4d",
+    "plugin-sysinfo.bwp": "b303301b631e0a71fc9dd49486f2979c78eaf51a881f30558b1193246b3864b0",
+    "plugin-usbdac-debug.bwp": "dde9f70e4bc3428db33854d3600d569ceba33518335f0b12fe377702b0853a30",
     "plugin-usbdac.bwp": "149306667ac593cbb9f40ec40d4ed19a04b7ce7acfbcfb2bf655fc8c10d6e524",
     "plugin-usbmode.bwp": "9dccbd0bb01c7c951261d975d6902b47aa85365000ea2aa6a7bb939ca340b4cf",
     "plugin-waveform.bwp": "9ced7b2ceaaf8de59853d9e9fea1390884d154a0ac2fecdf0a2e0c8581911aec",
-    "recipe.json": "5484c875778cd29f036ebc78e032ae5fe4bb26b3cf7a0600d131afa2d1b2bbaf"
+    "recipe.json": "4f6354078d8af6ccb8bc88c4dc793b02892fdc0c040c76193d5bf1dd4267392e"
    },
-   "patched_osos_sha256": "34f46e5b8111e2fb51c533159a7cb14fed478d7ffe44af0235b9cd210db12d98"
+   "patched_osos_sha256": "ea22d7247e024fbc45f12ed8bcf27bfb0b2daa2dfb11af3d4b33d06b09128eec"
   },
   "2.0.4/base+demo": {
-   "bundle_sha512_256": "b36d5bee923228f9b1285034ad1e8e721b801b3dbe4f2c13af29e5ec931b5691",
+   "bundle_sha512_256": "7d10a18a2ef3479b11d830128ae120a7b2754716ad48fcab3b3bc475366f1a79",
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "ca479b40b886b0ecb0d38fc452ad97fce21d995f03c7a5816290108d2d2cb292",
+    "payload.bin": "c19b5964f34f4ed210e316045de977f2141c45ef2d58d584b8def7a0d02ad46c",
     "plugin-albumyear.bwp": "9fbae06bbed93431f7d473834bfdc787415486511c29b891289cde3d7cd3a46b",
     "plugin-badge.bwp": "d435b0dc4d948ca70640b5395aa156f42119cc0c83a195a22adc2a5f5f72f4a7",
     "plugin-battery.bwp": "30137f9badf102ae9fc836447c905c1875ced3db1dc551c7c1c4ebeb2f9f4687",
-    "plugin-ble-debug.bwp": "98f204456cd1755dea569ab2e940488c25a26c5e84fab45d04bc30c0d8b23aa0",
+    "plugin-ble-debug.bwp": "bb7f762ccb43ecb8c0e0b660fc3dc0c54e315b898111ee7d16411c762e3e3551",
     "plugin-ble.bwp": "33751ea8d059c104ace9ec18a40761dabe4417f71c35dfd93a675f81751a467c",
-    "plugin-bt-debug.bwp": "09845a6546e57582970ba7eeca371dbe6be153e89173b604217f79a37aeed1e0",
+    "plugin-bt-debug.bwp": "2cbfcad913bd2b052d33f28d43ede3d10b097efa1b27615641d8834285046936",
     "plugin-bt.bwp": "d604dbd41016f0abe834d476abe0ef86fa66f120f6363bf0951c59aabdad28b7",
-    "plugin-clicker-debug.bwp": "a70523de7e9dbba87c5ad8ba714baab7d962d9935ef7f7e15d70f0e01fe798c0",
+    "plugin-clicker-debug.bwp": "c73b056e217753981e44dd7cd35c314a9a543d3553f3fdcbf2f15c9a35acedbf",
     "plugin-clicker.bwp": "7f859a9b5d775718cbe72d8b2fb58a20fcaba2854878e128ee8ce7f84ad621ef",
     "plugin-clock24.bwp": "51de9251ded7ef0ff058e930d53f8b58248a5537a7618b005b1d76d76cb38eb1",
-    "plugin-debug.bwp": "240df6f476ef3ee6600e2b25dec8dd94f64065af0d7663a017250326a7f21904",
-    "plugin-formats.bwp": "7d76118097637ce66fa54e04b978f5b5cbb153d1e3228efca20c8c3358f04863",
+    "plugin-debug.bwp": "08c8957e967d7d7c9aaacc56b317534512687f95ea3b28db0980cc60c5987249",
+    "plugin-formats.bwp": "34cfcfdf6ee50fd6e2559b7de29dc73d205f8dda7f8f34127692b96fa6bcd89a",
     "plugin-plugins.bwp": "63582c568a3edc7701e239cd211e26d6090ae9e70851cc4ceeb40bc488487ca2",
     "plugin-remote.bwp": "8aea81932cc27695f0e2320b67b3f94ed98e6c99d667e19a1f03fff651674bfc",
     "plugin-simpleiap.bwp": "3647c64d3af98762e11ec038bb2b6e7b1fb38bc57f70116188429964efd9afc2",
     "plugin-statusbar.bwp": "d93ae72fa6ecf0e286fd119fc3bd8737895d722ee430896c5269a62f930921b0",
-    "plugin-sysinfo.bwp": "0c89be9d03d36b66fca3f43c40b20b9d06d1fc2e1e467a3b1e8bc1579629105d",
-    "plugin-usbdac-debug.bwp": "ba0a47c28f15b011147a10953f66dac59721e31c5af4e360fb75b13e7d81cb4d",
+    "plugin-sysinfo.bwp": "b303301b631e0a71fc9dd49486f2979c78eaf51a881f30558b1193246b3864b0",
+    "plugin-usbdac-debug.bwp": "dde9f70e4bc3428db33854d3600d569ceba33518335f0b12fe377702b0853a30",
     "plugin-usbdac.bwp": "149306667ac593cbb9f40ec40d4ed19a04b7ce7acfbcfb2bf655fc8c10d6e524",
     "plugin-usbmode.bwp": "9dccbd0bb01c7c951261d975d6902b47aa85365000ea2aa6a7bb939ca340b4cf",
     "plugin-waveform.bwp": "9ced7b2ceaaf8de59853d9e9fea1390884d154a0ac2fecdf0a2e0c8581911aec",
-    "recipe.json": "8a147d0fdf07f8808c9edc95a2ef06bec52d8ae95f1dacb78884e4f24853cf14"
+    "recipe.json": "d671c1a367b61ff89c88240bb45650482f9a49c1139da891bd7ef460743958e7"
    },
-   "patched_osos_sha256": "baabc0f3c15310ea47a5feaeb25655b8b95d59c70825a93924996a56f261cca7"
+   "patched_osos_sha256": "51bf1deddca531092bd8fda744d67370acc2feca0dd2fbb71f4f52e9eb1251a6"
   },
   "2.0.5/base": {
-   "bundle_sha512_256": "ee1e3f2b5b619166493f457c3580ab9a8afd052f2bb525555e00cc191d40433a",
+   "bundle_sha512_256": "50f380bebcf0f98ae0fcf947a75c3849b7eb1b573c3362d904cc7fcc20bf4f66",
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "8ead659d85e60b2f85436284ee5b3816cf1674acebca1b49672e59f66c9067ba",
+    "payload.bin": "cc47b1ee50c3e463c99286992fda8bcb8642e5d6d262ee0586b99950f9f2b108",
     "plugin-albumyear.bwp": "4a1b0c5527a7a5e09c77e577d77729b142ac79e1c99f7bc91187032e22d70fd2",
     "plugin-badge.bwp": "4cbb1f7c05e82113560927dd0fa9042e394a20585cdc6d28582eda8f0cced912",
     "plugin-battery.bwp": "16db0ed88d2444c8538c84300e79338469dda5c055f83cf816740d2e0b3558a7",
-    "plugin-ble-debug.bwp": "df2a26896a8cb5ba9ceb2b33d2a5a35a45576be360dd92b0130e8df183397c20",
+    "plugin-ble-debug.bwp": "6e638cfa0c556b54570432c2696dcd2c361c9584b626bdf8c38c0d03c18d40c4",
     "plugin-ble.bwp": "31249bcd76662b24427cdae7c14a07bc880dcc7bd968cfaf563ea46ee7297baf",
-    "plugin-bt-debug.bwp": "424a8055fd3b855f04025ee6b717d6c75703efefa3714bbbc2d8e4117bf92e69",
+    "plugin-bt-debug.bwp": "98ee9888e30b6ceb204b5d94448209a448631935603a640d8b9295495d953786",
     "plugin-bt.bwp": "9ab4054a95e18a65baacca887980472f7dc22cc0b1113ac3b605be5dc7867578",
-    "plugin-clicker-debug.bwp": "391cdce504b8157fa3b11c8920b2d0ec8e7ec69fa9606b7558d9f9e077fdd5c1",
+    "plugin-clicker-debug.bwp": "805b6d4a6f935bcb498badc09bb781b2296e883481a661f398b1dcf1a1dcc941",
     "plugin-clicker.bwp": "78d58dce6809c8db4511006eff2481d16163014763b41a445603a6373f6135d9",
     "plugin-clock24.bwp": "d6f30761136ccae1409c58619f251c1200798c3293604db44124cb917d36e599",
-    "plugin-debug.bwp": "3a27bf9a5c6361a323229bef68b8da391efb12f7d7c3b01e8e15a8468eaf22af",
-    "plugin-formats.bwp": "cce466b89335500eec944bd4a8425fc6e7865cac6f1c978a2b8c344805e8f7c4",
+    "plugin-debug.bwp": "65d54e31bc3fae1af51b032aaa4a8e5bb426d2024c117dac99318a911b4f5dd2",
+    "plugin-formats.bwp": "d2762f4fc2dac7d3912bf261e1f37613ae02b211c072d5714c3fe58a172abc13",
     "plugin-plugins.bwp": "ef1f8807cb1a4c041cae6dc7a3c29eaf8562064a65027e1304155882f7331bae",
     "plugin-remote.bwp": "6c1c3cb689df84b59ac13a0169bde181164701481622580b7860b29600fc74fc",
     "plugin-simpleiap.bwp": "d91058c60ddd582b9b8d71debb8de33564758a31e24fd1fc53bfb0f52d891bd8",
     "plugin-statusbar.bwp": "2b63b6d49231d3b568b137906bb7b00b2cf2ddc027a5f345ba009ae2e180b035",
-    "plugin-sysinfo.bwp": "7ba86e93cfa267b948fa74a1cd742dd5a940818faa4962ba7911f06305c5a183",
-    "plugin-usbdac-debug.bwp": "cfb1b91cb5c96ba2024add617cf5f8dcfe53e61c31cf3bdd4c7618e84900bf46",
+    "plugin-sysinfo.bwp": "f8b31688ab30e25a7d3af026b4d90e8313022c3dcb54f1b505166259cc1f9849",
+    "plugin-usbdac-debug.bwp": "960390ab94b343d7bde44da8c16749513b79937848c94769b459a97f21dc73b4",
     "plugin-usbdac.bwp": "0a76c90f62a753a6cff058810524038e97de8ce5aeb0e98da4a337fd6960befc",
     "plugin-usbmode.bwp": "9b679f002327902546914b7b974368bbfde87917943fb02bd635238c17b71d5a",
     "plugin-waveform.bwp": "eace03faa1355eb096f903b496bb6783f648991914f0a269b8ae9c849325e60a",
-    "recipe.json": "f7eb155df1734a6ed8f76d39b1d7598e15f209fc1ffd1d35a5cb51c806a1a4e7"
+    "recipe.json": "b7e230d0ae2f9ce1be9a0abdba25b57b114aa67f5e9a8b251e731fb3b9db1720"
    },
-   "patched_osos_sha256": "0f427c4c153ac0b1eb80aa9db8825dcc4ec80af6b4fbe038601e64ef38886116"
+   "patched_osos_sha256": "4e0df55b03669a1d30003a2f02fe728d7c485c99e9c986c569868f0fed07979b"
   },
   "2.0.5/base+demo": {
-   "bundle_sha512_256": "c328d3556a97c6f5499db252a170369a63f1ab2d114f9677f539bce7a414d78a",
+   "bundle_sha512_256": "4ce7fb9e171b76872bbcb9da5fbb86393fbe16aa4a7511adc1d32204d2543560",
    "bundle_stamp": "",
    "fingerprint": {
-    "payload.bin": "5096eb544732617afe29e8ef0ecd4f12cc630a142a9fb3ad2cba55ceff5a09af",
+    "payload.bin": "a307694666a5a97ebdfa50b8ea6349f57409e59ce277704ec63a2fff49a2ef4b",
     "plugin-albumyear.bwp": "4a1b0c5527a7a5e09c77e577d77729b142ac79e1c99f7bc91187032e22d70fd2",
     "plugin-badge.bwp": "4cbb1f7c05e82113560927dd0fa9042e394a20585cdc6d28582eda8f0cced912",
     "plugin-battery.bwp": "16db0ed88d2444c8538c84300e79338469dda5c055f83cf816740d2e0b3558a7",
-    "plugin-ble-debug.bwp": "cf783f5161b78582784df29e3d53a8840409f42787ba5d4a02cf82f2099efee5",
+    "plugin-ble-debug.bwp": "72cb47e20d58a64e16e45ada0b467b0d5494b8840ea4f89680abdacab50708e1",
     "plugin-ble.bwp": "49dfafef082e9ec6a9d9de6df6b999590a5cd41404dd61afa05b1a04a8a6f431",
-    "plugin-bt-debug.bwp": "017b739dbe0c608365692318cc14b5675e0bb2b6b091960ec3ac688282f0a3c5",
+    "plugin-bt-debug.bwp": "56360e6829d86cd16886d04db4926f80b336e1326c0e9724017921d7a543a83f",
     "plugin-bt.bwp": "1abedd0c177097c97f0cfe1371409b976b76b911cdc0898e337a9101586d6f82",
-    "plugin-clicker-debug.bwp": "391cdce504b8157fa3b11c8920b2d0ec8e7ec69fa9606b7558d9f9e077fdd5c1",
+    "plugin-clicker-debug.bwp": "805b6d4a6f935bcb498badc09bb781b2296e883481a661f398b1dcf1a1dcc941",
     "plugin-clicker.bwp": "78d58dce6809c8db4511006eff2481d16163014763b41a445603a6373f6135d9",
     "plugin-clock24.bwp": "d6f30761136ccae1409c58619f251c1200798c3293604db44124cb917d36e599",
-    "plugin-debug.bwp": "3a27bf9a5c6361a323229bef68b8da391efb12f7d7c3b01e8e15a8468eaf22af",
-    "plugin-formats.bwp": "cce466b89335500eec944bd4a8425fc6e7865cac6f1c978a2b8c344805e8f7c4",
+    "plugin-debug.bwp": "65d54e31bc3fae1af51b032aaa4a8e5bb426d2024c117dac99318a911b4f5dd2",
+    "plugin-formats.bwp": "d2762f4fc2dac7d3912bf261e1f37613ae02b211c072d5714c3fe58a172abc13",
     "plugin-plugins.bwp": "ef1f8807cb1a4c041cae6dc7a3c29eaf8562064a65027e1304155882f7331bae",
     "plugin-remote.bwp": "6c1c3cb689df84b59ac13a0169bde181164701481622580b7860b29600fc74fc",
     "plugin-simpleiap.bwp": "d91058c60ddd582b9b8d71debb8de33564758a31e24fd1fc53bfb0f52d891bd8",
     "plugin-statusbar.bwp": "2b63b6d49231d3b568b137906bb7b00b2cf2ddc027a5f345ba009ae2e180b035",
-    "plugin-sysinfo.bwp": "7ba86e93cfa267b948fa74a1cd742dd5a940818faa4962ba7911f06305c5a183",
-    "plugin-usbdac-debug.bwp": "cfb1b91cb5c96ba2024add617cf5f8dcfe53e61c31cf3bdd4c7618e84900bf46",
+    "plugin-sysinfo.bwp": "f8b31688ab30e25a7d3af026b4d90e8313022c3dcb54f1b505166259cc1f9849",
+    "plugin-usbdac-debug.bwp": "960390ab94b343d7bde44da8c16749513b79937848c94769b459a97f21dc73b4",
     "plugin-usbdac.bwp": "0a76c90f62a753a6cff058810524038e97de8ce5aeb0e98da4a337fd6960befc",
     "plugin-usbmode.bwp": "9b679f002327902546914b7b974368bbfde87917943fb02bd635238c17b71d5a",
     "plugin-waveform.bwp": "eace03faa1355eb096f903b496bb6783f648991914f0a269b8ae9c849325e60a",
-    "recipe.json": "91275413efe6140385803834cf7a8c165a5dc13b44f5d5887124193d22fd8208"
+    "recipe.json": "a96db3d75668c169eb45413d1a5d3a6f2d79f4f24b54224e5f25be6a49907a2d"
    },
-   "patched_osos_sha256": "9a54817ff7ba0eea3f22d3d161b5728e86fdb0f9bc6a5cdddae6373042aa73c0"
+   "patched_osos_sha256": "f9fafeb79e54d91bace7eeffb1932d5e94f64555639cfd2ce01544eb3be74436"
   }
  },
  "schema": "bluewheel-goldens-v2",
- "version": "v1.2.2"
+ "version": "v1.2.3"
 }
