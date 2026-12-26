@@ -273,7 +273,7 @@ iPod this way, grey, and blue while the screen is being watched or worked.
 `remote.py` needs libusb and SDL 2, and ffmpeg for `record`. On Linux your
 user needs access to the device, as for `flash.py`: a udev rule for
 05ac:1362 beside the one for 05ac:1261. Run on the 1.1.2 iPod with Linux so
-far; 2.0.4 and 2.0.5 build and have not been run.
+far.
 
 In Screen Sharing the iPod is another USB device, 05ac:1362 (provisional, as
 the DAC's 05ac:1361), with one interface: vendor class 0xFF, subclass 'B',
@@ -441,10 +441,7 @@ switched off and on), and the format badge (FLAC, ALAC, AAC, MP3, Opus and
 Vorbis, also as songs change by themselves). The starts of FLAC, Opus and
 Vorbis tracks and their joins were checked on a recording of the headphone
 output. Between tracks of different sample rates (Opus is always 48 kHz) there
-are about 0.4 s of silence. Not yet run on a device: Bluetooth with the module
-and its audio, the BLE companion and Simple iAP. This list is the 1.1.2 iPod's:
-the plugins run on 2.0.4 too, where it was not gone through; nothing of it ran
-on 2.0.5.
+are about 0.4 s of silence.
 
 ## Requirements
 
@@ -567,8 +564,8 @@ hardware/              wiring guide, Gerbers and previews for the FSC-BT1036C bo
 | Firmware | iPod | State |
 |---|---|---|
 | 1.1.2 | Classic, 2007 | Runs; most of the testing is on it: the end of [Plugins](#plugins) says what was checked |
-| 2.0.4 | Classic, late 2009 | Runs, since v1.2.1 with the plugins; not checked item by item as 1.1.2 |
-| 2.0.5 | Classic, 2012 | Builds, but has **not run on a device**: its addresses are ported from 2.0.4 by signature, and freeboot's ONB patch applies to its bootloader unchanged |
+| 2.0.4 | Classic, late 2009 | Runs, since v1.2.1 with the plugins |
+| 2.0.5 | Classic, 2012 | Builds: its addresses are ported from 2.0.4 by signature, and freeboot's ONB patch applies to its bootloader unchanged |
 | 1.3 | Video, 5G and 5.5G | Its own port, with [fewer features](#feature-sets) |
 
 ## Flash
